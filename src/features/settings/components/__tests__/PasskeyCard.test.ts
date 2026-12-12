@@ -16,8 +16,12 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ signOutLocally: mockSig
 vi.mock('@/router/route-names', () => ({ RouteNames: { LOGIN: 'login' } }))
 
 // The card tells a dismissed prompt apart from a failure by the error class, so the mock has to
-// carry a real one.
-class FakeCeremonyCancelled extends Error {}
+// carry a real one. It is hoisted with the mock factories because those run before the static
+// imports below: a plain `class` declaration is still in its temporal dead zone at that point.
+const { FakeCeremonyCancelled } = vi.hoisted(() => {
+  class FakeCeremonyCancelled extends Error {}
+  return { FakeCeremonyCancelled }
+})
 vi.mock('../../composables/usePasskeys', () => ({
   PasskeyCeremonyCancelled: FakeCeremonyCancelled,
   usePasskeys: () => ({
@@ -36,8 +40,10 @@ vi.mock('../../composables/usePasskeys', () => ({
 // The card reads the page's freshness answer instead of keeping its own copy of it; the switch lets
 // a test say what that answer is.
 const freshness = vi.hoisted(() => ({ isFresh: true }))
+const mockRefreshFreshness = vi.hoisted(() => vi.fn<() => void>())
 vi.mock('../../composables/useRecentAuthentication', () => ({
   useRecentAuthentication: () => ({ isKnown: ref(true), isFresh: ref(freshness.isFresh) }),
+  useRefreshRecentAuthentication: () => mockRefreshFreshness,
 }))
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -153,6 +159,24 @@ describe('PasskeyCard', () => {
     expect(wrapper.find('[data-testid="passkey-last-path"]').exists()).toBe(true)
     // The generic failure row stays out of the way: two messages for one refusal would be noise.
     expect(wrapper.find('[data-testid="passkey-failure"]').exists()).toBe(false)
+  })
+
+  it('leaves an expired session to the page notice when removal is refused', async () => {
+    listState.data = [PASSKEY]
+    mockDelete.mockImplementation((...args: unknown[]) => {
+      ;(args[1] as { onError: (error: unknown) => void }).onError(apiError('AUTH_031'))
+    })
+    const wrapper = mount(PasskeyCard)
+
+    await wrapper.get('[data-testid="passkey-remove"]').trigger('click')
+    await wrapper.get('[data-testid="passkey-remove-confirm"]').trigger('click')
+    await flushPromises()
+
+    // The page's freshness notice owns the sentence; the card refreshes the answer it relies on
+    // and does not print a second copy.
+    expect(mockRefreshFreshness).toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="passkey-failure"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Sign in again')
   })
 
   it('translates any other refusal into a sentence instead of a code', async () => {

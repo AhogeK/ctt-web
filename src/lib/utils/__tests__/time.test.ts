@@ -54,7 +54,9 @@ describe('formatRelativeTime', () => {
 
   it('falls back to locale date for very old timestamps', () => {
     const old = daysAgo(400)
-    expect(formatRelativeTime(old)).toBe(new Date(old).toLocaleDateString())
+    // The fallback formats in the active interface locale (English here). Pinning it keeps the
+    // assertion independent of the host's own locale, which a CI shell can leave unset.
+    expect(formatRelativeTime(old)).toBe(new Date(old).toLocaleDateString('en'))
   })
 
   it('formats future dates within a day as Today', () => {
@@ -69,7 +71,7 @@ describe('formatRelativeTime', () => {
 
   it('falls back to locale date for distant future dates', () => {
     const far = daysFromNow(400)
-    expect(formatRelativeTime(far)).toBe(new Date(far).toLocaleDateString())
+    expect(formatRelativeTime(far)).toBe(new Date(far).toLocaleDateString('en'))
   })
 
   it('localises relative-time words in Chinese', () => {

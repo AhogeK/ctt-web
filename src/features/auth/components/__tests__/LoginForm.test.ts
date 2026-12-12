@@ -37,6 +37,15 @@ vi.mock('@/router/route-names', () => ({
   },
 }))
 
+// The passkey composable imports the API barrel, whose instance module pulls in the auth store and,
+// through it, the real router. This suite never exercises a passkey ceremony, so only the two
+// functions that composable calls are stubbed instead of loading the application's network stack
+// (and the router it drags along).
+vi.mock('@/lib/api', () => ({
+  fetchPasskeyAssertionOptions: vi.fn(),
+  assertPasskey: vi.fn(),
+}))
+
 vi.mock('@/stores/theme', () => ({
   useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
     isDark: false,
