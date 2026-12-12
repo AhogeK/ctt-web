@@ -82,18 +82,48 @@ try {
 }
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const localeFiles = []
+/**
+ * Attribute each chunk to its longest matching stem. Stems can prefix one another — `zh` and
+ * `zh-CN` both match `zh-CN-*.js` — and the specific catalogue is the longer one. Counting the
+ * chunk under both would double its bytes; two equally long owners are ambiguous, so fail closed.
+ */
+const ownerByFile = new Map()
 for (const stem of awaitedStems) {
-  const matches = assetNames.filter((file) => new RegExp(`^${escapeRegExp(stem)}-[^/]+\\.js$`).test(file))
-  if (matches.length === 0) {
+  const pattern = new RegExp(`^${escapeRegExp(stem)}-[^/]+\\.js$`)
+  for (const file of assetNames) {
+    if (!pattern.test(file)) continue
+    const stems = ownerByFile.get(file) ?? []
+    stems.push(stem)
+    ownerByFile.set(file, stems)
+  }
+}
+
+const ownersByFile = new Map()
+for (const [file, stems] of ownerByFile) {
+  const longest = Math.max(...stems.map((stem) => stem.length))
+  const owners = stems.filter((stem) => stem.length === longest)
+  if (owners.length > 1) {
+    console.error(
+      `dist/assets/${file} matches the locale catalogues ${owners.join(' and ')} equally. ` +
+        'scripts/check-bundle-budget.mjs cannot attribute the chunk; update the script.',
+    )
+    process.exit(1)
+  }
+  ownersByFile.set(file, owners[0])
+}
+
+const ownedStems = new Set(ownersByFile.values())
+for (const stem of awaitedStems) {
+  if (!ownedStems.has(stem)) {
     console.error(
       `The entry awaits the "${stem}" locale catalogue, but dist/assets has no "${stem}-*.js" chunk. ` +
         'The build dropped it or renamed the chunk: update src/i18n or scripts/check-bundle-budget.mjs so the gate counts it.',
     )
     process.exit(1)
   }
-  localeFiles.push(...matches.map((file) => `assets/${file}`))
 }
+
+const localeFiles = [...ownersByFile.keys()].map((file) => `assets/${file}`)
 
 const files = [
   ...initialFiles.map((file) => ({ file, awaited: false })),
