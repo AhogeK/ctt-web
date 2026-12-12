@@ -173,10 +173,14 @@ Run from the repository root. Scripts exit non-zero on a violation.
 
 ```bash
 pnpm build-only                        # produces dist/ for the bundle scan
-node scripts/scan-secrets.mjs          # tracked files plus dist/
+node scripts/scan-secrets.mjs          # tracked files plus dist/; fails if dist/ is missing
 node scripts/check-privacy-parity.mjs  # notice tables versus keys the source writes
 pnpm audit --prod                      # no HIGH or CRITICAL in the report
 ```
+
+The secret scan fails closed when `dist/` is absent, so a CI run that skipped the build cannot be
+green having scanned only half the surface. A deliberate pre-build run passes `--without-dist`, and
+the summary says so.
 
 `pnpm audit --prod` exits non-zero while any advisory is open. Treat a HIGH or CRITICAL advisory as
 blocking; a moderate one is recorded in the release pull request with its patched version, and the

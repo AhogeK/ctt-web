@@ -24,7 +24,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { splitListedName, storageKeysWritten } from './privacy-keys.ts'
+import { splitListedName, storageKeysWritten, unbackedStorageKeys } from './privacy-keys.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(root, 'src')
@@ -101,14 +101,11 @@ for (const key of written) {
   if (!listedIn(zh).has(key)) problems.push(`"${key}" is written by the source but missing from privacy-zh.ts`)
 }
 
-for (const item of en.storage) {
-  // A cookie row can describe a server-set cookie; the frontend has no write site to find.
-  if (item.kind === 'cookie') continue
-  for (const key of splitListedName(item.name)) {
-    if (!written.has(key)) {
-      problems.push(`"${key}" is listed under ${item.kind} but no source file writes it`)
-    }
-  }
+// A row's `kind` is not trusted: a browser-storage entry mislabelled `cookie` would exempt itself.
+// Only the fixed server-cookie list in `privacy-keys.ts` excuses a name with no frontend writer.
+const unbacked = new Set([...unbackedStorageKeys(en.storage, written), ...unbackedStorageKeys(zh.storage, written)])
+for (const key of unbacked) {
+  problems.push(`"${key}" is listed in the notice but no source file writes it, and it is not a server-set cookie`)
 }
 
 if (problems.length > 0) {

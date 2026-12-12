@@ -4,20 +4,23 @@
  *
  * Two inputs:
  *  - every file Git tracks (a key committed here is in the history for good);
- *  - every file under `dist/`, when a build has produced one (a key that only reaches the bundle is
- *    still a key served to every visitor).
+ *  - every file under `dist/`, which must exist: a run that silently scans no bundle would be green
+ *    having checked half the surface. Pass `--without-dist` for a deliberate pre-build run.
  *
- * The rules are shape-based: well-known token formats, private-key headers, credentials embedded in
- * URLs, secret-looking `VITE_*` values, and tracked environment files. A `VITE_*` value is inlined
- * into the client bundle at build time, so it is public by definition — which is exactly why a real
- * DSN, token or password must never be put there.
+ * The rules are shape-based: well-known token formats (AWS, GCP, GitHub, Stripe), private-key
+ * headers, credentials embedded in URLs, secret-looking `VITE_*` values, and tracked environment
+ * files. A `VITE_*` value is inlined into the client bundle at build time, so it is public by
+ * definition — which is exactly why a real DSN, token or password must never be put there.
+ *
+ * Files are decoded as Latin-1 so every byte maps to one character: the ASCII token rules then see
+ * printable credentials inside a binary file (font, image, archive) instead of skipping it.
  *
  * Allowlisted fixtures are deliberate and narrow; see ALLOWED_ENV_FILES and ALLOWED_LITERALS below.
  * The repository's test fixtures — the RFC 4648 TOTP secret `JBSWY3DPEHPK3PXP` and
  * `SecurePass1!` — match no rule (a base32 TOTP seed and a password literal are not credential
  * shapes an attacker can use), so they need no entry. Adding one would only widen the blind spot.
  *
- * Usage: `node scripts/scan-secrets.mjs` (exit code 1 on any finding).
+ * Usage: `node scripts/scan-secrets.mjs [--without-dist]` (exit code 1 on any finding).
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -75,6 +78,17 @@ const RULES = [
     pattern: /\bgithub_pat_[A-Za-z0-9_]{40,}\b/g,
   },
   {
+    id: 'stripe-secret-key',
+    // Secret (`sk`) and restricted (`rk`) keys, test and live. A publishable `pk_` key is public by
+    // design and is not a finding.
+    pattern: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{20,}\b/g,
+  },
+  {
+    id: 'stripe-webhook-secret',
+    // `whsec_` signs webhook deliveries; the server verifies with it, and leaking it forges events.
+    pattern: /\bwhsec_[A-Za-z0-9]{20,}\b/g,
+  },
+  {
     id: 'private-key',
     pattern: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g,
   },
@@ -88,7 +102,8 @@ const RULES = [
   {
     id: 'url-credentials',
     // `scheme://user:password@host` — database URLs and callback URLs with a secret in the middle.
-    pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/'"`<>{}:@]+:([^\s/'"`<>{}@]{8,})@/gi,
+    // No length bound: a short password is still a credential. Placeholders are rejected instead.
+    pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/'"`<>{}:@]+:([^\s/'"`<>{}@]+)@/gi,
     reject: (value) => PLACEHOLDER.test(value),
     display: (match) => match.replace(/:\/\/([^/?#@:]+):[^@]+@/, '://$1:…@'),
   },
@@ -126,7 +141,7 @@ function distFiles(dir, out = []) {
   return out
 }
 
-function readText(path) {
+function readScanText(path) {
   const full = join(root, path)
   // A path can be tracked and absent from the working tree (`git rm` staged only); there is nothing
   // to read, and the index is not the artifact that ships.
@@ -134,16 +149,32 @@ function readText(path) {
   // `.claude/skills/*` are tracked symlinks to `.agents/skills/*`; the target is already in the
   // list, and following the link would read a directory.
   if (lstatSync(full).isSymbolicLink()) return null
-  const bytes = readFileSync(full)
-  // A NUL byte in the first block means binary (font, image, archive); credential shapes are text.
-  if (bytes.subarray(0, 8192).includes(0)) return null
-  return bytes.toString('utf8')
+  // Latin-1, not UTF-8: one character per byte, so a token hidden in a binary still matches. A NUL
+  // byte no longer causes the file to be skipped.
+  return readFileSync(full).toString('latin1')
 }
+
+const args = process.argv.slice(2)
+const unknownArgs = args.filter((arg) => arg !== '--without-dist')
+if (unknownArgs.length > 0) {
+  console.error(`scan-secrets: unknown argument(s): ${unknownArgs.join(' ')}`)
+  console.error('Usage: node scripts/scan-secrets.mjs [--without-dist]')
+  process.exit(2)
+}
+
+const withoutDist = args.includes('--without-dist')
+const hasDist = existsSync(DIST)
+if (!hasDist && !withoutDist) {
+  console.error('scan-secrets: dist/ is absent, so the bundle would not be scanned.')
+  console.error('Run `pnpm build-only` first, or pass --without-dist for a deliberate pre-build run.')
+  process.exit(1)
+}
+const distScanned = hasDist && !withoutDist
 
 const findings = []
 const scanned = []
 const tracked = trackedFiles()
-const files = [...tracked, ...(existsSync(DIST) ? distFiles(DIST) : [])]
+const files = [...tracked, ...(distScanned ? distFiles(DIST) : [])]
 
 for (const path of files) {
   if (path === 'pnpm-lock.yaml') {
@@ -162,7 +193,7 @@ for (const path of files) {
     })
   }
 
-  const text = readText(path)
+  const text = readScanText(path)
   if (text === null) continue
   scanned.push(path)
 
@@ -194,7 +225,9 @@ if (findings.length > 0) {
   process.exit(1)
 }
 
-const distState = existsSync(DIST)
+const distState = distScanned
   ? `dist scanned (${files.length - tracked.length} files)`
-  : 'dist absent — build output not scanned'
+  : hasDist
+    ? 'dist skipped (--without-dist)'
+    : 'dist absent (--without-dist)'
 console.log(`scan-secrets: clean (${scanned.length} files scanned, ${distState})`)

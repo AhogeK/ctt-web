@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitListedName, storageKeysWritten } from '../../../../../scripts/privacy-keys'
+import { splitListedName, storageKeysWritten, unbackedStorageKeys } from '../../../../../scripts/privacy-keys'
 import { privacyContent as en } from '../privacy-en'
 import { privacyContent as zh } from '../privacy-zh'
 
@@ -16,14 +16,13 @@ const SOURCES = import.meta.glob('/src/**/*.{ts,vue}', {
 }) as Record<string, string>
 
 /**
- * Keys the code can write: a literal in a storage call, or one held in a constant passed to it.
+ * Keys the code can write.
  *
- * `scripts/privacy-keys.ts` is the extractor; `scripts/check-privacy-parity.mjs` feeds it the same
- * text from a filesystem walk, so a heuristic fix lands once for both entry points.
+ * `scripts/privacy-keys.ts` parses each module with the TypeScript compiler; the parity script feeds
+ * it the same text from a filesystem walk, so the extraction cannot drift between the two entry
+ * points. Computed once: parsing ~550 modules per assertion would be wasteful.
  */
-function writtenKeys(): Set<string> {
-  return storageKeysWritten(Object.entries(SOURCES).map(([path, text]) => ({ path, text })))
-}
+const writtenKeys = storageKeysWritten(Object.entries(SOURCES).map(([path, text]) => ({ path, text })))
 
 /**
  * The two catalogues are edited by hand, in different languages, and a notice that lists storage in
@@ -44,30 +43,23 @@ describe('privacy notice parity', () => {
   })
 
   it('lists every key the source can write', () => {
-    const keys = writtenKeys()
     // A scan that reads nothing would make the next assertion trivially true.
-    expect(keys.size).toBeGreaterThan(5)
+    expect(writtenKeys.size).toBeGreaterThan(5)
 
     // A key that exists in code but not on this page makes the notice wrong for every reader, in
     // whichever language they read it. Rows like `ctt_user_id, ctt_session` cover two keys, so the
     // comparison is per token.
     const listedEn = new Set(en.storage.flatMap((item) => splitListedName(item.name)))
     const listedZh = new Set(zh.storage.flatMap((item) => splitListedName(item.name)))
-    expect([...keys].filter((key) => !listedEn.has(key))).toEqual([])
-    expect([...keys].filter((key) => !listedZh.has(key))).toEqual([])
+    expect([...writtenKeys].filter((key) => !listedEn.has(key))).toEqual([])
+    expect([...writtenKeys].filter((key) => !listedZh.has(key))).toEqual([])
   })
 
-  it('only lists browser-storage keys the source can write', () => {
-    const keys = writtenKeys()
-    // Cookie rows may describe server-set cookies (`XSRF-TOKEN`, the refresh token), which no
-    // frontend file writes. Everything stored through localStorage/sessionStorage must have a
-    // write site, or the notice is describing behaviour that no longer exists.
-    const unbacked = en.storage
-      .filter((item) => item.kind !== 'cookie')
-      .flatMap((item) => splitListedName(item.name))
-      .filter((key) => !keys.has(key))
-
-    expect(unbacked).toEqual([])
+  it('only lists keys the source can write, or that the server sets', () => {
+    // The row's `kind` is not the exemption — a browser-storage key mislabelled `cookie` would then
+    // pass without a writer. Only the fixed server-cookie list excuses a name.
+    expect(unbackedStorageKeys(en.storage, writtenKeys)).toEqual([])
+    expect(unbackedStorageKeys(zh.storage, writtenKeys)).toEqual([])
   })
 
   it('states that consent is not asked for, and why', () => {
