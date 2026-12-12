@@ -3,11 +3,12 @@ name: CI
 # The full gate runs where it decides a merge: a pull request against master, a push to master,
 # and on demand.
 #
-# develop deliberately runs only the fast local gate (the same commands, in the worktree, before a
-# push). The expensive part here is the Chromium end-to-end run plus the production build, roughly
-# ten minutes on a hosted runner; spending that on every develop commit buys no safety the author
-# does not already have from the identical local commands, and a red run nobody waits for is noise
-# rather than a gate.
+# develop deliberately runs only the fast local gate, and that gate is manual: "Before submitting"
+# in CONTRIBUTING.md is the checklist, and nothing enforces it — the git hooks only format staged
+# files on commit (`lint-staged`) and lint the message. The expensive part here is the Chromium
+# end-to-end run plus the production build, roughly ten minutes on a hosted runner; spending that
+# on every develop commit buys no safety the author has not already gained by running the same
+# commands by hand, and a red run nobody waits for is noise rather than a gate.
 on:
   pull_request:
     branches: [master]
