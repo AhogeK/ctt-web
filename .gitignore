@@ -69,3 +69,6 @@ skills-lock.fast-update-cache.json
 # rather than deleted, so a tool that re-creates one cannot leave the tree permanently dirty.
 *.bak
 
+
+# Local implementation worktrees (one per lane, removed when the lane closes)
+.worktrees/
