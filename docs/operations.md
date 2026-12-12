@@ -2,18 +2,18 @@
 
 > How to identify, check and triage the production frontend at <https://ctt.ahogek.com>.
 >
-> Release and rollback mechanics belong to the release runbook (`docs/release.md`, owned by the
-> release process). This page assumes the deployment exists and answers three questions: what is
-> live, is it healthy, and which layer broke.
+> Release and rollback mechanics have no written runbook yet; until one exists, every release
+> action goes through the release owner. This page answers three questions about the live
+> deployment: what is running, is it healthy, and which layer broke.
 
 ## 1. Where production lives
 
-| Thing                           | Location                                                                                  | Owner                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Frontend page and static assets | `https://ctt.ahogek.com/`, `https://ctt.ahogek.com/assets/*`, `/favicon.svg`, `/theme.js` | ctt-web release process builds them; the edge/reverse proxy serves them |
-| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                              | ctt-server (backend)                                                    |
-| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers              | edge/reverse proxy configuration                                        |
-| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                    | ctt-web release process — changing it requires a new build              |
+| Thing                           | Location                                                                                  | Owner                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Frontend page and static assets | `https://ctt.ahogek.com/`, `https://ctt.ahogek.com/assets/*`, `/favicon.svg`, `/theme.js` | built from this repository; the backend publish step and the edge serve them |
+| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                              | ctt-server (backend)                                                         |
+| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers              | edge/reverse proxy configuration                                             |
+| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                    | this repository's build — changing it requires a new build                   |
 
 The frontend and the API share one origin. The production build bakes the API base into the bundle,
 so the browser requests `/ctt-server/api/v1/...` directly; the edge must proxy `/ctt-server` to
@@ -85,20 +85,26 @@ console.log("only live:", [...b].filter((asset) => !a.has(asset)))
 that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixed by
 `.env.production` and normally matches.
 
-### 2.3 Authoritative mapping (needs the release owner)
+### 2.3 Which commit is live (needs the release owner)
 
-The fingerprint proves identity, not a version number. The release record maps artifacts to
-`<version>-<sha>` and to a commit. Reading it needs production access, so **the release owner runs
-this step**; the repository cannot do it:
+The fingerprint proves a build identity, not a commit or version. There is no public version or
+commit endpoint, and the release pipeline with immutable release directories is not deployed yet:
+as of this writing, the backend publishes the SPA. Do not look for a `current` symlink or a release
+log in production; neither exists today.
 
-1. On the production host, resolve the edge's document root (`current` symlink in the release
-   layout) and hash its `index.html`.
-2. Compare that hash with the fingerprint from §2.1.
-3. Read the version and commit from the release directory name and the release log.
+**The release runbook is not written yet.** Until it is, ask the release owner which commit is
+deployed, then check it mechanically:
 
-Do not infer the version from the asset filename, and do not edit files in the served directory to
-"fix" a mismatch. Changing what is live is a release action, and rollback is a symlink switch
-described in the release runbook.
+1. Check out that commit in a clean worktree and run §2.2.
+2. Compare the `<script type="module" src="...">` value in the served `index.html` with the one in
+   `dist/index.html` from the local build. The full asset lists must match too.
+3. If they match, the deployed build is that commit. If they do not, the deployed build is not that
+   commit: hand both asset lists to the release owner.
+
+Do not infer the commit from the asset filename, and do not edit files in the served directory to
+"fix" a mismatch. Changing what is live is a release action; today only the release owner can do it.
+
+When the release pipeline lands, replace this section with its release record.
 
 ## 3. Health checks
 
@@ -309,14 +315,14 @@ A parsed object means the API path and proxy are correct for this browser. An HT
 
 ## 5. Who owns which step
 
-| Step                                                                 | Owner                      | Evidence to attach                                               |
-| -------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------- |
-| Build and publish static artifacts; keep old releases available      | ctt-web release owner      | Release log, artifact digests, `package.json` version and commit |
-| Serve `index.html`, `/assets/*`, SPA fallback, TLS, HTML headers     | edge/reverse proxy owner   | `curl -sSI` output, edge configuration change                    |
-| Roll back or forward the served release                              | ctt-web release owner      | Symlink target before/after, health checks before/after          |
-| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers | ctt-server (backend) owner | `x-trace-id`, UTC timestamp, request path, response body         |
-| Public config values (`termsVersion`, `captchaSiteKey`)              | backend configuration      | Response from §3.2                                               |
-| `VITE_*` values baked into the bundle                                | ctt-web release owner      | The build that produced the live fingerprint                     |
+| Step                                                                 | Owner                      | Evidence to attach                                        |
+| -------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
+| Build and publish artifacts; keep the previous build for rollback    | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
+| Serve `index.html`, `/assets/*`, SPA fallback, TLS, HTML headers     | edge/reverse proxy owner   | `curl -sSI` output, edge configuration change             |
+| Decide and perform a rollback or forward fix                         | ctt-web release owner      | Before/after fingerprints, health checks, deployed commit |
+| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers | ctt-server (backend) owner | `x-trace-id`, UTC timestamp, request path, response body  |
+| Public config values (`termsVersion`, `captchaSiteKey`)              | backend configuration      | Response from §3.2                                        |
+| `VITE_*` values baked into the bundle                                | ctt-web release owner      | The build that produced the live fingerprint              |
 
 No frontend key, DSN or token belongs in this repository. If a check needs a credential, it is not a
 check this runbook performs — hand it to the owner above.
@@ -325,11 +331,11 @@ check this runbook performs — hand it to the owner above.
 
 ### 6.1 The page is blank, shows an old build, or fails to load a chunk
 
-|              |                                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First checks | §3.1, §3.3; console for a chunk `404`; compare the live fingerprint with the intended build                                                                                          |
-| Likely owner | Frontend release, then edge cache                                                                                                                                                    |
-| Action       | Reload once. If the asset is `404`, have the release owner verify or restore the served release (rollback is a symlink switch). Do not copy files by hand into the served directory. |
+|              |                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First checks | §3.1, §3.3; console for a chunk `404`; compare the live fingerprint with the intended build                                                                                                                     |
+| Likely owner | Frontend release, then edge cache                                                                                                                                                                               |
+| Action       | Reload once. If the asset is `404`, have the release owner verify or restore the served build (a rollback is a release action owned by the release owner). Do not copy files by hand into the served directory. |
 
 ### 6.2 The page loads but sign-in, data or writes fail
 
@@ -348,5 +354,5 @@ check this runbook performs — hand it to the owner above.
 | Action       | If `curl` from §3.2 returns JSON but the browser gets HTML, compare the request URL with the live bundle's base. If `curl` also gets HTML, the edge proxy is missing; hand it to the edge owner. If CSP names a blocked origin, update the edge policy and the meta CSP together, then rebuild. |
 
 When a fix is not a release action, keep it read-only: collect the outputs above, identify the
-owner, and hand over the evidence. Production changes go through the release process, not through
+owner, and hand over the evidence. Production changes go through the release owner, not through
 manual edits on the server.
