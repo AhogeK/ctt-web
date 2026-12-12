@@ -87,8 +87,9 @@
 
 - 非 trivial 任务先开 issue：标题写现象/需求，正文用 Summary / Expected / Actual / Evidence；
   类型/优先级用标签，不把 `fix(scope):` 当 issue 标题。
-- PR 对应一个可独立验收的小阶段：标题用描述性英文，正文含 Summary / Verification / Residual risk /
-  Checklist；链接 issue；不按单个提交刷 PR，不把无关改动堆进一个 PR。
+- PR 对应一个可独立验收的小阶段：标题用完整描述性英文，禁止 `type(scope):` 前缀；正文含
+  Summary / Verification / Residual risk / Checklist；链接 issue；计划/issue 编号只放链接与
+  Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
 - 合并到 `develop`：与风险匹配的本地门通过、checklist 勾选、finding 清零；不要求套件 CI。
 - 合并到 `master`：master PR 的 CI 本次 run 绿；不得用「之前跑过」代替本次证据。
 - 高风险 PR（认证、契约、安全、生产发布）至少两路独立评审；作者不得在未获授权时自行合并。
@@ -96,7 +97,9 @@
 
 ### 2.4 分支与 worktree
 
-- 分支用 `feature/<kebab>`、`fix/<kebab>`、`docs/<kebab>` 等语义名；文档-only 且无冲突可直接在 `develop`。
+- 分支名统一 `<type>/<kebab-purpose>`（如 `ci/master-merge-gate`、`docs/production-runbook`、
+  `perf/initial-js-payload`）；禁止把 `P7.1`、issue/PR 编号写进分支名，编号只放 issue、Project 与计划。
+  文档-only 且无冲突可直接在 `develop`。
 - worktree 固定 `.worktrees/<kebab-purpose>-<role>/`，角色用 `impl`/`review`/`release` 等语义名；
   任务开始才建，合并/失败/取消后立即 `git worktree remove` 并删临时分支。
 - 多个 agent 共用一个 worktree 时写集必须不重叠，主 agent 派发时声明边界；重叠就拆独立 worktree。
