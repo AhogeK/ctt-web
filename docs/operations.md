@@ -317,7 +317,7 @@ A parsed object means the API path and proxy are correct for this browser. An HT
 
 | Step                                                                 | Owner                      | Evidence to attach                                        |
 | -------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| Build and publish artifacts; keep the previous build for rollback    | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
+| Build artifacts; backend publishes until the release pipeline lands  | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
 | Serve `index.html`, `/assets/*`, SPA fallback, TLS, HTML headers     | edge/reverse proxy owner   | `curl -sSI` output, edge configuration change             |
 | Decide and perform a rollback or forward fix                         | ctt-web release owner      | Before/after fingerprints, health checks, deployed commit |
 | `/ctt-server/api/v1/*` responses, status codes, cookies, API headers | ctt-server (backend) owner | `x-trace-id`, UTC timestamp, request path, response body  |
