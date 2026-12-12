@@ -95,10 +95,15 @@ function setQuery(query: Record<string, unknown>): void {
   routeQueryState.value = query
 }
 
+function setFragment(fragment: Record<string, string>): void {
+  window.location.hash = new URLSearchParams(fragment).toString()
+}
+
 function resetMocks(): void {
   vi.clearAllMocks()
   routeQueryState.value = {}
   routePathState.value = '/oauth/callback'
+  window.location.hash = ''
   sessionStorage.clear()
   // A real hand-off comes back into the tab that left for the provider; the view refuses it otherwise.
   sessionStorage.setItem('ctt.oauth-flow', '1')
@@ -122,7 +127,7 @@ describe('OAuthCallbackView', () => {
 
   describe('A hand-off this tab never started', () => {
     it('refuses tokens from a link and sends the reader back to the sign-in page', async () => {
-      setQuery({ accessToken: 'attacker-access', refreshToken: 'attacker-refresh' })
+      setFragment({ accessToken: 'attacker-access', refreshToken: 'attacker-refresh' })
       sessionStorage.clear()
 
       const wrapper = mount(OAuthCallbackView)
@@ -151,8 +156,8 @@ describe('OAuthCallbackView', () => {
   })
 
   describe('Happy path', () => {
-    it('calls loginWithOAuth and redirects to dashboard when accessToken + refreshToken present', async () => {
-      setQuery({ accessToken: 'access-123' })
+    it('calls loginWithOAuth from the fragment and redirects to dashboard', async () => {
+      setFragment({ accessToken: 'access-123' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -255,7 +260,7 @@ describe('OAuthCallbackView', () => {
 
   describe('Missing tokens', () => {
     it('shows toast error and redirects to login when accessToken is missing', async () => {
-      setQuery({ refreshToken: 'refresh-456' })
+      setFragment({ refreshToken: 'refresh-456' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -272,7 +277,7 @@ describe('OAuthCallbackView', () => {
     })
 
     it('signs the reader in from the access token alone, the cookie carrying the rest', async () => {
-      setQuery({ accessToken: 'access-123' })
+      setFragment({ accessToken: 'access-123' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -284,7 +289,7 @@ describe('OAuthCallbackView', () => {
       expect(mockReplace).toHaveBeenCalledWith({ name: 'dashboard' })
     })
 
-    it('shows toast error and redirects to login when both tokens are missing', async () => {
+    it('shows toast error and redirects to login when the fragment is empty', async () => {
       setQuery({})
 
       const wrapper = mount(OAuthCallbackView)
@@ -298,7 +303,7 @@ describe('OAuthCallbackView', () => {
 
   describe('Terms expired', () => {
     it('does NOT redirect to dashboard when termsExpired=true (App.vue handles it)', async () => {
-      setQuery({
+      setFragment({
         accessToken: 'access-123',
         refreshToken: 'refresh-456',
         termsExpired: 'true',
@@ -316,7 +321,7 @@ describe('OAuthCallbackView', () => {
     })
 
     it('treats termsExpired=false as falsy (redirects normally)', async () => {
-      setQuery({
+      setFragment({
         accessToken: 'access-123',
         refreshToken: 'refresh-456',
         termsExpired: 'false',
@@ -335,11 +340,8 @@ describe('OAuthCallbackView', () => {
 
   describe('Safe redirect', () => {
     it('redirects to relative path when redirect=/settings is safe', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: '/settings',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: '/settings' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -349,11 +351,8 @@ describe('OAuthCallbackView', () => {
     })
 
     it('redirects to nested safe path (e.g. /settings/devices)', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: '/settings/devices',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: '/settings/devices' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -362,11 +361,8 @@ describe('OAuthCallbackView', () => {
     })
 
     it('falls back to the dashboard when the redirect points at a public page', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: '/',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: '/' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -378,11 +374,8 @@ describe('OAuthCallbackView', () => {
 
   describe('Unsafe redirect (open redirect protection)', () => {
     it('rejects absolute https URL and falls back to dashboard', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: 'https://evil.com/phish',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: 'https://evil.com/phish' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -393,11 +386,8 @@ describe('OAuthCallbackView', () => {
     })
 
     it('rejects absolute http URL and falls back to dashboard', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: 'http://evil.com',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: 'http://evil.com' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -406,11 +396,8 @@ describe('OAuthCallbackView', () => {
     })
 
     it('rejects protocol-relative URL (//evil.com) and falls back to dashboard', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: '//evil.com',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: '//evil.com' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -419,11 +406,8 @@ describe('OAuthCallbackView', () => {
     })
 
     it('rejects relative path that does not start with /', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: 'settings',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: 'settings' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -432,10 +416,7 @@ describe('OAuthCallbackView', () => {
     })
 
     it('falls back to dashboard when redirect is absent', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-      })
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
 
       const wrapper = mount(OAuthCallbackView)
       await wrapper.vm.$nextTick()
@@ -445,12 +426,9 @@ describe('OAuthCallbackView', () => {
   })
 
   describe('URL cleanup', () => {
-    it('calls history.replaceState to remove query params after success', async () => {
-      setQuery({
-        accessToken: 'access-123',
-        refreshToken: 'refresh-456',
-        redirect: '/settings',
-      })
+    it('calls history.replaceState to remove the callback query and fragment after success', async () => {
+      setFragment({ accessToken: 'access-123', refreshToken: 'refresh-456' })
+      setQuery({ redirect: '/settings' })
       routePathState.value = '/oauth/callback'
 
       const wrapper = mount(OAuthCallbackView)
