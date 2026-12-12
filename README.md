@@ -104,9 +104,9 @@ release process builds and publishes them, and the edge serves them at the publi
 served by [ctt-server](https://github.com/AhogeK/ctt-server) on that same origin under
 `/ctt-server`; the production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
-Release and rollback steps live in [docs/release.md](docs/release.md). For identifying the live
-build from its asset hashes, health checks and failure triage, see
-[docs/operations.md](docs/operations.md).
+Release and rollback steps live with the release process. See
+[docs/operations.md](docs/operations.md) for identifying the live build from its asset hashes,
+health checks and failure triage.
 
 ## Development
 
