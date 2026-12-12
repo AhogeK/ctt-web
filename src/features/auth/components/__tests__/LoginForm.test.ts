@@ -42,8 +42,8 @@ vi.mock('@/router/route-names', () => ({
 // functions that composable calls are stubbed instead of loading the application's network stack
 // (and the router it drags along).
 vi.mock('@/lib/api', () => ({
-  fetchPasskeyAssertionOptions: vi.fn(),
-  assertPasskey: vi.fn(),
+  fetchPasskeyAssertionOptions: vi.fn<() => void>(),
+  assertPasskey: vi.fn<() => void>(),
 }))
 
 vi.mock('@/stores/theme', () => ({

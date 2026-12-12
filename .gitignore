@@ -44,6 +44,9 @@ playwright-report/
 # Test artifacts
 src/__tests__/*.d.ts
 src/__tests__/*.js
+
+# Lighthouse output written by the docs/performance.md recipe
+lighthouse-report.html
 .gstack/
 .vite-hooks/
 .sisyphus/
