@@ -9,8 +9,8 @@
 > |------|------|------|
 > | **`.plans/`**（本目录） | 规划、阶段计划、交付记录、归档材料 | **人机共读**，中文 |
 > | `docs/` | 面向用户的项目文档（`architecture.md` / `dev-handbook.md`） | 人，英文 |
-> | `memory-bank/` | AI 的工程记忆与领域知识（受 AGENTS.md R1/R2/R24 治理） | AI 为主 |
-> | `.agents/` | AI 技能工作区（R16 保护，勿动） | AI |
+> | `memory-bank/` | AI 的工程记忆与领域知识（受 AGENTS.md §0/§1 治理） | AI 为主 |
+> | `.agents/` | AI 技能工作区（AGENTS.md §1.2 保护，勿动） | AI |
 >
 > ## 使用约定
 >
@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 契约已对齐**（2026-10-30 对方回复：五项决策已定，我方 4 处更正已改，含 1 处我方事实错误；待其实现）|
-| 第七阶段 工程质量与生产化 | 未开始 | 首屏预算等（i18n 已于第六阶段完成） |
+| 第七阶段 工程质量与生产化 | ⬜ 未开始（生产发布计划已补，2026-12-13） | 发布权、CI、认证验收、性能预算、可观测性与回滚；生产当前静态产物由后端代发，见 P7.2 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1382,19 +1382,97 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好与 2FA（缓提，触发条件见台账）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 ⬜ 未开始
-- [ ] **Sonar 全量规则（可选，公开仓免费）**：SonarQube Cloud + GitHub Actions step —— 这是唯一能跑**真 SonarLint 全量**规则的路
-  （含闭源的 SonarTypeScript 分析器）。**前置 = CI 先接上**（本阶段第 2 项）· 需要 sonar 账号 + token（**token 不入库** ✗）。
-  在此之前：IDE 报的规则**能进 oxlint 的先进**（见 2026-10-28 的 `unicorn/prefer-default-parameters`），进不去的**明说** ✓
-  —— 已立为 AGENTS.md **R39** ✓；**不引入** `eslint-plugin-sonarjs`（13 个传递依赖含一份 `typescript` ✗，且它**不含** `S7760` ✓）。
-- [ ] Playwright E2E 覆盖核心链路（登录/设备管理/API Key）
-- [ ] CI：GitHub Actions PR 触发 lint + type-check + unit + E2E
-- [ ] 产物分析：`rollup-plugin-visualizer`，首屏 chunk ≤ 200KB gzip
-- [ ] PWA：`vite-plugin-pwa`，Service Worker 离线缓存静态资源
-- [ ] Lighthouse CI：LCP \\\< 2.5s / CLS \\\< 0.1 / INP \\\< 200ms
-- [ ] Sentry 前端错误监控接入
+### 第七阶段：工程质量与生产化 ⬜ 未开始（生产发布计划，2026-12-13 补）
+
+> **现状**：ctt-server 0.125.4 已把 SPA 发布到共享 origin，但发布动作仍由后端代为执行；前端仓库版本为 `0.78.0`。
+> 本阶段把**发布权、验收、回滚**收回前端，并把「能上线」变成可重复的证据，而不是一次手工拷贝。
+>
+> **依赖**：ctt-server 生产可用；ctt-web#2 是生产认证验收单；本阶段**不修改** ctt-server。
+> `docs/` 与 `README.md` 仍用英文；本计划与记忆用中文。
+>
+> **完成定义**：P7.1–P7.8 是首发阻断项；P7.9 是首发后的增强项。任何一项没有证据，不标记完成。
+
+#### 7.0 执行顺序与边界
+
+| 顺序 | 子阶段 | 交付 | 依赖 |
+| --- | --- | --- | --- |
+| 1 | P7.1 CI 质量门 | PR 上可判定的 lint / type-check / unit / build / 核心 E2E | 无 |
+| 2 | P7.2 发布权与静态产物 | 前端可重复发布、保留旧版本、可回滚 | P7.1 |
+| 3 | P7.3 生产认证验收 | GitHub OAuth、hCaptcha、Passkey/TOTP 的生产证据 | P7.2、ctt-web#2 |
+| 4 | P7.4 性能与可访问性 | 首屏预算、Lighthouse 指标、可访问性门槛 | P7.1 |
+| 5 | P7.5 安全与隐私 | CSP/安全头、依赖与秘密扫描、存储说明一致性 | P7.2 |
+| 6 | P7.6 可观测性 | 前端错误与 Web Vitals 可定位到版本 | P7.2 |
+| 7 | P7.7 发布与回滚演练 | 生产一次发布、一次回滚，旧版本仍可服务 | P7.3–P7.6 |
+| 8 | P7.8 文档与交接 | 发布/回滚 runbook、README、计划与记忆同步 | P7.7 |
+
+**边界**：不在本阶段改后端接口、签名或数据模型；不在前端仓库保存生产密钥；生产静态文件的唯一所有者是前端发布流程。
+
+**master 同步节奏**：每个 P7.x 收口时评估一次非 AI 同步，不按单个 PR、也不攒到 P7.8 全部结束；纯 AI/文档阶段不同步。
+
+#### 7.1 P7.1 CI 质量门 ⬜
+
+- **目标**：阶段收口与 master 合并前，能用同一套门回答「格式、类型、单测、构建、核心链路是否通过」；`develop` 日常不被完整套件拖慢。
+- **实施**：新增 `.github/workflows/ci.yml`，在 `master` PR/push 与手动 `workflow_dispatch` 上执行完整门；`develop` 用本地 `vp check`、相关单测/构建与必要 E2E，不接生产库，不按每个 push/PR 跑全套。
+- **验收**：master PR 干净时全绿；故意破坏类型或单测的探针 PR 必红；develop 的本地门有记录；required check 能阻止 master 合并；workflow 中不出现明文密钥。
+- **证据**：master CI run、红灯探针 PR、develop 本地门输出；不把本地「我跑过了」当 master CI 证据。
+
+#### 7.2 P7.2 发布权与静态产物 ⬜
+
+- **目标**：前端从 clean checkout 独立发布，后端不再代发前端；发布与回滚都可重复。
+- **实施**：`pnpm build` 产物写入不可变目录 `releases/<version>-<sha>`；用原子 symlink 切换 `current`；由 edge/nginx 指向该目录；旧 release 至少保留 1 个；发布脚本禁止直接覆盖正在服务的目录。
+- **验收**：生产 `index.html` 引用的带 hash 资源与本次构建一致；`curl -I` 为 200；旧版本目录仍存在；回滚只切 symlink，5 分钟内完成；发布日志包含版本、commit、时间与产物摘要。
+- **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把「后端说已发」当证据。
+
+#### 7.3 P7.3 生产认证验收 ⬜（ctt-web#2）
+
+- **目标**：用户能在生产完成 GitHub OAuth、hCaptcha、Passkey/TOTP 全链路，失败有可读反馈。
+- **实施**：按线上 `/v3/api-docs` 逐条核对回调与挑战端点；用测试账号走 OAuth 回跳、Cookie 刷新、hCaptcha、通行密钥注册/登录/第二步；录制最小证据；不在仓库写真实 sitekey/secret。
+- **验收**：四项链路各有一条生产证据；刷新令牌只存在 httpOnly Cookie；未登录/过期/重放路径有明确错误码映射；issue #2 的验收清单逐项勾选并有链接。
+- **证据**：issue #2 评论、脱敏截图/录像、网络请求摘要（不含 token/cookie 值）。
+
+#### 7.4 P7.4 性能与可访问性 ⬜
+
+- **目标**：首发不因包体、LCP、CLS、INP 或键盘/读屏问题退化。
+- **实施**：接入 `rollup-plugin-visualizer`，首屏 chunk ≤200KB gzip；`@lhci/cli` 对生产构建跑 LCP <2.5s、CLS <0.1、INP <200ms；可访问性 ≥90；至少覆盖 1440×900 与 390×844，亮/暗两种主题。
+- **验收**：预算超限时 CI 红；Lighthouse 报告随 PR 保存；键盘可完成登录与设备吊销；不引入新的第三方运行时图标/字体。
+- **证据**：visualizer 报告、Lighthouse JSON/HTML、关键页面截图。
+
+#### 7.5 P7.5 安全与隐私 ⬜
+
+- **目标**：生产头、依赖、秘密与存储说明都可核对。
+- **实施**：CSP 与安全头由 edge/nginx 下发（含 `frame-ancestors`）；hCaptcha sitekey 走环境注入；`pnpm audit --prod` 与秘密扫描进 CI；`privacy-{en,zh}.ts` 的存储表与源码逐键一致；依赖升级走独立小 PR。
+- **验收**：生产响应头含 CSP 且无 inline script 例外；无 HIGH/CRITICAL 漏洞；仓库无密钥；`privacy-parity` 测试绿；第三方仍只有认证页 hCaptcha。
+- **证据**：`curl -I` 头、audit 报告、扫描报告、隐私一致性测试输出。
+
+#### 7.6 P7.6 可观测性 ⬜
+
+- **目标**：生产错误能回答「哪个版本、哪个页面、什么错误」，且不采集个人数据。
+- **实施**：Sentry（或等价服务）通过 `VITE_SENTRY_DSN` 注入；`release` 使用 `package.json` 版本 + commit；上传 source map；对邮箱、token、cookie 做 scrub；未配置 DSN 时保持 no-op，不阻塞本地/预览。
+- **验收**：合成错误在生产可见并带 release；错误事件不含 token/cookie/邮箱；关闭 DSN 时页面无报错；包体增量在 P7.4 预算内。
+- **证据**：一条脱敏错误事件、release 字段、包体对比。
+
+#### 7.7 P7.7 发布与回滚演练 ⬜
+
+- **目标**：第一次由前端执行的生产发布与回滚都有记录。
+- **实施**：按 P7.2 发布一个新版本；在观察窗内检查首页、登录、设置、静态资源 200；随后回滚到上一 release；再切回新版本（可选）。
+- **验收**：发布后生产版本与 `package.json` 一致；回滚后旧资源仍可用；两次切换均无白屏/控制台致命错误；runbook 步骤可被另一人照做。
+- **证据**：发布/回滚日志、版本对比、关键页面截图、控制台与网络摘要。
+
+#### 7.8 P7.8 文档与交接 ⬜
+
+- **目标**：发布、回滚、故障处理不依赖某一个人记忆。
+- **实施**：新增/更新 `docs/release.md` 与 `docs/operations.md`（英文）；README 补生产入口与版本说明；本计划回填证据；`memory-bank/` 记录发布架构与事故教训。
+- **验收**：文档中的命令可在 clean 环境复现；回滚步骤不超过 5 分钟；README 不宣称未验证的能力。
+- **证据**：文档链接、按文档执行的记录。
+
+#### 7.9 首发后的增强项 ⬜（不阻塞 P7.1–P7.8）
+
+- [ ] PWA：`vite-plugin-pwa`，Service Worker 只缓存静态资源，更新策略与登出/清缓存路径明确；不缓存认证响应。
+- [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，覆盖不了的明说。
+- [ ] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
+
 ### API Key 管理 ✅ 已完成
-> **实施状态：** 未开始 **未开始**（ctt-server 端 API Key 后端已全部完成并上线 v0.36.0 – v0.40.1，前端可直接对接）
+> **实施状态：** ✅ 已完成（随第三阶段交付；ctt-server 端 API Key 端点已上线 v0.36.0 – v0.40.1）
 > **本阶段目标：** 在「设置」板块新增 `/settings/api-keys` 子页面，为 JetBrains 插件用户提供 API Key 的创建 / 查看 / 吊销完整闭环，对接 ctt-server 的 `/api/v1/auth/api-keys` 端点。
 > **核心复用：** `lib/api/instance.ts`（JWT Bearer 自动注入 + 401 拦截）/ `lib/schemas/`（Zod 运行时校验）/ `vee-validate`（表单校验）/ TanStack Query v5（Server State + 30s staleTime）/ `shadcn-vue`（Dialog / Table / Badge / Skeleton 组件）/ Sonner toast。
 > **后端能力（已就绪）：** CRUD 端点（REST + Swagger）/ SHA-256 哈希存储（raw key 仅创建时返回一次）/ 认证管线 `Bearer cttak_xxx_xxx` / Scope 权限 `READ` · `WRITE` · `SYNC` · `ADMIN` / 全生命周期审计事件 / 限流（创建 10/小时/用户，认证 10 次失败/60 秒/IP）/ 集成测试覆盖率 93.5% / 83.5%。
@@ -2049,7 +2127,7 @@ flowchart LR
 - [x] ~~**i18n 接入**~~ ✅ 已完成（2026-10-27 · v0.67.1）：全站迁移收口，914 键对齐、页面无固定英文；机制与坑见 `memory-bank/domains/i18n/`。
 - [ ] **与后端真实联调**：契约均已对照源码验证，但尚无一次完整的端到端真实环境冒烟记录。
 - [ ] **侧边栏入口覆盖度**：Leaderboard 入口已补；后续新增页面需同步确认导航可达性（曾出现「页面已存在但无入口」）。
-- [ ] **`memory-bank/domains/` 是否需要新增 `leaderboard` 领域**：排行榜已积累可复用判断（7 维度单位语义、分区维度、分数格式化、切榜加载行为），目前散落在 `progress.md` 时间线层，尚未按 R24 归入领域。需确认归属后再建档。
+- [ ] **`memory-bank/domains/` 是否需要新增 `leaderboard` 领域**：排行榜已积累可复用判断（7 维度单位语义、分区维度、分数格式化、切榜加载行为），目前散落在 `progress.md` 时间线层，尚未按 AGENTS.md §1.1 归入领域。需确认归属后再建档。
 ### P2 收口新增（2026-09-24）
 
 - 感官判断类（手机上大标题大小 · 眉题虚不虚 · 面板跟不跟手 · 亮色怪不怪 · 留白高不高级）→ [`../.omp/qa/visual-qa.md`](../.omp/qa/visual-qa.md) ✓
