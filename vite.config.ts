@@ -2,6 +2,7 @@ import { defineConfig } from 'vite-plus'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { visualizer } from 'rollup-plugin-visualizer'
 import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 
@@ -14,7 +15,16 @@ export default defineConfig({
     printWidth: 120,
     semi: false,
     singleQuote: true,
-    ignorePatterns: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '.agents/**', '.claude/**', '.cursor/**'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/dist-ssr/**',
+      '**/coverage/**',
+      '.agents/**',
+      '.claude/**',
+      '.cursor/**',
+      // Hand-formatted 3D/auth stylesheet: a formatter pass reflows ~200 lines of multi-line values.
+      'src/layouts/AuthLayout.css',
+    ],
   },
   lint: {
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'vue', 'vitest'],
@@ -167,6 +177,11 @@ export default defineConfig({
       },
     }),
     vueDevTools(),
+    // `ANALYZE=1 pnpm build-only` writes dist/stats.html; a normal build never constructs the
+    // plugin, so the report costs neither time nor an extra file.
+    ...(process.env.ANALYZE === '1'
+      ? [visualizer({ filename: 'dist/stats.html', gzipSize: true, brotliSize: true })]
+      : []),
   ],
   resolve: {
     // Read path aliases from tsconfig.json (TypeScript 6.0+ recommended)
@@ -190,30 +205,15 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
+          // Only ECharts is grouped by hand: it is large, used by one lazy feature, and would
+          // otherwise land in a chunk shared with the entry. Do not group the rest of the
+          // dependencies or the features — groups that match shared source modules absorb them
+          // into whichever feature chunk was seen first, and the entry then preloads that whole
+          // feature. That is what pushed the initial payload to 508 kB before P7.4.
           groups: [
             {
               test: /node_modules\/(echarts|zrender)/,
               name: 'vendor-echarts',
-            },
-            {
-              test: /node_modules/,
-              name: 'vendor',
-            },
-            {
-              test: /src\/features\/auth/,
-              name: 'feature-auth',
-            },
-            {
-              test: /src\/features\/dashboard/,
-              name: 'feature-dashboard',
-            },
-            {
-              test: /src\/features\/settings/,
-              name: 'feature-settings',
-            },
-            {
-              test: /src\/features\/landing/,
-              name: 'feature-landing',
             },
           ],
         },

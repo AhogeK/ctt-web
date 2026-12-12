@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * Fails when the JavaScript the production build makes the browser fetch before the app mounts
+ * exceeds its budget.
+ *
+ * That set is fixed by `dist/index.html`: the classic pre-paint script, the module entry, and every
+ * `modulepreload` link. Lazy route chunks are not counted — they are the result of splitting, not a
+ * cost paid on the first paint.
+ */
+import { gzipSync } from 'node:zlib'
+import { readFile } from 'node:fs/promises'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/** Initial JavaScript, gzipped. Raise it only with a measured reason. */
+const BUDGET_KB = 200
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const distDir = join(root, 'dist')
+
+let indexHtml
+try {
+  indexHtml = await readFile(join(distDir, 'index.html'), 'utf8')
+} catch {
+  console.error(`Cannot read ${join(distDir, 'index.html')} — run \`pnpm build-only\` first.`)
+  process.exit(1)
+}
+
+/** Every local script the document pulls in up front, in document order. */
+const scripts = [...indexHtml.matchAll(/<script[^>]*\ssrc="([^"]+\.js)"/gi)].map((match) => match[1])
+/** Every module the document preloads alongside the entry. */
+const preloads = [...indexHtml.matchAll(/<link[^>]*\srel="modulepreload"[^>]*\shref="([^"]+\.js)"/gi)].map(
+  (match) => match[1],
+)
+const initialFiles = [...new Set([...scripts, ...preloads])].map((file) => file.replace(/^\.?\//, ''))
+
+if (initialFiles.length === 0) {
+  console.error('No scripts found in dist/index.html — did the build emit an entry?')
+  process.exit(1)
+}
+
+const rows = []
+let total = 0
+for (const file of initialFiles) {
+  let bytes
+  try {
+    bytes = await readFile(join(distDir, file))
+  } catch {
+    console.error(`dist/index.html references ${file}, but the build did not emit it.`)
+    process.exit(1)
+  }
+  const gzip = gzipSync(bytes, { level: 9 }).length
+  total += gzip
+  rows.push({ file, raw: bytes.length, gzip })
+}
+
+rows.sort((a, b) => b.gzip - a.gzip)
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`
+
+console.log(`Initial JavaScript, gzipped (budget ${BUDGET_KB} kB, ${rows.length} files):`)
+for (const row of rows) {
+  console.log(`  ${kb(row.gzip).padStart(9)}  ${kb(row.raw).padStart(9)} raw  ${row.file}`)
+}
+console.log(`  ${kb(total).padStart(9)}  ${'total'.padStart(9)}`)
+
+if (total > BUDGET_KB * 1024) {
+  console.error(`\nOver budget by ${kb(total - BUDGET_KB * 1024)}.`)
+  process.exit(1)
+}
+
+console.log(`\nWithin budget by ${kb(BUDGET_KB * 1024 - total)}.`)

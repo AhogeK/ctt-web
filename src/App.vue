@@ -6,7 +6,7 @@
  * and handles route rendering through Vue Router.
  * Initializes theme to follow system preference on mount.
  */
-import { ref, onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, ref, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
@@ -16,9 +16,12 @@ import { useThemeStore } from '@/stores/theme'
 import { useMotionStore } from '@/stores/motion'
 import { useAuthStore } from '@/stores/auth'
 import { TERMS_EXPIRED_EVENT, resolveTermsQueue, rejectTermsQueue } from '@/lib/api/instance'
-import TermsDialog from '@/features/auth/components/TermsDialog.vue'
 import { RouteNames } from '@/router/route-names'
 import { resolvePostAuthTarget } from '@/router/post-auth-redirect'
+
+// Loaded on demand: the dialog only appears after the API reports expired terms, so
+// keeping it out of the entry graph keeps the whole auth feature out of the initial payload.
+const TermsDialog = defineAsyncComponent(() => import('@/features/auth/components/TermsDialog.vue'))
 
 const router = useRouter()
 const { t } = useI18n()
