@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitListedName, storageKeysWritten, unbackedStorageKeys } from '../../../../../scripts/privacy-keys'
+import { splitListedName, storageKeysWritten, unbackedStorageKeys } from '../../../../../scripts/privacy-keys.mjs'
 import { privacyContent as en } from '../privacy-en'
 import { privacyContent as zh } from '../privacy-zh'
 
@@ -18,7 +18,7 @@ const SOURCES = import.meta.glob('/src/**/*.{ts,vue}', {
 /**
  * Keys the code can write.
  *
- * `scripts/privacy-keys.ts` parses each module with the TypeScript compiler; the parity script feeds
+ * `scripts/privacy-keys.mjs` parses each module with the TypeScript compiler; the parity script feeds
  * it the same text from a filesystem walk, so the extraction cannot drift between the two entry
  * points. Computed once: parsing ~550 modules per assertion would be wasteful.
  */

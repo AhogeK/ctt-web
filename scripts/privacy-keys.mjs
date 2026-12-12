@@ -1,13 +1,17 @@
 /**
  * Shared storage-key extraction for the privacy-notice checks.
  *
- * Two runtimes enforce the same invariant: the unit test reads sources through Vite
+ * Two callers enforce the same invariant: the unit test reads sources through Vite
  * (`import.meta.glob`) and `scripts/check-privacy-parity.mjs` walks `src/` with Node's filesystem.
  * Both hand raw file text to `storageKeysWritten`, so a heuristic fix lands in one place instead of
  * drifting between two implementations.
  *
- * Extraction is an AST pass, not a regex over text. TypeScript is already a devDependency (through
- * `vue-tsc`), and parsing lets the scan see what quoting cannot hide:
+ * Plain ESM on purpose: no TypeScript entry point, no type stripping, no loader hook. `typescript`
+ * is already a devDependency (through `vue-tsc`), and its compiler API is ordinary JavaScript, so
+ * this module runs on every Node version the repository supports.
+ *
+ * Extraction is an AST pass, not a regex over text. Parsing lets the scan see what quoting cannot
+ * hide:
  *  - `localStorage.setItem(...)` / `sessionStorage.setItem(...)` arguments, including
  *    `globalThis?.localStorage.…` and the `getItem`/`removeItem` variants;
  *  - a key passed through a same-file `const` (`const KEY = '…'`, or a member of a same-file object
@@ -18,16 +22,10 @@
  * What remains invisible, by design: a key computed at runtime (`'ctt.' + suffix`, a server-supplied
  * name, a member imported from another module whose object this scan cannot see). Those are not
  * enumerable from source, so the privacy notice cannot list them either; the notice's own copy is
- * the place to describe them. The `NO_SUBSTITUTION` assumption is deliberate: a template with
- * `${…}` is computed, and guessing its shape would make this check report fiction.
+ * the place to describe them. The no-substitution rule is deliberate: a template with `${…}` is
+ * computed, and guessing its shape would make this check report fiction.
  */
 import ts from 'typescript'
-
-export interface SourceFile {
-  /** Repository-relative path, `/`-separated (`src/stores/auth.ts`). */
-  path: string
-  text: string
-}
 
 /**
  * `ctt`-prefixed literals that are not storage.
@@ -35,7 +33,7 @@ export interface SourceFile {
  * The scan errs on the side of reporting too much: a missing key makes the notice wrong, a spurious
  * one is a one-line fix here. The cross-tab refresh lock is the only name in this shape today.
  */
-const NOT_STORAGE: Record<string, true> = { 'ctt-refresh': true }
+const NOT_STORAGE = { 'ctt-refresh': true }
 
 /**
  * Cookies the server sets, so no frontend file writes them.
@@ -45,7 +43,7 @@ const NOT_STORAGE: Record<string, true> = { 'ctt-refresh': true }
  * server cookie and a `localStorage` entry; it is written by the store, but exempting the name is
  * harmless because the forward check still requires it to be listed.
  */
-export const SERVER_SET_COOKIES: Record<string, true> = {
+export const SERVER_SET_COOKIES = {
   'XSRF-TOKEN': true,
   ctt_refresh_token: true,
   ctt_access_token: true,
@@ -56,13 +54,13 @@ export const SERVER_SET_COOKIES: Record<string, true> = {
 const STORAGE_USE = /localStorage|sessionStorage|useStorage|useLocalStorage|useSessionStorage|document\.cookie/
 
 /** Objects whose property access is a storage operation. */
-const STORAGE_HOSTS: Record<string, true> = { localStorage: true, sessionStorage: true }
+const STORAGE_HOSTS = { localStorage: true, sessionStorage: true }
 
 /** Property names on those objects that take the key as their first argument. */
-const STORAGE_METHODS: Record<string, true> = { getItem: true, setItem: true, removeItem: true }
+const STORAGE_METHODS = { getItem: true, setItem: true, removeItem: true }
 
 /** VueUse composables that take the key as their first argument. */
-const STORAGE_COMPOSABLES: Record<string, true> = {
+const STORAGE_COMPOSABLES = {
   useStorage: true,
   useLocalStorage: true,
   useSessionStorage: true,
@@ -75,14 +73,17 @@ const KEY_CONSTANT_NAME = /(?:_KEY|_COOKIE_NAME)$/
  * This project's storage keys carry the `ctt` prefix, joined by a dot, dash or underscore — the
  * hyphen last, or the character class turns into a range that excludes it. Cookie names and the two
  * names vueuse manages are the known exceptions.
+ *
+ * One alphanumeric character must follow the separator: `'ctt.' + id` is a prefix fragment, not a
+ * key, and reporting it would demand a notice row for something that does not exist.
  */
-const KEY_SHAPE = /^(?:ctt[._-]|vueuse-color-scheme$|theme-appearance$|XSRF-TOKEN$)/
+const KEY_SHAPE = /^(?:ctt[._-][A-Za-z0-9]|vueuse-color-scheme$|theme-appearance$|XSRF-TOKEN$)/
 
 /** `<script setup lang="ts">…</script>` in a single-file component. */
 const SFC_SCRIPT = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 
 /** Files whose literals are not evidence of what the browser stores. */
-function excluded(path: string): boolean {
+function excluded(path) {
   const normalized = `/${path.replaceAll('\\', '/').replace(/^\/+/, '')}`
   return (
     normalized.includes('/__tests__/') ||
@@ -92,7 +93,7 @@ function excluded(path: string): boolean {
 }
 
 /** The text of a string literal or a template with no substitutions; `undefined` for anything else. */
-function literalValue(node: ts.Node | undefined): string | undefined {
+function literalValue(node) {
   if (!node) return undefined
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
@@ -102,11 +103,7 @@ function literalValue(node: ts.Node | undefined): string | undefined {
 }
 
 /** Resolve a call argument to a key through a literal or a same-file declaration. */
-function resolveKey(
-  node: ts.Expression | undefined,
-  literals: ReadonlyMap<string, string>,
-  members: ReadonlyMap<string, ReadonlyMap<string, string>>,
-): string | undefined {
+function resolveKey(node, literals, members) {
   const direct = literalValue(node)
   if (direct !== undefined) return direct
   if (!node) return undefined
@@ -118,11 +115,7 @@ function resolveKey(
 }
 
 /** The key argument of a storage call, or `undefined` when the call is not one. */
-function callKey(
-  call: ts.CallExpression,
-  literals: ReadonlyMap<string, string>,
-  members: ReadonlyMap<string, ReadonlyMap<string, string>>,
-): string | undefined {
+function callKey(call, literals, members) {
   const callee = call.expression
 
   if (ts.isIdentifier(callee)) {
@@ -145,22 +138,22 @@ function callKey(
   return resolveKey(call.arguments[0], literals, members)
 }
 
-/** Parse every script block of a file: the TS module itself, or the SFC's script section. */
-function scriptSources(path: string, text: string): string[] {
+/** Parse every script block of a file: the module itself, or the SFC's script section. */
+function scriptSources(path, text) {
   if (!path.endsWith('.vue')) return [text]
-  return [...text.matchAll(SFC_SCRIPT)].map((match) => match[1]!)
+  return [...text.matchAll(SFC_SCRIPT)].map((match) => match[1])
 }
 
 /** Add every key one file can write to `keys`. */
-function scanFile(path: string, text: string, keys: Set<string>): void {
+function scanFile(path, text, keys) {
   const storageAware = STORAGE_USE.test(text)
 
   for (const source of scriptSources(path, text)) {
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
-    const literals = new Map<string, string>()
-    const members = new Map<string, Map<string, string>>()
+    const literals = new Map()
+    const members = new Map()
 
-    const collectDeclarations = (node: ts.Node): void => {
+    const collectDeclarations = (node) => {
       if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
         const name = node.name.text
         const value = literalValue(node.initializer)
@@ -170,7 +163,7 @@ function scanFile(path: string, text: string, keys: Set<string>): void {
         }
         const initializer = node.initializer
         if (initializer && ts.isObjectLiteralExpression(initializer)) {
-          const properties = new Map<string, string>()
+          const properties = new Map()
           for (const property of initializer.properties) {
             if (!ts.isPropertyAssignment(property)) continue
             const propertyName =
@@ -185,7 +178,7 @@ function scanFile(path: string, text: string, keys: Set<string>): void {
     }
     collectDeclarations(file)
 
-    const collectUses = (node: ts.Node): void => {
+    const collectUses = (node) => {
       if (ts.isCallExpression(node)) {
         const key = callKey(node, literals, members)
         if (key !== undefined) keys.add(key)
@@ -208,8 +201,8 @@ function scanFile(path: string, text: string, keys: Set<string>): void {
  * `files` is every `src` module the build compiles (tests and the notice's own copy excluded here),
  * in any order.
  */
-export function storageKeysWritten(files: readonly SourceFile[]): Set<string> {
-  const keys = new Set<string>()
+export function storageKeysWritten(files) {
+  const keys = new Set()
   for (const { path, text } of files) {
     if (excluded(path)) continue
     scanFile(path, text, keys)
@@ -218,7 +211,7 @@ export function storageKeysWritten(files: readonly SourceFile[]): Set<string> {
 }
 
 /** One notice row may name several keys: `ctt_user_id, ctt_session`. */
-export function splitListedName(name: string): string[] {
+export function splitListedName(name) {
   return name
     .split(',')
     .map((part) => part.trim())
@@ -231,7 +224,7 @@ export function splitListedName(name: string): string[] {
  * The row's `kind` is not consulted: a browser-storage row mislabelled `cookie` must still prove a
  * writer, which is why the exemption is the name list above.
  */
-export function unbackedStorageKeys(items: readonly { name: string }[], written: ReadonlySet<string>): string[] {
+export function unbackedStorageKeys(items, written) {
   return [...new Set(items.flatMap((item) => splitListedName(item.name)))].filter(
     (key) => !SERVER_SET_COOKIES[key] && !written.has(key),
   )
