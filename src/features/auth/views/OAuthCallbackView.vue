@@ -70,11 +70,11 @@ onMounted(() => {
     return
   }
 
-  const accessToken = route.query.accessToken as string | undefined
-  const termsExpired = route.query.termsExpired === 'true'
-
-  // Only the access token arrives here: the refresh token is set as an httpOnly cookie by the
-  // server on this same response, so a URL that carries one is a URL leaking one.
+  // The success hand-off carries the session in the fragment, not the query. The server also
+  // still appends refreshToken there; this app ignores it, because the refresh token it uses is
+  // the httpOnly cookie set on the same response.
+  const accessToken = fragment.get('accessToken') ?? undefined
+  const termsExpired = fragment.get('termsExpired') === 'true'
   if (!accessToken) {
     toast.error(t('auth.errors.oauthLoginFailed'), { description: t('auth.errors.missingTokens') })
     void router.replace({ name: RouteNames.LOGIN })
