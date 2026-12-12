@@ -18,10 +18,14 @@ import { useAuthStore } from '@/stores/auth'
 import { TERMS_EXPIRED_EVENT, resolveTermsQueue, rejectTermsQueue } from '@/lib/api/instance'
 import { RouteNames } from '@/router/route-names'
 import { resolvePostAuthTarget } from '@/router/post-auth-redirect'
+import { recoverFailedTermsDialogChunk } from '@/lib/utils/terms-dialog-recovery'
 
 // Loaded on demand: the dialog only appears after the API reports expired terms, so
 // keeping it out of the entry graph keeps the whole auth feature out of the initial payload.
-const TermsDialog = defineAsyncComponent(() => import('@/features/auth/components/TermsDialog.vue'))
+const TermsDialog = defineAsyncComponent({
+  loader: () => import('@/features/auth/components/TermsDialog.vue'),
+  onError: recoverFailedTermsDialogChunk,
+})
 
 const router = useRouter()
 const { t } = useI18n()

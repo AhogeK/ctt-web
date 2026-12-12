@@ -3,12 +3,14 @@
  * Fails when the JavaScript the production build makes the browser fetch before the app mounts
  * exceeds its budget.
  *
- * That set is fixed by `dist/index.html`: the classic pre-paint script, the module entry, and every
- * `modulepreload` link. Lazy route chunks are not counted — they are the result of splitting, not a
- * cost paid on the first paint.
+ * That set starts with `dist/index.html`: the classic pre-paint script, the module entry, and every
+ * `modulepreload` link. It also includes the non-default locale catalogue `initI18n` awaits before
+ * mount — a dynamic import no preload link names, but one a visitor on that locale waits for.
+ * Lazy route chunks are not counted: they are the result of splitting, not a cost paid on the
+ * first paint.
  */
 import { gzipSync } from 'node:zlib'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,19 +43,40 @@ if (initialFiles.length === 0) {
   process.exit(1)
 }
 
+/**
+ * Catalogues `main.ts` awaits before mount. English is bundled into the entry, but a visitor whose
+ * preference resolves to Chinese waits for the `zh-CN` chunk `initI18n` imports, even though
+ * `dist/index.html` never names it.
+ */
+const assetsDir = join(distDir, 'assets')
+let localeFiles
+try {
+  localeFiles = (await readdir(assetsDir))
+    .filter((file) => /^(?:en|zh-CN)-[^/]+\.js$/.test(file))
+    .map((file) => `assets/${file}`)
+} catch {
+  console.error(`Cannot read ${assetsDir} — run \`pnpm build-only\` first.`)
+  process.exit(1)
+}
+
+const files = [
+  ...initialFiles.map((file) => ({ file, awaited: false })),
+  ...localeFiles.filter((file) => !initialFiles.includes(file)).map((file) => ({ file, awaited: true })),
+]
+
 const rows = []
 let total = 0
-for (const file of initialFiles) {
+for (const { file, awaited } of files) {
   let bytes
   try {
     bytes = await readFile(join(distDir, file))
   } catch {
-    console.error(`dist/index.html references ${file}, but the build did not emit it.`)
+    console.error(`${file} was expected, but the build did not emit it.`)
     process.exit(1)
   }
   const gzip = gzipSync(bytes, { level: 9 }).length
   total += gzip
-  rows.push({ file, raw: bytes.length, gzip })
+  rows.push({ file, raw: bytes.length, gzip, awaited })
 }
 
 rows.sort((a, b) => b.gzip - a.gzip)
@@ -61,7 +84,8 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`
 
 console.log(`Initial JavaScript, gzipped (budget ${BUDGET_KB} kB, ${rows.length} files):`)
 for (const row of rows) {
-  console.log(`  ${kb(row.gzip).padStart(9)}  ${kb(row.raw).padStart(9)} raw  ${row.file}`)
+  const reason = row.awaited ? '  (awaited locale catalogue)' : ''
+  console.log(`  ${kb(row.gzip).padStart(9)}  ${kb(row.raw).padStart(9)} raw  ${row.file}${reason}`)
 }
 console.log(`  ${kb(total).padStart(9)}  ${'total'.padStart(9)}`)
 

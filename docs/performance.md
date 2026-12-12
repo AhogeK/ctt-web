@@ -7,9 +7,11 @@ wiring is a later lane.
 ## Initial JavaScript budget
 
 `pnpm check:bundle` reads `dist/index.html`, gzips the module entry plus every `modulepreload`
-script and the pre-paint `theme.js`, prints the per-file table, and exits non-zero when the total is
-above **200 kB gzip**. Lazy route chunks are not counted: they are what splitting bought, not a cost
-paid on the first paint.
+script, the pre-paint `theme.js` and the non-default locale catalogue `main.ts` awaits (`zh-CN`),
+prints the per-file table, and exits non-zero when the total is above **200 kB gzip**. The locale
+catalogue is a dynamic import that no preload link names, but a visitor whose preference resolves to
+Chinese waits for it before mount, so it is counted and printed as its own row. Lazy route chunks are
+not counted: they are what splitting bought, not a cost paid on the first paint.
 
 ```bash
 pnpm build-only
@@ -17,11 +19,14 @@ pnpm check:bundle
 ```
 
 On the build that introduced the budget the entry preloaded 508.1 kB gzip. The current build is
-169.4 kB. Two causes accounted for the difference:
+186.2 kB on the gate — 169.6 kB for a visitor whose catalogue is already bundled, plus the 16.6 kB
+Chinese catalogue. Two causes accounted for the difference:
 
 - `src/App.vue` imported `TermsDialog` statically, and the chunk group for `features/auth` put the
   whole auth feature in front of the first render. The dialog is now a `defineAsyncComponent`; it
-  only loads after the API reports expired terms.
+  only loads after the API reports expired terms. Its loader retries once and then reloads the page
+  (or surfaces the manual-retry toast if the tab already reloaded), so a deploy that removes the
+  hashed chunk cannot leave queued requests waiting forever.
 - Hand-written chunk groups for `node_modules` and each feature absorbed **shared** source modules
   into whichever feature chunk Rolldown saw first. `src/stores/motion.ts`, the router and the API
   client ended up inside `feature-auth` and `feature-dashboard`, so the entry imported — and
@@ -86,4 +91,4 @@ with the throttled page. LCP and CLS are lab-measured directly.
 - **Opportunities / diagnostics** are suggestions, not gates. Check that a suggestion still applies
   to the production build before acting on it.
 
-Keep the report out of version control (`lighthouse-report.html` is a local artifact).
+`lighthouse-report.html` is ignored by `.gitignore`; the report is a local artifact.
