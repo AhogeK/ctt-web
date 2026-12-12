@@ -22,6 +22,9 @@ export default defineConfig({
       '.agents/**',
       '.claude/**',
       '.cursor/**',
+      // Lane worktrees are separate checkouts; their copies are neither this tree's source nor
+      // this tree's formatting responsibility.
+      '.worktrees/**',
       // Hand-formatted 3D/auth stylesheet: a formatter pass reflows ~200 lines of multi-line values.
       'src/layouts/AuthLayout.css',
     ],
@@ -35,7 +38,16 @@ export default defineConfig({
       browser: true,
       builtin: true,
     },
-    ignorePatterns: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '.agents/**', '.claude/**', '.cursor/**'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/dist-ssr/**',
+      '**/coverage/**',
+      '.agents/**',
+      '.claude/**',
+      '.cursor/**',
+      // Lane worktrees are separate checkouts; linting their copies duplicates this tree's run.
+      '.worktrees/**',
+    ],
     rules: {
       'no-array-constructor': 'error',
       'typescript/ban-ts-comment': 'error',
