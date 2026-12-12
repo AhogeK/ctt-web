@@ -10,7 +10,10 @@ wiring is a later lane.
 script, the pre-paint `theme.js` and the non-default locale catalogue `main.ts` awaits (`zh-CN`),
 prints the per-file table, and exits non-zero when the total is above **200 kB gzip**. The locale
 catalogue is a dynamic import that no preload link names, but a visitor whose preference resolves to
-Chinese waits for it before mount, so it is counted and printed as its own row. Lazy route chunks are
+Chinese waits for it before mount, so it is counted and printed as its own row. The stem comes from
+the loader map in `src/i18n/index.ts`, so renaming the catalogue keeps it counted. The check fails
+closed: if that map no longer shows a dynamic catalogue, or the built chunk is missing, it exits
+non-zero and names the file to update instead of quietly dropping the bytes. Lazy route chunks are
 not counted: they are what splitting bought, not a cost paid on the first paint.
 
 ```bash

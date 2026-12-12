@@ -44,19 +44,55 @@ if (initialFiles.length === 0) {
 }
 
 /**
- * Catalogues `main.ts` awaits before mount. English is bundled into the entry, but a visitor whose
- * preference resolves to Chinese waits for the `zh-CN` chunk `initI18n` imports, even though
- * `dist/index.html` never names it.
+ * Catalogue stems `initI18n` loads on demand. `main.ts` awaits the visitor's catalogue before it
+ * mounts, so that chunk belongs to the first-paint payload even though no preload link names it.
+ * The stems come from the loader map in `src/i18n/index.ts`, not from a fixed `zh-CN` name, so a
+ * renamed locale keeps being counted. A loader shape this script no longer understands is an error:
+ * silently treating the catalogue as not awaited would undercount the gate.
  */
+const awaitedStems = await (async () => {
+  let source
+  try {
+    source = await readFile(join(root, 'src/i18n/index.ts'), 'utf8')
+  } catch {
+    console.error(
+      'Cannot read src/i18n/index.ts to find the awaited locale catalogues. ' +
+        'If the i18n entry moved, update scripts/check-bundle-budget.mjs.',
+    )
+    process.exit(1)
+  }
+  const stems = [...source.matchAll(/import\(\s*['"`]\.\/locales\/([^'"`]+)['"`]\s*\)/g)].map((match) => match[1])
+  if (stems.length === 0) {
+    console.error(
+      "No dynamic locale catalogue found in src/i18n/index.ts (expected `import('./locales/<code>')`). " +
+        'The loader changed: update scripts/check-bundle-budget.mjs so the awaited catalogue is counted.',
+    )
+    process.exit(1)
+  }
+  return [...new Set(stems)]
+})()
+
 const assetsDir = join(distDir, 'assets')
-let localeFiles
+let assetNames
 try {
-  localeFiles = (await readdir(assetsDir))
-    .filter((file) => /^(?:en|zh-CN)-[^/]+\.js$/.test(file))
-    .map((file) => `assets/${file}`)
+  assetNames = await readdir(assetsDir)
 } catch {
   console.error(`Cannot read ${assetsDir} — run \`pnpm build-only\` first.`)
   process.exit(1)
+}
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const localeFiles = []
+for (const stem of awaitedStems) {
+  const matches = assetNames.filter((file) => new RegExp(`^${escapeRegExp(stem)}-[^/]+\\.js$`).test(file))
+  if (matches.length === 0) {
+    console.error(
+      `The entry awaits the "${stem}" locale catalogue, but dist/assets has no "${stem}-*.js" chunk. ` +
+        'The build dropped it or renamed the chunk: update src/i18n or scripts/check-bundle-budget.mjs so the gate counts it.',
+    )
+    process.exit(1)
+  }
+  localeFiles.push(...matches.map((file) => `assets/${file}`))
 }
 
 const files = [
@@ -66,6 +102,7 @@ const files = [
 
 const rows = []
 let total = 0
+let entrySource = ''
 for (const { file, awaited } of files) {
   let bytes
   try {
@@ -74,9 +111,24 @@ for (const { file, awaited } of files) {
     console.error(`${file} was expected, but the build did not emit it.`)
     process.exit(1)
   }
+  if (!awaited) entrySource += bytes.toString('utf8')
   const gzip = gzipSync(bytes, { level: 9 }).length
   total += gzip
   rows.push({ file, raw: bytes.length, gzip, awaited })
+}
+
+// The chunk must be something the entry actually imports on demand. A file that merely looks like a
+// locale catalogue (a stale build, a rename the entry no longer references) is not first-paint cost.
+const dynamicImports = [...entrySource.matchAll(/import\(\s*["'`]([^"'`]+)["'`]\s*\)/g)].map((match) => match[1])
+for (const row of rows.filter((row) => row.awaited)) {
+  const basename = row.file.replace('assets/', '')
+  if (!dynamicImports.some((specifier) => specifier.endsWith(basename))) {
+    console.error(
+      `${row.file} exists, but the entry does not dynamically import it. ` +
+        'The catalogue is no longer awaited before mount: update scripts/check-bundle-budget.mjs.',
+    )
+    process.exit(1)
+  }
 }
 
 rows.sort((a, b) => b.gzip - a.gzip)
