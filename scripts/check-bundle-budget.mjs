@@ -28,10 +28,12 @@ try {
 
 /** Every local script the document pulls in up front, in document order. */
 const scripts = [...indexHtml.matchAll(/<script[^>]*\ssrc="([^"]+\.js)"/gi)].map((match) => match[1])
-/** Every module the document preloads alongside the entry. */
-const preloads = [...indexHtml.matchAll(/<link[^>]*\srel="modulepreload"[^>]*\shref="([^"]+\.js)"/gi)].map(
-  (match) => match[1],
-)
+/** Every module the document preloads alongside the entry, independent of attribute order. */
+const preloads = [...indexHtml.matchAll(/<link\b[^>]*>/gi)]
+  .map((match) => match[0])
+  .filter((tag) => /\srel="modulepreload"/i.test(tag))
+  .map((tag) => /\shref="([^"]+\.js)"/i.exec(tag)?.[1])
+  .filter((file) => file !== undefined)
 const initialFiles = [...new Set([...scripts, ...preloads])].map((file) => file.replace(/^\.?\//, ''))
 
 if (initialFiles.length === 0) {
