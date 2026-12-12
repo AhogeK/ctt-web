@@ -87,8 +87,9 @@
 
 - 非 trivial 任务先开 issue：标题写现象/需求，正文用 Summary / Expected / Actual / Evidence；
   类型/优先级用标签，不把 `fix(scope):` 当 issue 标题。
-- PR 对应一个可独立验收的小阶段：标题用描述性英文，正文含 Summary / Verification / Residual risk /
-  Checklist；链接 issue；不按单个提交刷 PR，不把无关改动堆进一个 PR。
+- PR 对应一个可独立验收的小阶段：标题用完整描述性英文，禁止 `type(scope):` 前缀；正文含
+  Summary / Verification / Residual risk / Checklist；链接 issue；计划/issue 编号只放链接与
+  Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
 - 合并到 `develop`：与风险匹配的本地门通过、checklist 勾选、finding 清零；不要求套件 CI。
 - 合并到 `master`：master PR 的 CI 本次 run 绿；不得用「之前跑过」代替本次证据。
 - 高风险 PR（认证、契约、安全、生产发布）至少两路独立评审；作者不得在未获授权时自行合并。
@@ -96,7 +97,9 @@
 
 ### 2.4 分支与 worktree
 
-- 分支用 `feature/<kebab>`、`fix/<kebab>`、`docs/<kebab>` 等语义名；文档-only 且无冲突可直接在 `develop`。
+- 分支名统一 `<type>/<kebab-purpose>`（如 `ci/master-merge-gate`、`docs/production-runbook`、
+  `perf/initial-js-payload`）；禁止把 `P7.1`、issue/PR 编号写进分支名，编号只放 issue、Project 与计划。
+  文档-only 且无冲突可直接在 `develop`。
 - worktree 固定 `.worktrees/<kebab-purpose>-<role>/`，角色用 `impl`/`review`/`release` 等语义名；
   任务开始才建，合并/失败/取消后立即 `git worktree remove` 并删临时分支。
 - 多个 agent 共用一个 worktree 时写集必须不重叠，主 agent 派发时声明边界；重叠就拆独立 worktree。
@@ -206,6 +209,7 @@
 
 ### 4.1 代码规范
 
+- 代码按 Clean Code：意图命名、单一职责、小函数，消除重复/死代码/注释掉的代码；注释只解释 why；重构先有测试且行为不变；不为“以后可能用”提前抽象。
 - Vue 3 `<script setup>`；TS 严格模式，禁 `any`；Zod 校验，DTO 从 Schema 推导；公共 API 有 JSDoc。
 - `v-for` 必带 `:key` 且不与 `v-if` 同元素；禁内联 `style`；`src/components/ui/` 可改源码但不另引 UI 库；
   栅格 `1fr` 配 nowrap 内容用 `minmax(0, 1fr)`。
@@ -292,6 +296,7 @@
 
 - 单测/组件测用 Vitest；E2E 用 Playwright；核心链路至少覆盖登录、设备管理、API Key；
   生产构建也要跑关键 E2E。
+- 状态机/并发/重试/权限/路由守卫/缓存一致性等高风险逻辑：先写有限状态模型与安全/活性不变量（TLA+/TLC，或 property-based/model-based tests），把模型反例先落成测试；TLA+ 只覆盖模型，不声称覆盖真实无限路径；不适用时说明原因并给性质测试/穷举边界。
 - 断言必须能红：写完破坏实现看是否变红；不要断言代码从不写出的属性；不要 mock 掉正被怀疑的那一层。
 - 故障时长决定采样粒度：采样必须细于故障持续范围；观察器回调在帧末，手势要细到单帧；
   视口要覆盖会改变事件顺序的尺寸。

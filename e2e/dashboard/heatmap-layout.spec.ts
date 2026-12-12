@@ -272,6 +272,12 @@ test('a year view anchors at its newest non-future day', async ({ page }) => {
   // which translated modules on demand and became the bottleneck, and this spec was the one that
   // ran out of time under that load. The suite now runs against the production build (see
   // `playwright.config.ts`), so the default ceiling is enough again.
+  //
+  // The anchor is defined against "today", and the mock serves the 2026 calendar. Freeze the day
+  // before the first navigation so the expected geometry is exact: the wall clock would otherwise
+  // move the anchor every day, and from 2027 the whole mocked year is past, making the strip
+  // anchor at its end and this test fail for a reason that is not a regression.
+  await page.clock.setFixedTime(new Date('2026-12-13T12:00:00'))
   await page.setViewportSize({ width: 390, height: 1080 })
   await mockAuthApis(page)
   const seen: string[] = []
@@ -321,20 +327,30 @@ test('a year view anchors at its newest non-future day', async ({ page }) => {
   await select.click()
   await page.getByRole('option', { name: '2026', exact: true }).click()
   await expect.poll(() => seen.includes('2026-01-01')).toBe(true)
+  // Exact geometry, derived from the 390px phone viewport at the 12px pitch floor. 2026 needs 53
+  // week columns (the Monday-backfilled grid starts 2025-12-29), and the label band is 40px:
+  //   scrollWidth = 40 + 53 * 12 + 12 = 688,  clientWidth = 276.
+  // Today (2026-12-13) is day 349 of that grid, column 49, so its column ends at
+  //   40 + 50 * 12 = 640.
+  // The anchor puts that edge at the right edge of the viewport:
+  //   scrollLeft = 640 - 276 = 364,  tail = 688 - (364 + 276) = 48
+  // (three future week columns at 12px + the 12px right pad). Exact values separate the correct
+  // anchor from a wrong one: the last week column would give 400 / 12, and maximum scroll 412 / 0.
+  // Poll because the strip finishes scrolling after the re-anchor; a fresh read can race it.
+  await expect
+    .poll(async () => (await stripMetrics()).sl, {
+      message: 'the strip opens with today at the right edge, not a week short of it',
+    })
+    .toBe(364)
   await expect
     .poll(
       async () => {
         const m = await stripMetrics()
         return m.sw - (m.sl + m.cw)
       },
-      { message: 'the strip re-anchors with the future tail beyond the right edge' },
+      { message: 'exactly the future weeks and the right pad stay past the edge' },
     )
-    .toBeGreaterThan(60)
-  // A fresh read here raced the re-anchor: the poll above can settle while the
-  // strip is still scrolling. Poll the final position too — same threshold.
-  await expect
-    .poll(async () => (await stripMetrics()).sl, { message: 'the strip opens at today, not at an edge' })
-    .toBeGreaterThan(60)
+    .toBe(48)
 })
 
 test('narrow panels drop the time-of-day hover chip', async ({ page }) => {
