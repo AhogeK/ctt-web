@@ -9,84 +9,84 @@ how_to_use:
   - '索引里没有的，说明该知识尚未沉淀 → 检索补证后回写领域文件（R24）'
 maintenance:
   - '本轮新增/删除/改名知识文件、或改变其职责 → 同轮更新本文件（R24 增量）'
-  - '每轮收尾校验：files/domains 的键是相对路径、值是 wc -l 语义的行数；与实际不符即索引漂移'
+  - 'files 是相对路径列表；domains 是领域到路径列表。只校验路径存在与归属，不记录行数'
   - '索引只做定位，不写结论 —— 结论属于被指向的文件（避免两处重复，P6）'
 files:
-  AGENTS.md: 454
-  memory-bank/activeContext.md: 200
-  memory-bank/progress.md: 200
-  memory-bank/systemPatterns.md: 200
-  memory-bank/techContext.md: 200
-  memory-bank/projectbrief.md: 30
-  memory-bank/archives/2026-09-20-activeContext-trim.md: 43
-  memory-bank/archives/2026-09-22-activeContext-trim.md: 38
-  memory-bank/archives/2026-09-29-activeContext-trim.md: 46
-  memory-bank/archives/2026-09-24-activeContext-trim.md: 163
-  memory-bank/archives/2026-10-06-progress-trim.md: 8
-  memory-bank/archives/2026-10-07-activeContext-trim.md: 39
-  memory-bank/archives/2026-10-08-scroll-rounds-trim.md: 14
-  memory-bank/archives/2026-10-16-payment-research-trim.md: 26
-  memory-bank/archives/2026-10-27-activeContext-trim.md: 9
-  memory-bank/archives/2026-10-28-activeContext-trim.md: 178
-  memory-bank/archives/2026-11-02-progress-trim.md: 20
-  memory-bank/archives/2026-11-03-progress-trim.md: 14
-  memory-bank/archives/2026-10-08-line-width-cleanup.md: 623
-  memory-bank/archives/2026-10-27-landing-p2-trim.md: 131
-  memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md: 99
-  memory-bank/domains/README.md: 155
+  - AGENTS.md
+  - memory-bank/activeContext.md
+  - memory-bank/progress.md
+  - memory-bank/systemPatterns.md
+  - memory-bank/techContext.md
+  - memory-bank/projectbrief.md
+  - memory-bank/archives/2026-09-20-activeContext-trim.md
+  - memory-bank/archives/2026-09-22-activeContext-trim.md
+  - memory-bank/archives/2026-09-29-activeContext-trim.md
+  - memory-bank/archives/2026-09-24-activeContext-trim.md
+  - memory-bank/archives/2026-10-06-progress-trim.md
+  - memory-bank/archives/2026-10-07-activeContext-trim.md
+  - memory-bank/archives/2026-10-08-scroll-rounds-trim.md
+  - memory-bank/archives/2026-10-16-payment-research-trim.md
+  - memory-bank/archives/2026-10-27-activeContext-trim.md
+  - memory-bank/archives/2026-10-28-activeContext-trim.md
+  - memory-bank/archives/2026-11-02-progress-trim.md
+  - memory-bank/archives/2026-11-03-progress-trim.md
+  - memory-bank/archives/2026-10-08-line-width-cleanup.md
+  - memory-bank/archives/2026-10-27-landing-p2-trim.md
+  - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
+  - memory-bank/domains/README.md
 domains:
   achievements:
-    memory-bank/domains/achievements/meta.md: 69
-    memory-bank/domains/achievements/practices.md: 193
-    memory-bank/domains/achievements/principles.md: 133
-    memory-bank/domains/achievements/references.md: 184
-    memory-bank/domains/achievements/scenarios.md: 80
-    memory-bank/domains/achievements/trophy-geometry.md: 52
+    - memory-bank/domains/achievements/meta.md
+    - memory-bank/domains/achievements/practices.md
+    - memory-bank/domains/achievements/principles.md
+    - memory-bank/domains/achievements/references.md
+    - memory-bank/domains/achievements/scenarios.md
+    - memory-bank/domains/achievements/trophy-geometry.md
   auth-layout:
-    memory-bank/domains/auth-layout/meta.md: 17
-    memory-bank/domains/auth-layout/practices.md: 123
-    memory-bank/domains/auth-layout/principles.md: 28
-    memory-bank/domains/auth-layout/references.md: 22
-    memory-bank/domains/auth-layout/scenarios.md: 23
+    - memory-bank/domains/auth-layout/meta.md
+    - memory-bank/domains/auth-layout/practices.md
+    - memory-bank/domains/auth-layout/principles.md
+    - memory-bank/domains/auth-layout/references.md
+    - memory-bank/domains/auth-layout/scenarios.md
   ai-workflow:
-    memory-bank/domains/ai-workflow/meta.md: 59
-    memory-bank/domains/ai-workflow/practices.md: 196
-    memory-bank/domains/ai-workflow/principles.md: 200
-    memory-bank/domains/ai-workflow/references.md: 182
-    memory-bank/domains/ai-workflow/scenarios.md: 199
+    - memory-bank/domains/ai-workflow/meta.md
+    - memory-bank/domains/ai-workflow/practices.md
+    - memory-bank/domains/ai-workflow/principles.md
+    - memory-bank/domains/ai-workflow/references.md
+    - memory-bank/domains/ai-workflow/scenarios.md
   theme-system:
-    memory-bank/domains/theme-system/meta.md: 14
-    memory-bank/domains/theme-system/motion.md: 108
-    memory-bank/domains/theme-system/practices.md: 164
-    memory-bank/domains/theme-system/principles.md: 31
-    memory-bank/domains/theme-system/references.md: 14
-    memory-bank/domains/theme-system/scenarios.md: 36
+    - memory-bank/domains/theme-system/meta.md
+    - memory-bank/domains/theme-system/motion.md
+    - memory-bank/domains/theme-system/practices.md
+    - memory-bank/domains/theme-system/principles.md
+    - memory-bank/domains/theme-system/references.md
+    - memory-bank/domains/theme-system/scenarios.md
   backend-contract:
-    memory-bank/domains/backend-contract/meta.md: 95
-    memory-bank/domains/backend-contract/practices.md: 163
-    memory-bank/domains/backend-contract/principles.md: 69
-    memory-bank/domains/backend-contract/references.md: 200
-    memory-bank/domains/backend-contract/scenarios.md: 73
+    - memory-bank/domains/backend-contract/meta.md
+    - memory-bank/domains/backend-contract/practices.md
+    - memory-bank/domains/backend-contract/principles.md
+    - memory-bank/domains/backend-contract/references.md
+    - memory-bank/domains/backend-contract/scenarios.md
   dashboard-visualization:
-    memory-bank/domains/dashboard-visualization/meta.md: 96
-    memory-bank/domains/dashboard-visualization/practices.md: 198
-    memory-bank/domains/dashboard-visualization/principles.md: 142
-    memory-bank/domains/dashboard-visualization/references.md: 113
-    memory-bank/domains/dashboard-visualization/rendering.md: 151
-    memory-bank/domains/dashboard-visualization/scenarios.md: 127
+    - memory-bank/domains/dashboard-visualization/meta.md
+    - memory-bank/domains/dashboard-visualization/practices.md
+    - memory-bank/domains/dashboard-visualization/principles.md
+    - memory-bank/domains/dashboard-visualization/references.md
+    - memory-bank/domains/dashboard-visualization/rendering.md
+    - memory-bank/domains/dashboard-visualization/scenarios.md
   landing-page:
-    memory-bank/domains/landing-page/meta.md: 65
-    memory-bank/domains/landing-page/practices.md: 197
-    memory-bank/domains/landing-page/hero-composition.md: 199
-    memory-bank/domains/landing-page/principles.md: 54
-    memory-bank/domains/landing-page/references.md: 57
-    memory-bank/domains/landing-page/scenarios.md: 68
+    - memory-bank/domains/landing-page/meta.md
+    - memory-bank/domains/landing-page/practices.md
+    - memory-bank/domains/landing-page/hero-composition.md
+    - memory-bank/domains/landing-page/principles.md
+    - memory-bank/domains/landing-page/references.md
+    - memory-bank/domains/landing-page/scenarios.md
   i18n:
-    memory-bank/domains/i18n/meta.md: 31
-    memory-bank/domains/i18n/practices.md: 144
-    memory-bank/domains/i18n/principles.md: 37
-    memory-bank/domains/i18n/references.md: 62
-    memory-bank/domains/i18n/scenarios.md: 37
+    - memory-bank/domains/i18n/meta.md
+    - memory-bank/domains/i18n/practices.md
+    - memory-bank/domains/i18n/principles.md
+    - memory-bank/domains/i18n/references.md
+    - memory-bank/domains/i18n/scenarios.md
 entries:
   - id: 'rules'
     path: 'AGENTS.md'
@@ -216,4 +216,3 @@ entries:
       - '参照物的证据分级'
     read_when: '改落地页视觉/交互'
     source_of_truth: '实测计算样式与源码（截图是最弱证据）'
-

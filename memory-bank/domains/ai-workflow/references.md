@@ -4,7 +4,7 @@ Lookup facts about the working environment and project conventions. No judgement
 
 ## Memory & docs layout
 
-- `AGENTS.md` — Binding rules R1–R25 (agent-maintained)
+- `AGENTS.md` — Binding rules, grouped by execution stage (agent-maintained)
 - `memory-bank/projectbrief.md` — Goal and scope of the project
 - `memory-bank/techContext.md` — Stack, versions, toolchain pins, API/auth basics
 - `memory-bank/systemPatterns.md` — Cross-cutting conventions (components, state, errors, routing)

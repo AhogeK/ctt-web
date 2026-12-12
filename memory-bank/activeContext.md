@@ -67,10 +67,10 @@
 - **门禁补一条 Sonar 等价规则（2026-10-28 · v0.70.1）**：IDE 的 SonarLint 报 `typescript:S7760`（参数规整成中间变量）⇒
   查得 **oxlint 已内置** `unicorn/prefer-default-parameters`（同一行同一句建议 ✓）⇒ 既有代码**零命中**、探针复现被拦 ⇒ 启用 ✓。
   **不引入** `eslint-plugin-sonarjs`（13 个传递依赖含一份 `typescript`，且**不含** `S7760` —— 它属**闭源**的 SonarTypeScript ✓）；
-  真·全量只能走 SonarQube Cloud（已记入第七阶段）✓。立为 **R39** ✓。
+  真·全量只能走 SonarQube Cloud（已记入第七阶段）✓。立为 lint 规则（AGENTS.md §4.1）✓。
   顺带：`pnpm lint` 现在**零输出** ✓（4 条既有 warning 已清：`expect-expect` 配 `assertFunctionNames` ·
   纯映射函数提到模块级 · 双分支断言的定向 disable ✓）。
-- **两条新边界（AGENTS.md R37 / R38）**：**断言必须能红**（破坏实现看它是否变红；断言不得指向代码从不写出的东西）·
+- **两条新边界（AGENTS.md §5）**：**断言必须能红**（破坏实现看它是否变红；断言不得指向代码从不写出的东西）·
   **故障的时长决定断言的粒度**（采样粒度要细于故障范围 · 观察器回调在帧末跑 ⇒ 手势要细到故障留在单帧内 ·
   探测器的视口必须覆盖会改变事件先后顺序的那些）✓。
 - **两步验证（TOTP）登录（2026-11-01 · v0.73.0 · 未提交）**：契约取自 `ctt-server` 源码 —— 密码步骤 `202` +

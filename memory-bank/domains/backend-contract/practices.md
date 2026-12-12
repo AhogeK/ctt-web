@@ -146,7 +146,7 @@ const RESOURCE_401 = new Set(['AUTH_010', 'USER_014'])   // BOLA + business chec
 - 断言成功返回**与密码登录相同**的响应，**不进入第二步**（通行密钥本身就是两因素）。
 - 第二步来源两处：登录 `202` 的 `data.passkeyCount`（恒在，`0` = 隐藏入口）、OAuth fragment 的 `passkeyCount=`；
   `/auth/2fa/passkey/{options,assert}` 带 `challengeToken`；第一步**丢弃** `allowCredentials` 让认证器自报，
-  被拒后第二步才按服务端名单重试，归属由服务端在 assert 时判定（名单过期会让浏览器一直等，见 R41）。
+  被拒后第二步才按服务端名单重试，归属由服务端在 assert 时判定（名单过期会让浏览器一直等，见 AGENTS.md §4.5）。
   （2026-11-05 修正：此前记成 `/auth/login/2fa/...` —— 服务端无此路径，Spring Security 回 **403**，
   前端只看到 `FetchError` 而浏览器从未被叫起；判定端点存在与否用 `v3/api-docs` + curl：未授权=401+业务码，不存在=403。）
 - 失败语义：`AUTH_032` 只消费浏览器挑战（`challengeToken` 仍可换用验证码），成功后 `challengeToken` 作废（`AUTH_026` 整步过期）。

@@ -7,7 +7,7 @@
 - Always `<script setup lang="ts">`; Props via `defineProps<{...}>()`, Emits via `defineEmits<{...}>()`, two-way
   via `defineModel`; Options API forbidden
 - Headless UI via Radix Vue (reka-ui); styling via Tailwind; route views wrapped in ErrorBoundary
-- Shadcn-vue components in `src/components/ui/` may be edited; no other UI libraries (AGENTS.md R9)
+- Shadcn-vue components in `src/components/ui/` may be edited; no other UI libraries (AGENTS.md §4.1)
 
 ## State Management Layers
 

@@ -1,6 +1,6 @@
 # Domain Knowledge Map — ctt-web
 
-Structured, domain-first knowledge base for this project. Governed by **AGENTS.md R24** — that rule
+Structured, domain-first knowledge base for this project. Governed by **AGENTS.md §1.1** — that section
 carries the constraints; this file carries the operating procedure.
 
 **Why structure beats search here.** The fixed file set is a *coverage constraint*: it states what
@@ -98,7 +98,7 @@ renaming or removing a domain, update the table below in the same change.
 - [`achievements`](./achievements/meta.md) — The trophy cabinet at `/achievements`: badge → `(family, window)`
   grouping, tier ladders, resetting windows, rank paint, progress semantics — `achievements/meta.md`
 
-## File set inside every domain (AGENTS.md R24 — build it filled, never as a stub)
+## File set inside every domain (AGENTS.md §1.1 — build it filled, never as a stub)
 
 - `meta.md` — Boundary, owned paths, terminology, where to start, **verification baseline** — You do not yet know
   whether this domain applies
