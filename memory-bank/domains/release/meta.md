@@ -6,8 +6,8 @@
 is switched and rolled back, and who owns the security headers on the document path.
 
 Owned facts: access-host topology, release-tree layout (`releases/<version>-<short-sha>` + `current`),
-nginx vhost behaviour (`open_file_cache`, `add_header` inheritance), the header set, and the cutover
-drill record.
+where production repeats the security header set, and the cutover drill record. Header values and the
+`add_header` inheritance rule live in `docs/security.md` §2–§3.
 
 Not this domain: the backend API (`backend-contract`), the build and bundle budget (CI gates), local
 `pnpm dev`, and the release procedure itself — that is `docs/release.md`, this domain only points at it.
@@ -23,7 +23,7 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Where to start
 
 1. `references.md` — hosts, paths, what production serves now, drill log.
-2. `practices.md` — vhost shape, `add_header` inheritance, publish/rollback commands, traps.
+2. `practices.md` — vhost shape, where the header set repeats, publish/rollback commands, traps.
 3. `principles.md` / `scenarios.md` — which rule decides when two options look valid.
 
 ## Verification baseline
@@ -33,8 +33,8 @@ access host: `release.json` reads `0.78.3-725cb9696062`, the six headers are liv
 release backup `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` exists. The vhost lives on the host,
 not in this repo — re-read it there (R24) before trusting a config claim after an ops change.
 
-## Known drift
+## Doc currency
 
-`docs/release.md` still opens by saying production is served by the backend publish step and the
-first cutover has not happened. The cutover happened on 2026-12-13 (P7.7); the doc lane owns that
-text. Treat this domain's `references.md` as the post-cutover state.
+`docs/release.md`, `docs/operations.md`, `docs/security.md` and `README.md` were corrected for the
+post-cutover state by #36 (2026-12-13), after this baseline. No drift is known at the baseline;
+re-read the doc on the host question (R24) before trusting a config claim after an ops change.

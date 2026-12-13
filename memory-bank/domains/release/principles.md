@@ -18,11 +18,12 @@ nothing", the first question is *which host's config did you read* — not *why 
 release changes. That is what makes rollback a flip instead of a rebuild, and it is why the release
 script refuses a dirty tree or an existing target: the recorded sha must be the artifact's sha.
 
-## P4. A flip is only visible because the cache is off
+## P4. A flip is only visible because nginx's cache default is off
 
-`open_file_cache off` is a load-bearing setting, not a tuning preference. With it on, nginx may keep
-an open handle to the old release after `current` moves. Keep it off; then rollback is one rename
-and needs no `nginx -s reload`, which is exactly what makes it usable during an incident.
+`open_file_cache` is unset in the vhost, so nginx's default `off` applies — load-bearing, not luck.
+With `on`, nginx may keep an open handle to the old release after `current` moves. A change that adds
+the directive is a regression: with the default, rollback is one rename and needs no
+`nginx -s reload`, which is exactly what makes it usable during an incident.
 
 ## P5. Security headers are per-location, not global
 

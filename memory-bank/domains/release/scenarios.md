@@ -6,13 +6,15 @@
    at the new release at all?
 2. Compare with `curl -s https://ctt.ahogek.com/release.json` — if they differ, the flip happened but
    the edge is not the one you think it is (P2).
-3. If `current` is right and the response is stale, check `open_file_cache` in the vhost: with it on,
-   nginx can still hold the old directory. Fix the setting, then re-request; do not rebuild.
+3. If `current` is right and the response is stale, check the vhost for an added `open_file_cache`:
+   with it on, nginx can hold the old directory. Remove it (the default `off` is load-bearing),
+   re-request; do not rebuild.
 
 ## S2. Adding or changing a security header
 
 1. Find **every** location that serves a response: `/`, `/assets/`, the SPA fallback, error pages.
-2. Repeat the full six-header set in each of them (P5) — adding only the new header drops the rest.
+2. Repeat the full six-header set in each of them (P5, `docs/security.md` §2–§3) — adding only the
+   new header drops the rest.
 3. Verify per route with `curl -sI`, including a deep SPA route and a 404 page, not only `/`.
 4. Record the evidence on the owning issue; a header set that is only verified on `/` is unverified.
 
@@ -20,7 +22,7 @@
 
 1. Run `scripts/rollback.sh --previous` (or name the release) with `RELEASE_ROOT` set on the access
    host. It takes the deployment lock, flips the symlink, and runs no gate or build.
-2. Do not reload nginx — `open_file_cache off` makes the flip visible on the next request (P4).
+2. Do not reload nginx — the (unset) default `off` makes the flip visible on the next request (P4).
 3. Verify `release.json` and one hashed entry asset `200`. Attach both to the incident.
 4. Fix forward afterwards; the rolled-back directory stays in place until `--keep` prunes it.
 

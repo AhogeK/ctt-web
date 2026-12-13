@@ -13,20 +13,21 @@ the checkout: `RELEASE_ROOT=/var/www/ctt.ahogek.com` on the access host.
 ## 2. nginx vhost
 
 - File — `/etc/nginx/conf.d/ctt-server.conf`; `root` points at `/var/www/ctt.ahogek.com/current`.
-- `open_file_cache off` — without it nginx can keep a cached open handle to the old release directory
-  after the symlink moves. Keep it off; that setting is what makes rollback a flip (P4).
+- `open_file_cache` is unset in the vhost, so nginx's default `off` applies. With `on`, nginx can keep
+  a cached open handle to the old release directory after the symlink moves; the default is what makes
+  rollback a flip (P4) — do not add the directive.
 - Six security headers across **six locations**: `/`, `/assets/`, the SPA fallback and the error
   pages. Read §3 before touching one.
 - Pre-cutover backup — `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775`.
 
 ## 3. `add_header` inheritance — the trap
 
-`add_header` is **not merged** with the parent block: a `location` that declares any `add_header`
-starts from an empty set, so the six security headers silently disappear on that route.
+Values and the inheritance rule are `docs/security.md` §2–§3; do not restate them here. What this
+domain owns is where production applies them:
 
-- Declaring a header in one location means repeating the **full six** there, not just the new one.
-- Six headers: `strict-transport-security` · `content-security-policy` · `x-frame-options` ·
-  `x-content-type-options` · `referrer-policy` · `permissions-policy`.
+- Six locations serve a response — `/`, `/assets/`, the SPA fallback, the error pages — and each
+  repeats the full set. A `location` that declares any `add_header` starts from an empty set, so the
+  other five silently disappear on that route.
 - Verify per route, not only `/`: document, `/assets/`, a deep SPA fallback, an error page.
 - A header that shows on `/` and not on `/assets/` is this defect, not a browser cache.
 
@@ -41,8 +42,8 @@ Gates (`install`, `build`, `check:bundle`), staging and the atomic rename are `d
 
 ```bash
 cat /var/www/ctt.ahogek.com/current/release.json
-curl -sI https://ctt.ahogek.com/release.json
-curl -sI https://ctt.ahogek.com/assets/index-*.js     # 200, and the entry release.json names
+entry=$(curl -s https://ctt.ahogek.com/release.json | jq -r .entry)
+curl -sI "https://ctt.ahogek.com$entry"     # 200; the entry release.json names
 ```
 
 ## 5. Rollback
