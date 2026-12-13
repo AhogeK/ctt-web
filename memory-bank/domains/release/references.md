@@ -18,8 +18,12 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.78.3-725cb9696062`, commit `725cb96…`,
-  entry `/assets/index-BZ7bwVon.js`, `createdAt` `2026-12-13T15:25:13Z` (matches `last-modified`).
+- `GET https://ctt.ahogek.com/release.json` — `0.79.0-b44a0cba1bdd`, commit `b44a0cb…`,
+  entry `/assets/index-ryJTK0AG.js`, `indexSha256 908385c1…`, `createdAt` `2026-12-13T17:35:35Z`
+  (matches `last-modified`); `current` was flipped at **17:36:11Z** with no reload.
+- Both directories are real: `releases/0.79.0-b44a0cba1bdd` (served) and `0.78.3-725cb9696062`
+  (the rollback target). Retention counts them: `release.sh --keep 5` keeps five newest releases,
+  and the served directory is never pruned even when it falls outside that window.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
   `/assets/*`, the SPA fallback, the error pages. Values and the rule: `docs/security.md` §2–§3.
 - `open_file_cache` unset (nginx default `off`) — a symlink flip is served on the next request, no reload.
@@ -29,6 +33,9 @@
 - Four `current` flips between **15:52Z and 15:53Z**; each verified with `/release.json` + entry `200`.
 - **15:54Z** — one transient `TLS unexpected eof` on a client handshake; the immediate retries were clean.
 - Rollback ran no `nginx -s reload`: the symlink flip alone changed what was served.
+- **First real rollback target** — publishing `0.79.0` left two directories instead of one, so a
+  rollback now names a directory that exists. `--keep` still means "this many newest", not "this
+  many plus the one you rolled back to".
 
 ## Links (evidence)
 
