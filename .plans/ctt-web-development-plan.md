@@ -1382,9 +1382,9 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好与 2FA（缓提，触发条件见台账）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 ⬜ 未开始（生产发布计划，2026-12-13 补）
+### 第七阶段：工程质量与生产化 🚧 进行中（P7.1 / P7.4 已收口，2026-12-13）
 
-> **现状**：ctt-server 0.125.4 已把 SPA 发布到共享 origin，但发布动作仍由后端代为执行；前端仓库版本为 `0.78.0`。
+> **现状**：生产仍由后端的发布步骤把 SPA 写到共享 origin；前端仓库为 `0.78.3`，发布脚本已合并但**尚未切换**。
 > 本阶段把**发布权、验收、回滚**收回前端，并把「能上线」变成可重复的证据，而不是一次手工拷贝。
 >
 > **依赖**：ctt-server 生产可用；ctt-web#2 是生产认证验收单；本阶段**不修改** ctt-server。
@@ -1485,6 +1485,8 @@ stateDiagram-v2
 - [ ] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
 
 ### API Key 管理 ✅ 已完成
+
+> **归属说明**：这是第六阶段「个人设置」的子能力，因追加记录留在本段之后；阅读阶段边界时以第六阶段为准。
 > **实施状态：** ✅ 已完成（随第三阶段交付；ctt-server 端 API Key 端点已上线 v0.36.0 – v0.40.1）
 > **本阶段目标：** 在「设置」板块新增 `/settings/api-keys` 子页面，为 JetBrains 插件用户提供 API Key 的创建 / 查看 / 吊销完整闭环，对接 ctt-server 的 `/api/v1/auth/api-keys` 端点。
 > **核心复用：** `lib/api/instance.ts`（JWT Bearer 自动注入 + 401 拦截）/ `lib/schemas/`（Zod 运行时校验）/ `vee-validate`（表单校验）/ TanStack Query v5（Server State + 30s staleTime）/ `shadcn-vue`（Dialog / Table / Badge / Skeleton 组件）/ Sonner toast。
