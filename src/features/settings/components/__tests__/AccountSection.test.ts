@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 // ==========================================
 
 const mockResend = vi.hoisted(() => vi.fn<(email: string) => void>())
+const mockFetchUserProfile = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 
 // Mutable plain values that mock factories wrap in ref()
 let countdownValue = 0
@@ -96,6 +97,7 @@ vi.mock('@/stores/auth', () => ({
     createdAt: '2025-01-15T10:30:00Z',
     hasPassword: authStoreHasPassword,
     termsVersion: authStoreTermsVersion,
+    fetchUserProfile: mockFetchUserProfile,
   })),
 }))
 
@@ -198,6 +200,24 @@ describe('AccountSection', () => {
 
       expect(wrapper.get('[data-testid="account-display-name"]').text()).toBe('Fallback User')
       expect(wrapper.get('[data-testid="account-registered"]').text()).toBe('d:2025-01-15T10:30:00Z')
+    })
+
+    it('asks for the profile when nothing has asked yet', () => {
+      // A rate-limited start-up refresh keeps the session without fetching the profile; the page
+      // is then the only thing that can end the loading rows.
+      authStoreProfileStatus = 'idle'
+
+      mount(AccountSection)
+
+      expect(mockFetchUserProfile).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not ask again once the profile has answered', () => {
+      authStoreProfileStatus = 'ready'
+
+      mount(AccountSection)
+
+      expect(mockFetchUserProfile).not.toHaveBeenCalled()
     })
   })
 

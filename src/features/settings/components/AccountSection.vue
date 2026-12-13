@@ -5,7 +5,7 @@
  * Displays user email (with verification badge), display name,
  * registration time, and email change management actions.
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePublicConfig } from '@/composables/usePublicConfig'
 import { useAuthStore } from '@/stores/auth'
@@ -59,6 +59,19 @@ const isProfilePending = computed(
   () => authStore.profileStatus === 'idle' || authStore.profileStatus === 'loading',
 )
 const displayName = computed(() => authStore.displayName ?? '—')
+
+/**
+ * Asks for the profile when nothing has asked yet.
+ *
+ * A start-up refresh that was rate limited keeps the session without fetching the profile, and a
+ * fetch that failed leaves the previous answer missing: without this the rows would pulse, or sit
+ * on a dash, for as long as the tab stays open.
+ */
+onMounted(() => {
+  if (authStore.profileStatus === 'idle' || authStore.profileStatus === 'failed') {
+    void authStore.fetchUserProfile()
+  }
+})
 
 // A registration is a date, not a moment: the seconds of `formatDateTime` are noise here.
 const formattedRegistrationTime = computed(() => (authStore.createdAt ? formatDate(authStore.createdAt) : '—'))

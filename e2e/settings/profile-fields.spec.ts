@@ -52,6 +52,22 @@ test.describe('Profile fields', () => {
     await expect(page.getByText('Email not verified')).toHaveCount(0)
   })
 
+  test('shows the loading rhythm, not a dash, while the profile has not answered', async ({ page }) => {
+    await mockAuthApis(page)
+    await installEmailStatus(page, true)
+    // The production screenshot was taken while this request had not answered. Holding it open
+    // reproduces that state instead of racing it.
+    await page.route('**/api/v1/users/me', () => new Promise<void>(() => {}))
+
+    await loginViaForm(page)
+    await page.goto('/settings/profile')
+
+    await expect(page.getByTestId('account-display-name')).toHaveText('Loading…')
+    await expect(page.getByTestId('account-registered')).toHaveText('Loading…')
+    // An unanswered profile is not evidence of an unverified address.
+    await expect(page.getByText('Email not verified')).toHaveCount(0)
+  })
+
   test('warns only when the account really is unverified', async ({ page }) => {
     await mockAuthApis(page)
     await installEmailStatus(page, false)
