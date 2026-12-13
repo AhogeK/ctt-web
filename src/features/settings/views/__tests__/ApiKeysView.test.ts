@@ -523,7 +523,8 @@ describe('ApiKeysView', () => {
       // Created is the 6th column: Name, Key Prefix, Scopes, Status, Last Used, Created
       const createdCell = wrapper.findAll('tbody tr')[0]!.findAll('td')[5]!
       expect(createdCell.text()).toBe('1h ago')
-      expect(createdCell.find('span').attributes('title')).toBe(new Date(key.createdAt).toLocaleString())
+      // The tooltip formats in the active interface locale (English here), not the host's.
+      expect(createdCell.find('span').attributes('title')).toBe(new Date(key.createdAt).toLocaleString('en'))
     })
 
     it('shows readable tooltips for Last Used and Expires (desktop)', () => {
@@ -541,8 +542,8 @@ describe('ApiKeysView', () => {
       const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
       const lastUsedCell = cells[4]!
       const expiresCell = cells[6]!
-      expect(lastUsedCell.find('span').attributes('title')).toBe(new Date(key.lastUsedAt!).toLocaleString())
-      expect(expiresCell.find('span').attributes('title')).toBe(new Date(key.expiresAt!).toLocaleString())
+      expect(lastUsedCell.find('span').attributes('title')).toBe(new Date(key.lastUsedAt!).toLocaleString('en'))
+      expect(expiresCell.find('span').attributes('title')).toBe(new Date(key.expiresAt!).toLocaleString('en'))
     })
 
     it('mobile cards use the same relative time and readable tooltip for Created', () => {
@@ -558,7 +559,7 @@ describe('ApiKeysView', () => {
       // span carrying a title attribute.
       const createdSpan = card.findAll('span').find((s) => s.attributes('title') !== undefined)!
       expect(createdSpan.text()).toBe('1h ago')
-      expect(createdSpan.attributes('title')).toBe(new Date(key.createdAt).toLocaleString())
+      expect(createdSpan.attributes('title')).toBe(new Date(key.createdAt).toLocaleString('en'))
     })
 
     it('mobile cards show readable tooltips for Last Used and Expires', () => {
@@ -577,8 +578,8 @@ describe('ApiKeysView', () => {
         .findAll('span')
         .map((s) => s.attributes('title'))
         .filter((t) => t !== undefined)
-      expect(titles).toContain(new Date(key.lastUsedAt!).toLocaleString())
-      expect(titles).toContain(new Date(key.expiresAt!).toLocaleString())
+      expect(titles).toContain(new Date(key.lastUsedAt!).toLocaleString('en'))
+      expect(titles).toContain(new Date(key.expiresAt!).toLocaleString('en'))
     })
   })
 

@@ -9,19 +9,23 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Mail, Loader2 } from '@lucide/vue'
-import { storeToRefs } from 'pinia'
 import { Button } from '@/components/ui/button'
-import { useAuthStore } from '@/stores/auth'
+import { useEmailVerification } from '@/features/settings/composables/useEmailVerification'
 import { useResendVerification } from '@/features/auth/composables/useResendVerification'
 import { cn } from '@/lib/utils'
 
-const authStore = useAuthStore()
 const { t } = useI18n()
-const { emailVerified, email } = storeToRefs(authStore)
+const { email, emailVerified } = useEmailVerification()
 
 const { resend, countdown, isPending } = useResendVerification()
 
-const isVisible = computed(() => !emailVerified.value)
+/**
+ * Shown only when the address is known to be unverified.
+ *
+ * `null` means the answer has not arrived: warning a verified account because its profile is
+ * still loading is worse than staying quiet for the few hundred milliseconds it takes.
+ */
+const isVisible = computed(() => emailVerified.value === false)
 
 const buttonLabel = computed(() => {
   if (countdown.value > 0) return t('settings.verification.resendIn', { seconds: countdown.value })

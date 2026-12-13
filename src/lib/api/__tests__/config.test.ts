@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
-import { ofetch } from 'ofetch'
+import { apiFetch } from '@/lib/api/instance'
 import * as configApi from '@/lib/api/config'
 
-vi.mock('ofetch', () => ({
-  ofetch: vi.fn<() => Promise<unknown>>(),
+vi.mock('../instance', () => ({
+  apiFetch: vi.fn<() => Promise<unknown>>(),
 }))
 
 describe('config API', () => {
@@ -13,7 +13,7 @@ describe('config API', () => {
 
   describe('getPublicConfig', () => {
     it('fetches and parses public config with termsVersion', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {
@@ -25,13 +25,14 @@ describe('config API', () => {
 
       const result = await configApi.getPublicConfig()
 
-      expect(ofetch).toHaveBeenCalled()
+      expect(apiFetch).toHaveBeenCalledTimes(1)
+      expect(apiFetch).toHaveBeenCalledWith('/api/v1/config/public')
       expect(result.termsVersion).toBe('1.0.0')
       expect(result.captchaSiteKey).toBeNull()
     })
 
     it('fetches config with captchaSiteKey as a string', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {
@@ -47,7 +48,7 @@ describe('config API', () => {
     })
 
     it('fetches config with updated terms version', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {
@@ -63,7 +64,7 @@ describe('config API', () => {
     })
 
     it('rejects response missing captchaSiteKey', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {
@@ -76,7 +77,7 @@ describe('config API', () => {
     })
 
     it('rejects response missing termsVersion', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {},
@@ -87,7 +88,7 @@ describe('config API', () => {
     })
 
     it('rejects response with invalid termsVersion type', async () => {
-      vi.mocked(ofetch).mockResolvedValue({
+      vi.mocked(apiFetch).mockResolvedValue({
         success: true,
         message: 'Public config retrieved successfully',
         data: {
@@ -101,21 +102,21 @@ describe('config API', () => {
 
     it('propagates network error on connection failure', async () => {
       const networkError = new TypeError('Failed to fetch')
-      vi.mocked(ofetch).mockRejectedValue(networkError)
+      vi.mocked(apiFetch).mockRejectedValue(networkError)
 
       await expect(configApi.getPublicConfig()).rejects.toThrow('Failed to fetch')
     })
 
     it('propagates server error (500)', async () => {
       const serverError = new Error('Internal Server Error')
-      vi.mocked(ofetch).mockRejectedValue(serverError)
+      vi.mocked(apiFetch).mockRejectedValue(serverError)
 
       await expect(configApi.getPublicConfig()).rejects.toThrow('Internal Server Error')
     })
 
     it('propagates service unavailable error (503)', async () => {
       const serviceError = new Error('Service Unavailable')
-      vi.mocked(ofetch).mockRejectedValue(serviceError)
+      vi.mocked(apiFetch).mockRejectedValue(serviceError)
 
       await expect(configApi.getPublicConfig()).rejects.toThrow('Service Unavailable')
     })

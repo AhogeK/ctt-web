@@ -13,7 +13,7 @@ import {
 import { LoginChallengeSchema, type LoginChallenge, type LoginChallengeInput } from '@/lib/schemas/two-factor.schema'
 import { extractErrorCode, getRetryAfterSeconds, isApiError } from '@/lib/utils/api-error'
 import { fetchCurrentUser, type UserProfile } from '@/lib/api/user'
-import { TERMS_EXPIRED_EVENT } from '@/lib/api/instance'
+import { advanceTermsEpoch, requestTermsAcceptance } from '@/lib/api/instance'
 import type { LoginRequest, LoginResponse, AuthResponse } from '@/lib/schemas/auth.schema'
 import { getOrCreateDeviceId } from '@/lib/utils/device'
 import { queryClient } from '@/lib/query'
@@ -222,6 +222,15 @@ export const useAuthStore = defineStore('auth', () => {
   const displayName = ref<string | null>(null)
   const email = ref<string | null>(null)
   const emailVerified = ref(false)
+  /**
+   * How much of the account this tab currently knows.
+   *
+   * `idle` and `loading` mean the profile request has not answered yet, which is different from
+   * "the account has no display name": rendering both as a dash tells a reader their name is
+   * missing when it is merely on its way. `failed` is kept apart so a later mount can retry and
+   * the page can say the value is unavailable rather than invent one.
+   */
+  const profileStatus = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const emailChangePending = ref(false)
   const hasPassword = ref(false)
   const createdAt = ref<string | null>(null)
@@ -252,16 +261,39 @@ export const useAuthStore = defineStore('auth', () => {
   })
 
   /**
-   * Stores authentication data from successful login response.
-   * useStorage automatically persists tokens to localStorage.
-   * Calculates expiry timestamp from expiresIn seconds.
+   * Writes the access token to the store and to `localStorage` in the same tick.
+   *
+   * `useStorage` flushes on a watcher, so a request issued right after the write — the queued
+   * replay after terms acceptance, or the retry after a refresh — would still send the previous
+   * token. The server then rejects it for the same reason again, and the reader is asked to give
+   * the same consent a second time. Writing through here closes that window.
+   *
+   * @param token - the token to install, or `null` to remove it
+   */
+  function installAccessToken(token: string | null): void {
+    accessToken.value = token
+    if (token === null) {
+      localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN)
+      return
+    }
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, token)
+  }
+
+  /**
+   * Stores authentication data from a successful login response.
+   *
+   * The expiry comes from `expiresIn` rather than from decoding the token, because the server's
+   * answer is what the silent-refresh schedule must obey.
    */
   function setAuth(response: LoginResponse): void {
     sessionEpoch += 1
     rememberSessionHint()
-    accessToken.value = response.accessToken
+    installAccessToken(response.accessToken)
     userId.value = response.userId
     tokenExpiry.value = Date.now() + response.expiresIn * 1000
+    // A new session is a new token generation: any consent dialog owed for the previous one is
+    // not evidence about this one.
+    advanceTermsEpoch()
     scheduleSilentRefresh()
   }
 
@@ -273,7 +305,10 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function setAuthFromTermsAcceptance(response: AuthResponse): void {
     rememberSessionHint()
-    accessToken.value = response.accessToken
+    installAccessToken(response.accessToken)
+    // The new token carries the consent: rejections still in flight belong to the old generation
+    // and are retried rather than shown as a second dialog.
+    advanceTermsEpoch()
     // userId is already stored from initial login, keep it
     // Decode JWT to get expiry, fallback to 1 hour if decoding fails
     const expiryFromJwt = decodeJwtExpiry(response.accessToken)
@@ -291,10 +326,12 @@ export const useAuthStore = defineStore('auth', () => {
     forgetSessionHint()
     clearRefreshTimer()
     pendingTwoFactor.value = null
-    accessToken.value = null
+    installAccessToken(null)
+    advanceTermsEpoch()
     userId.value = null
     tokenExpiry.value = null
     // Reset profile fields so AppHeader and other consumers don't display stale data after logout
+    profileStatus.value = 'idle'
     displayName.value = null
     email.value = null
     emailVerified.value = false
@@ -332,11 +369,13 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     activeProfileFetchPromise = (async () => {
+      profileStatus.value = 'loading'
       try {
         const profile = await fetchCurrentUser()
         applyProfile(profile)
         return profile
       } catch (error) {
+        profileStatus.value = 'failed'
         console.warn('[auth] Failed to fetch user profile:', error)
         return null
       } finally {
@@ -357,6 +396,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @param profile - the profile as the server returned it
    */
   function applyProfile(profile: UserProfile): void {
+    profileStatus.value = 'ready'
     displayName.value = profile.displayName
     email.value = profile.email
     emailVerified.value = profile.emailVerified
@@ -403,10 +443,10 @@ export const useAuthStore = defineStore('auth', () => {
     // This allows navigation to dashboard while showing terms dialog.
     setAuth(response)
     if (response.termsExpired) {
-      globalThis.dispatchEvent(new CustomEvent(TERMS_EXPIRED_EVENT))
+      requestTermsAcceptance()
     }
-    // UseStorage writes localStorage asynchronously (next tick).
-    // Wait one tick so the token is in localStorage before fetching the profile.
+    // The token is already in localStorage (see `installAccessToken`); one tick still separates
+    // the store write from the profile fetch, which keeps the request order deterministic.
     await nextTick()
     void fetchUserProfile()
   }
@@ -468,16 +508,18 @@ export const useAuthStore = defineStore('auth', () => {
   function loginWithOAuth(params: { accessToken: string; termsExpired: boolean }): void {
     sessionEpoch += 1
     rememberSessionHint()
-    accessToken.value = params.accessToken
+    installAccessToken(params.accessToken)
+    advanceTermsEpoch()
     userId.value = decodeJwtUserId(params.accessToken)
     const expiryFromJwt = decodeJwtExpiry(params.accessToken)
     tokenExpiry.value = expiryFromJwt ?? Date.now() + 3600 * 1000
     scheduleSilentRefresh()
 
     if (params.termsExpired) {
-      globalThis.dispatchEvent(new CustomEvent(TERMS_EXPIRED_EVENT))
+      requestTermsAcceptance()
     }
-    // Same localStorage timing issue as login() — wait for sync.
+    // The token is already in localStorage (see `installAccessToken`); one tick still separates
+    // the store write from the profile fetch, which keeps the request order deterministic.
     void nextTick().then(() => fetchUserProfile())
   }
 
@@ -517,13 +559,13 @@ export const useAuthStore = defineStore('auth', () => {
 
         // The session ended while the request was in flight: answering it would resurrect it.
         if (epoch === sessionEpoch) {
-          accessToken.value = response.accessToken
+          installAccessToken(response.accessToken)
           // Without this the store still reports the old expiry and bounces a valid session to login.
           tokenExpiry.value = decodeJwtExpiry(response.accessToken) ?? tokenExpiry.value
         }
 
         if (response.termsExpired) {
-          globalThis.dispatchEvent(new CustomEvent(TERMS_EXPIRED_EVENT))
+          requestTermsAcceptance()
         }
 
         return response.accessToken
@@ -678,6 +720,7 @@ export const useAuthStore = defineStore('auth', () => {
     displayName,
     email,
     emailVerified,
+    profileStatus,
     emailChangePending,
     hasPassword,
     createdAt,

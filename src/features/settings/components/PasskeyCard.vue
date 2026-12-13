@@ -62,37 +62,48 @@ const lastPathRefused = computed(() => blockedCode.value === 'AUTH_018')
  * Only the newest failure matters: each attempt replaces the previous reason.
  *
  * Three outcomes, because they are three different situations: a cancelled prompt needs nothing, an
- * expired session cannot be fixed from here (so the dialog closes and the card offers a fresh
- * sign-in), and everything else keeps the dialog open with the reason beside the field.
+ * expired session cannot be fixed from here (so the dialog closes and the page's freshness notice
+ * answers), and everything else keeps the dialog open with the reason beside the field.
  *
  * @param error - the rejection from the mutation
  */
 function reportDialogFailure(error: unknown): void {
   markFailureReported(error)
-  rememberFailure(error)
-  if (blockedCode.value === null) {
+  const reason = rememberFailure(error)
+  if (reason === 'AUTH_031') {
+    // The page's freshness notice is the answer here; the dialog must not pretend it can retry.
+    nameDialogOpen.value = false
     dialogError.value = ''
     return
   }
-  if (blockedCode.value === 'AUTH_031') {
-    // The page's freshness notice is the answer here; the dialog must not pretend it can retry.
-    nameDialogOpen.value = false
+  if (blockedCode.value === null) {
     dialogError.value = ''
     return
   }
   dialogError.value = failureMessage.value
 }
 
-function rememberFailure(error: unknown): void {
+/**
+ * Records what the last add or remove attempt failed with.
+ *
+ * An expired session (`AUTH_031`) is the page's sentence to show: keeping it here would repeat it
+ * on the card. Its cached freshness answer is refreshed so the page's notice appears immediately.
+ *
+ * @param error - the rejection from the mutation
+ * @returns the server code, or null for a prompt the reader dismissed
+ */
+function rememberFailure(error: unknown): string | null {
   // Closing the system prompt is the reader changing their mind, not a failure to report.
   if (error instanceof PasskeyCeremonyCancelled) {
     blockedCode.value = null
-    return
+    return null
   }
-  blockedCode.value = extractErrorCode(error) ?? (isApiError(error) ? String(error.statusCode) : 'unknown')
+  const code = extractErrorCode(error) ?? (isApiError(error) ? String(error.statusCode) : 'unknown')
+  blockedCode.value = code === 'AUTH_031' ? null : code
   // A refusal is proof that the cached answer is out of date; the notice it relies on has to appear
   // now rather than after the next poll.
-  if (blockedCode.value === 'AUTH_031') void refreshFreshness()
+  if (code === 'AUTH_031') void refreshFreshness()
+  return code
 }
 
 function openAdd(): void {

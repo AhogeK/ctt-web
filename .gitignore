@@ -35,8 +35,8 @@ coverage
 # Vitest
 __screenshots__/
 
-# Vite
-*.timestamp-*-*.mjs
+# Playwright MCP
+.playwright-mcp/
 
 test-results/
 playwright-report/
@@ -44,9 +44,11 @@ playwright-report/
 # Test artifacts
 src/__tests__/*.d.ts
 src/__tests__/*.js
+
+# Lighthouse output written by the docs/performance.md recipe
+lighthouse-report.html
 .gstack/
 .vite-hooks/
-
 .sisyphus/
 .omo/
 
@@ -54,15 +56,22 @@ src/__tests__/*.js
 .agents/
 .claude/
 .opencode/
-.omp/
+# AI tooling is versioned so it survives across sessions and machines;
+# everything else under .omp/ stays out of the repo.
+.omp/*
 
 # Skills lock cache (regenerable)
 skills-lock.fast-update-cache.json
 
-# AI plan workspace — never tracked on this branch (R6.5)
-.plans/
+# Obsidian's per-vault configuration, written the moment a reader opens a note here. It is
+# editor state, not content: committing it would put a plugin bundle under lint and review.
+.plans/.obsidian/
 
 # Editor/tooling backups. A backup of a tracked file is never repository content: the tracked file
 # is the truth, and the .bak is how a tool says "I was about to overwrite something". Gitignored
 # rather than deleted, so a tool that re-creates one cannot leave the tree permanently dirty.
 *.bak
+
+
+# Local implementation worktrees (one per lane, removed when the lane closes)
+.worktrees/
