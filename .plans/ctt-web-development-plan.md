@@ -49,7 +49,7 @@ flowchart TB
  classDef pending fill:#f1f5f9,stroke:#64748b,stroke-width:1px,color:#334155
 
  class base,auth,dash,device,board,settings,landing done
- class quality pending
+ class quality partial
 ```
 
 | 阶段 | 状态 | 缺口 |
@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | ⬜ 未开始（生产发布计划已补，2026-12-13） | 发布权、CI、认证验收、性能预算、可观测性与回滚；生产当前静态产物由后端代发，见 P7.2 |
+| 第七阶段 工程质量与生产化 | 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 ✅ · P7.5 前端侧 ✅ · P7.3 / P7.6 ⬜） | 生产静态产物已由前端发布流程持有（`0.78.3-725cb9696062`）；API 路由安全头待 ctt-server；#30 待合并；#2 验收与 `workflow` scope 待 owner，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1380,9 +1380,9 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 🚧 进行中（P7.1 / P7.4 已收口，2026-12-13）
+### 第七阶段：工程质量与生产化 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 已收口；P7.5 前端侧收口、API 路由待后端；P7.3 / P7.6 未收口，2026-12-14）
 
-> **现状**：生产仍由后端的发布步骤把 SPA 写到共享 origin；前端仓库为 `0.78.3`，发布脚本已合并但**尚未切换**。
+> **现状**：生产静态产物已由前端发布流程持有（`current` = `0.78.3-725cb9696062`），后端只保留 `/ctt-server/*` API 路由；前端仓库仍为 `0.78.3`。
 > 本阶段把**发布权、验收、回滚**收回前端，并把「能上线」变成可重复的证据，而不是一次手工拷贝。
 >
 > **依赖**：ctt-server 生产可用；ctt-web#2 是生产认证验收单；本阶段**不修改** ctt-server。
@@ -1419,12 +1419,12 @@ stateDiagram-v2
 
 #### 7.2 P7.2 发布权与静态产物 ☑（2026-12-13 切换完成）
 
-- **目标**：前端从 clean checkout 独立发布，后端不再代发前端；发布与回滚都可重复。
+- **目标**：前端从 clean checkout 独立发布，静态产物由发布流程独占；发布与回滚都可重复。
 - **实施**：`pnpm build` 产物写入不可变目录 `releases/<version>-<sha>`；用原子 symlink 切换 `current`；由 edge/nginx 指向该目录；旧 release 至少保留 1 个；发布脚本禁止直接覆盖正在服务的目录。
 - **验收**：生产 `index.html` 引用的带 hash 资源与本次构建一致；`curl -I` 为 200；旧版本目录仍存在；回滚只切 symlink，5 分钟内完成；发布日志包含版本、commit、时间与产物摘要。
-- **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把「后端说已发」当证据。
+- **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把口头声明当证据。
 - **已交付的部分（`#28`，`c99670e`）**：`scripts/release.sh` 从干净 checkout 构建，发布到 `releases/<version>-<sha>`，经 `.current.<pid>` + `mv -T` 原子翻转 `current`，`--keep` 修剪永不删除正在服务的目录；`scripts/rollback.sh` 不重建、只翻符号链接。两个脚本共用 `<root>/.release.lock` 串行化（发布/发布、回滚/修剪），且都拒绝 `.`/`..` 逃出 `releases/`。10 个临时目录测试含红-绿证明，shellcheck 与 dry-run 全绿。
-- **切换（2026-12-13 15:49Z）**：生产 static root 实际在 access host `dogyun-hk` 的 nginx（`/var/www/ctt.ahogek.com`），只有 `/ctt-server/*` 走隧道到 Caddy；在 edge 上加静态 `root` 是死配置。已从干净 `725cb96` 发布 `0.78.3-725cb9696062`，`current` 指向该目录；`/release.json`、入口资源 sha256 三方一致；nginx worker 可穿越读取。后端不再代发前端。
+- **切换（2026-12-13 15:49Z）**：生产 static root 实际在 access host `dogyun-hk` 的 nginx（`/var/www/ctt.ahogek.com`），只有 `/ctt-server/*` 走隧道到 Caddy；在 edge 上加静态 `root` 是死配置。已从干净 `725cb96` 发布 `0.78.3-725cb9696062`，`current` 指向该目录；`/release.json`、入口资源 sha256 三方一致；nginx worker 可穿越读取。静态产物的唯一所有者是前端发布流程。
 - **安全头**：同一份 vhost diff 在六个 `add_header` location 内联补上 CSP（含 `frame-ancestors 'none'`）、XFO、nosniff、Referrer-Policy、Permissions-Policy，404 与 SPA 兜底也带全；备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）。
 - **审计后的收尾**：移除生产根里的 `…-drill` 目录（否则 `--previous` 会选它），把部署根从 `501:staff`（host 上无此 uid）改为 `root:root`，验证 `--previous` 在只有一个 release 时给出明确错误而非误翻。
 
@@ -1447,7 +1447,7 @@ stateDiagram-v2
 - **顺带修掉的真问题**：`SummaryStatGrid` 在手机宽度下数值落地时塌陷 ~0.15 CLS，改为预留数值盒与 delta 行的空间（390 px 与 1440 px 实测卡片高度前后一致、无 layout-shift 记录）。
 - **已知边界**：Lighthouse 用 fast-4G lab 模型（不注入 CPU 降速）；移动现场模型下 `/dashboard` LCP ≈ 6 s，属真实低端设备结论，留给现场数据；INP 以 TBT 代理。
 
-#### 7.5 P7.5 安全与隐私 ⬜（CI 部分完成，生产头证据待验收）
+#### 7.5 P7.5 安全与隐私 ☑（2026-12-14，前端侧收口；API 路由残差移交后端）
 
 - **目标**：生产头、依赖、秘密与存储说明都可核对。
 - **实施**：CSP 与安全头由 edge/nginx 下发（含 `frame-ancestors`）；hCaptcha sitekey 走环境注入；`pnpm audit --prod` 与秘密扫描进 CI；`privacy-{en,zh}.ts` 的存储表与源码逐键一致；依赖升级走独立小 PR。
@@ -1455,7 +1455,8 @@ stateDiagram-v2
 - **证据**：`curl -I` 头、audit 报告、扫描报告、隐私一致性测试输出。
 
 - **已落地（`#16`）**：`scripts/scan-secrets.mjs`、`scripts/check-privacy-parity.mjs` 与依赖审计进入同一 `gate`，`pnpm audit --prod --audit-level=high --ignore-registry-errors` 在 registry 失效时不误报也不漏报真漏洞；master 的绿 run 即这三项的证据。
-- **未完成**：生产 `curl -I` 的 CSP 与 `frame-ancestors` 证据尚未采集（托管服务的 edge 配置不在本仓）；不把 `docs/security.md` 里的期望头当作实测。这条留在 #2 的验收证据里。
+- **生产头证据（`#33`，2026-12-13 15:19–16:12Z）**：`/`、SPA 兜底、hashed JS/CSS/SVG、`/theme.js` 与 404 的响应头由 nginx vhost 的六处 `add_header` 内联下发，实测含 CSP（含 `frame-ancestors 'none'`）、`X-Frame-Options: DENY`、`nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 与 `Permissions-Policy`；文档仍保留 meta CSP 兜底，页面只有两个带 `src` 的 `<script>`，无 inline 例外。备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）留在宿主上。
+- **残差（ctt-server 侧，不在本仓）**：`/ctt-server/*` 仍缺 `Permissions-Policy`，另有 `Referrer-Policy: no-referrer`、契约外 `X-XSS-Protection`、API CSP 的 `img-src` / `connect-src` 少 hCaptcha 裸域、`HEAD` + `Origin` → `403` 四处；#33 复验后四项不变且无新回归。五处分歧与最小修复见 `.omp/requirements/2026-12-14/api-response-header-drift.md`，归 ctt-server owner。HSTS 只在明文 301 上验证过，同属该交接。
 
 #### 7.6 P7.6 可观测性 ⬜
 
@@ -1471,20 +1472,29 @@ stateDiagram-v2
 - **验收**：发布后生产版本与 `package.json` 一致；回滚后旧资源仍可用；两次切换均无白屏/控制台致命错误；runbook 步骤可被另一人照做。
 - **证据**：发布/回滚日志、版本对比、关键页面截图、控制台与网络摘要。
 - **已执行**：15:52–15:53Z 四次翻转（正式→drill→正式→drill→正式），每次首个请求时间与 `/release.json`、入口资源 200 均已记录；`open_file_cache` 未启用，实测翻转后下一请求即生效（0 秒窗口）。最终停在 `0.78.3-725cb9696062`，首页/登录页实拉可挂载，hCaptcha 渲染、零 console 错误；15:54Z 一次瞬时 `TLS unexpected eof`，五次重试与之后全部 200。
-- **残差**：新人照 `docs/release.md` 演练时发现旧版 runbook 不可端到端照做（构建/服务分处两台机器且传输步骤缺失、非交互 shell 无 node、默认 `--keep 3` 会剪掉需要回退的版本）；#36 正在补齐。旧 HTML 的缓存命中仍会在切换后请求旧的 hash 资源并 404，需浏览器重新校验，已记为已知边界。
+- **残差**：新人照 `docs/release.md` 演练时发现旧版 runbook 不可端到端照做（构建/服务分处两台机器且传输步骤缺失、非交互 shell 无 node、默认 `--keep 3` 会剪掉需要回退的版本）；已由 `#36` 补齐（见 §7.8）。旧 HTML 的缓存命中仍会在切换后请求旧的 hash 资源并 404，需浏览器重新校验，已记为已知边界。
 
-#### 7.8 P7.8 文档与交接 ⬜
+#### 7.8 P7.8 文档与交接 ☑（2026-12-14）
 
 - **目标**：发布、回滚、故障处理不依赖某一个人记忆。
 - **实施**：新增/更新 `docs/release.md` 与 `docs/operations.md`（英文）；README 补生产入口与版本说明；本计划回填证据；`memory-bank/` 记录发布架构与事故教训。
 - **验收**：文档中的命令可在 clean 环境复现；回滚步骤不超过 5 分钟；README 不宣称未验证的能力。
-- **证据**：文档链接、按文档执行的记录。
+- **落地（`#36`，`178c4b0`；`#35`，`493ec3c`）**：`README.md` 与 `docs/operations.md`、`docs/release.md`、`docs/security.md` 按真实拓扑重写——构建机与 access host `dogyun-hk` 分离、产物经 `rsync` 传输、非交互 shell 显式补 nvm/node、保留数不再剪掉 `--previous`、正向翻转与回滚都只切 symlink；`docs/security.md` 把 `/ctt-server/*` 标成「当前行为，待后端修」。新人照 runbook 演练后暴露的四个阻断已在该 PR 内按评审意见修复，并在可能处用 HTTPS 复验。
+- **证据**：`master` = `2368599`（`#37` 同步；agent-only 路径 0）；门禁 `49135700591` 是同一棵树的 PR run（绿，9m56s），不是合并后另跑的一次；`memory-bank/domains/release/*`、`index.yaml`、`progress.md`、`activeContext.md` 与 runbook 同步。
+- **残差**：API 响应头交接（P7.5）与 #2 生产验收不属于文档范围，见 §7.10。
 
 #### 7.9 首发后的增强项 ⬜（不阻塞 P7.1–P7.8）
 
 - [ ] PWA：`vite-plugin-pwa`，Service Worker 只缓存静态资源，更新策略与登出/清缓存路径明确；不缓存认证响应。
 - [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，覆盖不了的明说。
 - [ ] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
+
+#### 7.10 发布就绪状态（2026-12-14）
+
+- **线上**：前端已持有生产静态产物（P7.2），`current` = `0.78.3-725cb9696062`，由 `dogyun-hk` 的 nginx 直接服务；`/`、SPA 兜底、hashed 资源与 404 的六件套已实测（`#33`），四次发布/回滚翻转都在下一次请求生效（P7.7）。**但**演练清理后只剩一个 release，下一次正式发布前没有上一版可回滚；`#36` 记录的 `rollback.sh --help` 参数文案错误仍是脚本残差。
+- **已上 master、未发布**：`#34` 的首页能力文案（24 → 34 个维度-周期组合）与 `#32` 的 Lighthouse TBT 阈值和报告上传修复都已随 `#37` 进入 `master` `2368599`（`ci.yml:127` 的 `include-hidden-files` 与 `lighthouserc.cjs` 的 300 ms 允许值都在该树，门禁 `49135700591` 跑的就是它），但生产仍在服务 `725cb96` 构建，所以两者都**没上线**：文案等下一次按 `docs/release.md` 发布，CI 改动从后续 master run 起生效。本次不提升版本号。
+- **未合并**：`#30`（P7.6 可观测性）是 `develop` 外唯一的功能 PR，实现与评审已完成；分支与 `#36` 重写后的 `docs/security.md` 冲突，且它要改 `.github/workflows/ci.yml`，当前 token 没有 `workflow` scope，合入需 owner 先授权。
+- **需 owner**：其一，ctt-web#2 的四条生产认证链路（GitHub OAuth、hCaptcha、Passkey/TOTP）待验收；其二，P7.6 的代码在 `#30`，上线还差 owner 提供 `VITE_SENTRY_DSN` 与 source-map 上传 token（#8 的最后一步）；其三，`gh auth refresh -s workflow`，它同时解锁 `#30` 的 rebase 与合入。API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
 
 ### API Key 管理 ✅ 已完成
 
