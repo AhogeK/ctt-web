@@ -75,3 +75,6 @@ skills-lock.fast-update-cache.json
 
 # Local implementation worktrees (one per lane, removed when the lane closes)
 .worktrees/
+
+# Lighthouse CI run artifacts (LHR JSON, assertion results)
+.lighthouseci/

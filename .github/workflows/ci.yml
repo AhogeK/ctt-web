@@ -65,9 +65,11 @@ jobs:
       - name: Unit tests
         run: pnpm test:unit --run
 
-      # The end-to-end suite runs against the production build, so it exercises what ships.
+      # The end-to-end suite runs against the production build, so it exercises what ships. The
+      # bundle budget reads `dist/`, so it runs immediately after the build and fails this step when
+      # the initial JavaScript is over its 200 kB gzip budget — a warning nobody reads is not a gate.
       - name: Build
-        run: pnpm build-only
+        run: pnpm build-only && pnpm check:bundle
 
       # `--audit-level=high` blocks a HIGH or CRITICAL advisory and lets a moderate one through: a
       # gate that fails every pull request on a moderate advisory is a gate somebody turns off.
@@ -103,3 +105,21 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      # Runs the production build against `scripts/lighthouse-server.mjs`: Vite's preview server
+      # plus a deterministic fixture API, so the guarded pages can be audited without a backend.
+      # LHCI starts and stops the server itself; assertions fail this step on LCP, CLS, TBT or
+      # accessibility. See docs/performance.md.
+      - name: Lighthouse
+        run: pnpm test:lighthouse
+
+      # Always: when an assertion fails the JSON is the evidence, and a failed step would otherwise
+      # discard the only record of what the runner measured.
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          retention-days: 7
+          if-no-files-found: ignore
