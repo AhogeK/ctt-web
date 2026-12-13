@@ -75,3 +75,7 @@ skills-lock.fast-update-cache.json
 
 # Local implementation worktrees (one per lane, removed when the lane closes)
 .worktrees/
+
+# Release output when RELEASE_ROOT is unset (the release scripts default to the checkout).
+/releases/
+/current
