@@ -33,9 +33,10 @@ never contains a partial build. Flipping `current` is one `rename(2)` of a tempo
 (`mv -T` on GNU coreutils); there is no moment where `current` is missing. The previous release is
 left untouched, so `rollback` never recompiles anything.
 
-Concurrent release runs are refused by `<root>/.release.lock`, so two builds cannot share the
-checkout's `dist/`. A failed gate removes the lock; if a process was killed, confirm no release is
-running before deleting a stale lock by hand.
+Concurrent release and rollback runs are refused by `<root>/.release.lock`: it serializes a build
+against another build, and a rollback against a release that is pruning. Both scripts take it
+before touching `releases/`. A failed run removes the lock; if a process was killed, confirm no
+release or rollback is running before deleting a stale lock by hand.
 
 ## 2. Before a release
 
@@ -116,7 +117,8 @@ staged release:
 ## 4. Roll back
 
 Rollback is a symlink flip. It runs no gate, no install and no build, so it is safe during an
-incident.
+incident. It takes the same deployment lock as a release, so it cannot select a directory while a
+release is pruning.
 
 ```sh
 # the newest release that is not the one currently served
