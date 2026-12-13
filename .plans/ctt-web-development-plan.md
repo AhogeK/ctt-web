@@ -1480,7 +1480,7 @@ stateDiagram-v2
 - **实施**：新增/更新 `docs/release.md` 与 `docs/operations.md`（英文）；README 补生产入口与版本说明；本计划回填证据；`memory-bank/` 记录发布架构与事故教训。
 - **验收**：文档中的命令可在 clean 环境复现；回滚步骤不超过 5 分钟；README 不宣称未验证的能力。
 - **落地（`#36`，`178c4b0`；`#35`，`493ec3c`）**：`README.md` 与 `docs/operations.md`、`docs/release.md`、`docs/security.md` 按真实拓扑重写——构建机与 access host `dogyun-hk` 分离、产物经 `rsync` 传输、非交互 shell 显式补 nvm/node、保留数不再剪掉 `--previous`、正向翻转与回滚都只切 symlink；`docs/security.md` 把 `/ctt-server/*` 标成「当前行为，待后端修」。新人照 runbook 演练后暴露的四个阻断已在该 PR 内按评审意见修复，并在可能处用 HTTPS 复验。
-- **证据**：`master` = `2368599`（develop 的过滤同步，agent-only 路径 0），同步 PR 门禁 `49135700591` 绿（9m56s）；`memory-bank/domains/release/*`、`index.yaml`、`progress.md`、`activeContext.md` 与 runbook 同步。
+- **证据**：`master` = `2368599`（`#37` 同步；agent-only 路径 0）；门禁 `49135700591` 是同一棵树的 PR run（绿，9m56s），不是合并后另跑的一次；`memory-bank/domains/release/*`、`index.yaml`、`progress.md`、`activeContext.md` 与 runbook 同步。
 - **残差**：API 响应头交接（P7.5）与 #2 生产验收不属于文档范围，见 §7.10。
 
 #### 7.9 首发后的增强项 ⬜（不阻塞 P7.1–P7.8）
@@ -1492,9 +1492,9 @@ stateDiagram-v2
 #### 7.10 发布就绪状态（2026-12-14）
 
 - **线上**：前端已持有生产静态产物（P7.2），`current` = `0.78.3-725cb9696062`，由 `dogyun-hk` 的 nginx 直接服务；`/`、SPA 兜底、hashed 资源与 404 的六件套已实测（`#33`），四次发布/回滚翻转都在下一次请求生效（P7.7）。**但**演练清理后只剩一个 release，下一次正式发布前没有上一版可回滚；`#36` 记录的 `rollback.sh --help` 参数文案错误仍是脚本残差。
-- **已合并、未发布**：`develop` 上还有两项没进生产——`#34` 的首页能力文案（24 → 34 个维度-周期组合）与 `#32` 的 Lighthouse TBT 阈值和报告上传修复。两者随下一次按 `docs/release.md` 发布上线；`#32` 还要等下一次 master 同步才进门禁。本次不提升版本号。
+- **已上 master、未发布**：`#34` 的首页能力文案（24 → 34 个维度-周期组合）与 `#32` 的 Lighthouse TBT 阈值和报告上传修复都已随 `#37` 进入 `master` `2368599`（`ci.yml:127` 的 `include-hidden-files` 与 `lighthouserc.cjs` 的 300 ms 允许值都在该树，门禁 `49135700591` 跑的就是它），但生产仍在服务 `725cb96` 构建，所以两者都**没上线**：文案等下一次按 `docs/release.md` 发布，CI 改动从后续 master run 起生效。本次不提升版本号。
 - **未合并**：`#30`（P7.6 可观测性）是 `develop` 外唯一的功能 PR，实现与评审已完成；分支与 `#36` 重写后的 `docs/security.md` 冲突，且它要改 `.github/workflows/ci.yml`，当前 token 没有 `workflow` scope，合入需 owner 先授权。
-- **需 owner**：ctt-web#2 的四条生产认证链路（GitHub OAuth、hCaptcha、Passkey/TOTP）仍待验收；以及 `gh auth refresh -s workflow`，它同时解锁 `#30` 的 rebase 与合入。API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
+- **需 owner**：其一，ctt-web#2 的四条生产认证链路（GitHub OAuth、hCaptcha、Passkey/TOTP）待验收；其二，P7.6 的代码在 `#30`，上线还差 owner 提供 `VITE_SENTRY_DSN` 与 source-map 上传 token（#8 的最后一步）；其三，`gh auth refresh -s workflow`，它同时解锁 `#30` 的 rebase 与合入。API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
 
 ### API Key 管理 ✅ 已完成
 
