@@ -6,10 +6,10 @@ import { useI18n } from 'vue-i18n'
  * The capability list — what the product does beyond the dashboard's charts.
  *
  * One claim plus one concrete consequence per item: a number without a checkable source says
- * nothing. All four numbers are the product's own — the 24 boards are the leaderboard contract's
- * seven rankings across the periods each one supports, the 67 badges across 14 ladders are the
- * achievements contract, convergence is the sync engine's last-write-wins, and the devices and keys
- * surfaces are pages of this dashboard.
+ * nothing. All four numbers are the product's own — the 34 boards are the leaderboard page's six UI
+ * rankings across the periods each one offers (GROWTH is API-only), the 67 badges across 14 ladders
+ * are the achievements contract, convergence is the sync engine's last-write-wins, and the devices
+ * and keys surfaces are pages of this dashboard.
  */
 const { t } = useI18n()
 

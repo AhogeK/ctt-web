@@ -14,8 +14,9 @@ Factual lookup. No judgement here — see `principles.md` / `scenarios.md`.
 
 ## `AchievementResponse` fields
 
-13 components (v0.71.0). Jackson omits nulls, so the real payload shows **11 keys** for a LIFETIME
-badge and 13 for a windowed one — `windowStart`/`windowEnd` are absent rather than null.
+15 components (windows added v0.71.0, history counters v0.72.0). Jackson omits nulls, so
+`windowStart`/`windowEnd` are absent rather than null for LIFETIME, and `unlockedAt` is absent
+while locked.
 
 - `code` — string — Stable id, e.g. `STREAK_7`. Irregular — see below.
 - `type` — string — Family, e.g. `STREAK` / `TOTAL_SECONDS`. **Added v0.71.0.**
@@ -31,6 +32,8 @@ badge and 13 for a windowed one — `windowStart`/`windowEnd` are absent rather 
 - `window` — string — `LIFETIME` / `DAY` / `WEEK` / `MONTH` / `YEAR`. **Added v0.71.0.** Defaults to `LIFETIME`.
 - `windowStart` — string \ — null — First local date of the current window; **key absent** for LIFETIME.
 - `windowEnd` — string \ — null — Last local date; **key absent** for LIFETIME.
+- `totalUnlocks` — number — How many periods this badge has ever been earned in. **Added v0.72.0.**
+- `periodStreak` — number — Consecutive periods ending now in which it was earned. **Added v0.72.0.**
 
 `unit` changed for `PERFECT_MONTH` in v0.71.0: `month` → **`percent`** (0–100, the best month's
 coverage). Its `progress` changed from binary `0/1` to that percentage.

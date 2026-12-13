@@ -129,7 +129,7 @@ test.describe('Landing page', () => {
     // Capabilities: one claim with one consequence per item, and the figures are the product's own.
     const capabilities = page.getByTestId('landing-capabilities')
     for (const title of [
-      '24 boards, every one real.',
+      '34 boards, every one real.',
       '67 badges across 14 ladders.',
       'Sync that converges.',
       'Devices and keys, in plain sight.',

@@ -6,6 +6,12 @@ The API returns **67 badges** (v0.71.0) across **14 ladders** — 7 lifetime fam
 plus 7 windowed ladders of 2–3. The measured value is **per (family, window)** — verified against
 a real account: every `STREAK_*` badge reported `progress = 7`, every `TOTAL_*` badge `460860`.
 
+The payload fields are `code`, `type`, `tier`, `displayName`, `description`, `unlocked`,
+`unlockedAt`, `progress`, `target`, `unit`, `window`, `windowStart`, `windowEnd`, `totalUnlocks`,
+`periodStreak` (`src/lib/schemas/stats.schema.ts:168-212`). `windowStart` / `windowEnd` are null
+for LIFETIME and `unlockedAt` is null while locked; all three default to `null` because Jackson
+omits null keys.
+
 So one card per badge would print the same number many times over and imply dozens of independent
 goals. Render **one trophy per (family, window)**, carrying its ladder. A badge is a rung; a trophy
 is the object.
@@ -14,15 +20,16 @@ The grouping key is **(family, window), never family alone** — `TOTAL_SECONDS`
 ladders whose `tier` each restart at 1, so grouping by `type` folds the 3 daily rungs into the
 lifetime ladder as tiers 9–11.
 
-## P2. Progress is measured between rungs, never against the current rung alone
+## P2. Progress is `progress ÷ next target`, matching the printed fraction
 
-A bar drawn as `progress / currentTier.target` reads 100% the instant that rung unlocks and says
-nothing about what comes next. Draw it across the **span the reader is currently travelling**:
-`(progress - current.target) / (next.target - current.target)`.
+The bar draws the **same fraction the card prints**: `progress / next.target`, clamped to 0–1
+(`tierProgress`, `src/features/achievements/composables/trophy-model.ts:660-668`). The row reads
+`4 days / 5 days`, so the bar reads 80% — one distance, stated twice.
 
-Consequence to expect: a trophy that just cleared rung 7 of 3/7/30 legitimately shows **0%**. That
-is honest — the reader has just started the 7→30 leg — and it is the same number an
-"X of Y to next tier" line would give.
+The earlier between-rungs formula `(progress - current.target) / (next.target - current.target)`
+was rejected for exactly that reason: it made the same 4/5 row render at 50%, a visible
+contradiction between the number and the bar, and it needed the current rung's target which the
+row does not show.
 
 ## P3. Rank is carried by fill — and the accessible colour is the only colour
 
