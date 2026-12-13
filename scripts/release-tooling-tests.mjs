@@ -173,6 +173,21 @@ test('a second release refuses while the deployment lock exists', (t) => {
   assert.ok(existsSync(join(fixture.deploy, '.release.lock')), 'a foreign lock must be preserved')
 })
 
+test('rollback refuses while the deployment lock exists', (t) => {
+  const fixture = createFixture(t)
+  assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
+  commitVersion(fixture, '1.0.1', 'second release')
+  assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
+  const before = current(fixture)
+  mkdirSync(join(fixture.deploy, '.release.lock'))
+
+  const result = run(rollbackScript, ['--root', fixture.deploy, '--previous'], fixture.env)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /another release is in progress/)
+  assert.equal(current(fixture), before)
+  assert.ok(existsSync(join(fixture.deploy, '.release.lock')), 'a foreign lock must be preserved')
+})
+
 test('rollback refuses "." and ".." instead of escaping releases/', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)

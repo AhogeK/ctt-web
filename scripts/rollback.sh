@@ -69,6 +69,18 @@ esac
 root=$(cd -- "$root" && pwd)
 releases="$root/releases"
 
+# Take the same lock as release.sh before reading `current` or choosing a target. A release prunes
+# under this lock, so without it a rollback could select a directory that the prune then deletes,
+# leaving `current` dangling.
+lock_dir="$root/.release.lock"
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  die "another release is in progress at $root (lock: $lock_dir)"
+fi
+cleanup() {
+  rmdir "$lock_dir" 2>/dev/null || true
+}
+trap cleanup EXIT
+
 current_rel=$(readlink -- "$root/current" 2>/dev/null || true)
 
 if [ "$previous" = 1 ]; then
