@@ -334,8 +334,22 @@
   `bash ~/.omp/packages/session-discipline/tools/sweep.sh` 与 `check-knowledge.sh`，空输出才算干净；
   汇报只用一句散文交代结果，不贴原始输出。
 - 只杀自己启动的进程：启动时记 PID；禁按端口/名字 `pkill`/`killall`；归属不明就留着并报告。
-  先杀进程、再删 profile，否则活着的 Chrome 会重建目录；汇报「已清干净」必须附 PID 清单。
+- **浏览器任务必须按下面七条执行，违反任一条视为任务未完成**：
+  1. 先选工具：`opencli`（站点/CLI 任务）、`magpie-browser` MCP（操作用户当前浏览器）、
+     `browser-use`/`browser-harness`（脚本化自动化）、`chrome-devtools`（仅调试或无头静态检查）；
+     选之前先读对应 skill。
+  2. 必须使用用户正在使用的浏览器与真实 profile；禁 Incognito、Guest、全新空 profile，
+     也禁用独立窗口代替。
+  3. 自己开的 tab 必须进专用 group，命名 `Magpie · <task>`；工具不支持分组就换支持分组的工具，
+     不得以“工具不支持”为由开独立窗口。
+  4. 只操作自己的 tab；禁导航、复用、刷新或关闭用户的 tab。
+  5. 结束无论成败都清理：关闭自己的 tab、移除空 group、停掉自己启动的 daemon/自动化/无头进程。
+  6. 清理后重新列 tabs，确认回到 baseline；没回到就继续清，不能直接结束。
+  7. 最终回复必须写明：用的什么工具、baseline 数量、关了哪些 tab、停了哪些进程、是否还有残留。
+- 禁 `open -a <browser> <url>` 之类在用户浏览器里凭空开 tab；需要页面时给 URL 与步骤，或按上面七条
+  用能分组的工具在专用 group 里开。
 - 浏览器：MCP/自动化拉起的 Chrome 用独立 profile，收尾按 `--user-data-dir` 找 PID 关闭；
+  先杀进程、再删 profile，否则活着的 Chrome 会重建目录；汇报「已清干净」必须附 PID 清单；
   **不得关闭 Docker Desktop、用户容器或用户自己的浏览器标签**；用户标签只用不接管、不误关。
 - **宿主 sudo 只走现有 `ctt-sudo-ops:0.0` tmux 会话/pane**：用 `sudo -n -v` 每 600 秒刷新当前 pane；
   每轮检查 `tmux display-message -p -t "$TMUX_PANE" '#{pane_dead}'`；pane 关闭或 guard 失败即停止；
