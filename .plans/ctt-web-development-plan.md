@@ -1416,12 +1416,14 @@ stateDiagram-v2
 - **验收**：master PR 干净时全绿；故意破坏类型或单测的探针 PR 必红；develop 的本地门有记录；required check 能阻止 master 合并；workflow 中不出现明文密钥。
 - **证据**：master CI run、红灯探针 PR、develop 本地门输出；不把本地「我跑过了」当 master CI 证据。
 
-#### 7.2 P7.2 发布权与静态产物 ⬜
+#### 7.2 P7.2 发布权与静态产物 ⬜（脚本完成，切换待执行）
 
 - **目标**：前端从 clean checkout 独立发布，后端不再代发前端；发布与回滚都可重复。
 - **实施**：`pnpm build` 产物写入不可变目录 `releases/<version>-<sha>`；用原子 symlink 切换 `current`；由 edge/nginx 指向该目录；旧 release 至少保留 1 个；发布脚本禁止直接覆盖正在服务的目录。
 - **验收**：生产 `index.html` 引用的带 hash 资源与本次构建一致；`curl -I` 为 200；旧版本目录仍存在；回滚只切 symlink，5 分钟内完成；发布日志包含版本、commit、时间与产物摘要。
 - **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把「后端说已发」当证据。
+- **已交付的部分（`#28`，`c99670e`）**：`scripts/release.sh` 从干净 checkout 构建，发布到 `releases/<version>-<sha>`，经 `.current.<pid>` + `mv -T` 原子翻转 `current`，`--keep` 修剪永不删除正在服务的目录；`scripts/rollback.sh` 不重建、只翻符号链接。两个脚本共用 `<root>/.release.lock` 串行化（发布/发布、回滚/修剪），且都拒绝 `.`/`..` 逃出 `releases/`。10 个临时目录测试含红-绿证明，shellcheck 与 dry-run 全绿。
+- **仍未做、不可宣称完成**：edge/nginx 仍把 `root` 指向 `/srv/ctt-web/dist`，由后端发布步骤写入；首次前端自己的发布与回滚演练（P7.7）尚未执行。宿主 sudo 通道目前不存在，已向用户要一次性会话；切换前 README 与计划均不得声称前端已在发布生产。
 
 #### 7.3 P7.3 生产认证验收 ⬜（ctt-web#2）
 
