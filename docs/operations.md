@@ -129,7 +129,11 @@ The local `index.html` hash must also equal `release.json`'s `indexSha256`:
 
 ```sh
 node -e 'const { readFileSync } = require("node:fs"); const { createHash } = require("node:crypto"); console.log(createHash("sha256").update(readFileSync("dist/index.html")).digest("hex"))'
+curl -fsS "$BASE/" | shasum -a 256    # served hash (https://ctt.ahogek.com/ by default)
 ```
+
+Both lines must print `be187d5f79ea04b776853b988a322f07c61f9a9a35a73616b0e9ccd03ac9fe35` for the
+live `0.78.3-725cb9696062` release; the served value must also equal `indexSha256` in `release.json`.
 
 `VITE_OPERATOR_CONTACT` is read at build time and changes strings in the bundle, so a deployment
 that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixed by

@@ -111,20 +111,16 @@ Check the staged tree. Nothing is served yet; these checks prove the artifact it
 - The assets `index.html` references exist and hash. Keep the output as evidence:
 
   ```sh
-  release="/srv/ctt-web-staging/$(readlink /srv/ctt-web-staging/current)"
+  root=/srv/ctt-web-staging
+  release="$root/$(readlink "$root/current")"
   cat "$release/release.json"
-  node --input-type=module -e '
-  import { readFileSync } from "node:fs"
-  import { createHash } from "node:crypto"
-  const [root, htmlPath] = process.argv.slice(1)
-  const hash = (path) => createHash("sha256").update(readFileSync(path)).digest("hex")
-  const html = readFileSync(htmlPath, "utf8")
-  console.log("index.html " + hash(htmlPath))
-  for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
-    console.log(asset + " " + hash(root + asset))
-  }
-  ' "$release" "$release/index.html"
+  sha256sum "$release/index.html"    # compare with indexSha256 in release.json
+  grep -oE '/assets/[^"]+' "$release/index.html" | sort -u | while read -r asset; do
+    sha256sum "$release$asset"
+  done
   ```
+
+  This is pure shell: it also works on the access host, which has no `node`.
 
 - The previous release directory still exists.
 
@@ -231,9 +227,12 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
   `/var/www/ctt.ahogek.com/current`. The vhost `/etc/nginx/conf.d/ctt-server.conf` was repointed
   from the backend's directory to the symlink; the previous file is kept as
   `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` (`15:29:35Z`).
-- **Drill**: four symlink flips between `15:52Z` and `15:53Z`, each verified by `/release.json` and
-  a `200` on the entry asset. The release you left and the one you returned to both remained on
-  disk.
+- **Drill**: two directories were involved — the published
+  `releases/0.78.3-725cb9696062` and a hand-made `releases/0.78.3-725cb9696062-drill`
+  (`"drill": true` in its `release.json`, not produced by `release.sh`). Four symlink flips between
+  `15:52Z` and `15:53Z` moved `current` between them, each verified by `/release.json` and a `200`
+  on the entry asset. **The `…-drill` directory was deleted from production afterwards**, leaving
+  only the published release; do not expect it to be a rollback target.
 - **Verification output** after the cutover:
 
   ```text
@@ -331,8 +330,10 @@ Reach-back is exactly that window. With the default `3`, a third publish prunes 
 window; `--keep 1` keeps no superseded release at all. Raising `--keep` only costs disk.
 
 The access host has no automatic pruning: `rsync` only adds `releases/<name>/`. Reach-back there is
-whatever has been transported. Never delete the release `readlink current` names or its last known
-good predecessor; disk is cheaper than an incident.
+whatever has been transported. After the cutover drill's cleanup only `0.78.3-725cb9696062`
+remains, so there is no second release to roll back to until the next publish. Never delete the
+release `readlink current` names or its last known good predecessor; disk is cheaper than an
+incident.
 
 ## 6. Evidence to attach
 
