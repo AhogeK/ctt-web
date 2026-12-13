@@ -112,16 +112,19 @@ front of [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API
 The production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
 Releases are built here, not by the backend: `pnpm build` produces `dist/`, and
-[scripts/release.sh](scripts/release.sh) publishes it as an immutable `releases/<version>-<sha>`
-directory and flips `current` with one atomic rename;
-[scripts/rollback.sh](scripts/rollback.sh) points `current` at an existing release without a
-rebuild. The backend no longer publishes static artifacts. The commands and the first cutover record
+[scripts/release.sh](scripts/release.sh) writes an immutable `releases/<version>-<sha>` directory to
+a staging root on the build host (`local-home-ubuntu`). That directory is copied to the access host
+(`dogyun-hk`), where nginx serves it through the `current` symlink; one atomic rename of that
+symlink publishes, rolls back or goes forward without a rebuild. The access host has no checkout
+and no Node/pnpm, so the flip is an explicit remote command rather than a local script call. The
+backend no longer publishes static artifacts. Host-by-host commands and the first cutover record
 are in [docs/release.md](docs/release.md).
 
 `/release.json` names the live build — version, commit, release, entry asset and `index.html` hash,
 written when the release is published. Because the SPA fallback answers unknown paths with
 `index.html`, identify a build by that file and the asset hashes, not by a status code. See
-[docs/operations.md](docs/operations.md) for that, health checks and failure triage.
+[docs/operations.md](docs/operations.md) for that, health checks and failure triage. Both runbooks
+accept a `BASE` variable so a candidate can be checked before it goes live.
 
 ## Development
 

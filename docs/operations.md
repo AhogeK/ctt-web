@@ -13,14 +13,17 @@
 | ------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Frontend page and static assets | `https://ctt.ahogek.com/`, `/assets/*`, `/favicon.svg`, `/theme.js`, `/release.json`                | built from this repository; nginx on the access host serves `<root>/current`                   |
 | API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                                        | ctt-server (backend), behind the Caddy edge; only `/ctt-server/*` is tunneled there            |
-| Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                 | `scripts/release.sh` and `scripts/rollback.sh`                                                 |
+| Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                 | release owner (build on `local-home-ubuntu`, flip on the access host)                          |
 | Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers                        | nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host (`dogyun-hk`, VM81171)      |
+| Build host                      | `local-home-ubuntu`: checkout, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web-staging` | ctt-web release owner                                                                          |
 | Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                              | this repository's build — changing it requires a new build                                     |
 
 The access host terminates TLS for ctt.ahogek.com and serves the release itself; the backend is not
-in that path. `current` is a symlink and the only mutable state — the release directories beside it
-are immutable — and `open_file_cache` is off in the vhost, so a release or rollback is visible on
-the next request instead of after a cache timeout.
+in that path. It has no checkout and no Node/pnpm: releases are built on `local-home-ubuntu` and
+copied to `/var/www/ctt.ahogek.com/releases/` (see [release.md](release.md) §3). `current` is a
+symlink and the only mutable state — the release directories beside it are immutable — and
+`open_file_cache` is off in the vhost, so a release or rollback is visible on the next request
+instead of after a cache timeout.
 
 The frontend and the API share one origin. The production build bakes the API base into the bundle,
 so the browser requests `/ctt-server/api/v1/...` directly; nginx tunnels `/ctt-server` to the Caddy
@@ -58,9 +61,11 @@ that is the bytes production actually serves. Check both.
 
 ### 2.1 Read the release record and fingerprint
 
+These snippets honour an exported `BASE` too (default `https://ctt.ahogek.com`):
+
 ```sh
 node --input-type=module -e '
-const base = "https://ctt.ahogek.com"
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
 const release = await (await fetch(base + "/release.json")).json()
 const html = await (await fetch(base + "/")).text()
 const entry = html.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1]
@@ -102,8 +107,9 @@ pnpm install --frozen-lockfile
 pnpm build-only
 node --input-type=module -e '
 import { readFileSync } from "node:fs"
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
 const local = readFileSync("dist/index.html", "utf8")
-const live = await (await fetch("https://ctt.ahogek.com/")).text()
+const live = await (await fetch(base + "/")).text()
 const grab = (html) => new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]))
 const a = grab(local)
 const b = grab(live)
@@ -146,17 +152,22 @@ incident, not a frontend bug. Do not edit files in the served directory to "fix"
 changing what is live is a release action (see [release.md](release.md)).
 
 The first cutover record, with the release it published and the drill that followed, is in
-[release.md](release.md) §3.1.
+[release.md](release.md) §3.5.
 
 ## 3. Health checks
 
 Three checks cover the page, the API and one hashed asset. Each command is read-only and needs no
-credentials.
+credentials. Set `BASE` once; it defaults to production but can point at a candidate served
+locally from a staged release (see [release.md](release.md) §3.2):
+
+```sh
+export BASE=${BASE:-https://ctt.ahogek.com}
+```
 
 ### 3.1 Page
 
 ```sh
-curl -fsS -o /dev/null -w 'page %{http_code} %{content_type}\n' https://ctt.ahogek.com/
+curl -fsS -o /dev/null -w 'page %{http_code} %{content_type}\n' "$BASE/"
 ```
 
 Expected: `page 200 text/html`. A `5xx`, a TLS error or an HTML error page means nginx or the
@@ -165,7 +176,7 @@ release it serves is the first suspect.
 ### 3.2 Public API config
 
 ```sh
-curl -fsS https://ctt.ahogek.com/ctt-server/api/v1/config/public |
+curl -fsS "$BASE/ctt-server/api/v1/config/public" |
   node --input-type=module -e '
 let raw = ""
 for await (const chunk of process.stdin) raw += chunk
@@ -201,12 +212,13 @@ treat the `403` as the API's answer.
 
 ```sh
 entry=$(node --input-type=module -e '
-const html = await (await fetch("https://ctt.ahogek.com/")).text()
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
+const html = await (await fetch(base + "/")).text()
 const entry = html.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1]
 if (!entry) throw new Error("no module entry in index.html")
 process.stdout.write(entry)
 ')
-curl -fsS -o /dev/null -w "asset %{http_code} %{content_type}\n" "https://ctt.ahogek.com$entry"
+curl -fsS -o /dev/null -w "asset %{http_code} %{content_type}\n" "$BASE$entry"
 echo "entry $entry"
 ```
 
@@ -218,7 +230,7 @@ release or edge caching problem, not a frontend bug.
 
 ```sh
 node --input-type=module -e '
-const base = "https://ctt.ahogek.com"
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
 let failed = false
 const fail = (message) => {
   console.error("FAIL " + message)
@@ -265,7 +277,7 @@ sends all six from the vhost with `always`, so `/`, `/assets/*`, the SPA fallbac
 responses carry them. Inspect what production actually sends:
 
 ```sh
-curl -sSI https://ctt.ahogek.com/ |
+curl -sSI "$BASE/" |
   grep -iE '^(content-security-policy|x-frame-options|x-content-type-options|referrer-policy|strict-transport-security|permissions-policy):'
 ```
 
@@ -366,7 +378,7 @@ A parsed object means the API path and proxy are correct for this browser. An HT
 
 | Step                                                                       | Owner                                                        | Evidence to attach                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| Build a release and flip `current` (`releases/`, `current`)                | ctt-web release owner                                        | Release name and sha, `release.json`, `readlink current`    |
+| Build on `local-home-ubuntu`, transport to `dogyun-hk`, flip `current`     | ctt-web release owner                                        | Release name and sha, `release.json`, `readlink current`    |
 | Serve `<root>/current`: `index.html`, `/assets/*`, `/release.json`, SPA fallback, TLS, HTML headers | edge/reverse proxy owner — nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host | `curl -sSI` output, `readlink current`, vhost change        |
 | Tunnel `/ctt-server/*` to the Caddy edge                                   | edge/reverse proxy owner                                     | The tunnel configuration and the API response headers        |
 | Decide and perform a rollback or forward fix                               | ctt-web release owner                                        | Before/after fingerprints, health checks, release names     |

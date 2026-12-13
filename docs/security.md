@@ -92,6 +92,11 @@ flip is visible on the next request. All six headers are set in the vhost with `
 `/assets/*`, the SPA fallback and error pages all carry them. `/ctt-server/` is tunneled to the
 Caddy edge and keeps that edge's set instead (§2.1).
 
+For a config incident, restore the post-cutover copy `/etc/nginx/conf.d/ctt-server.conf.good-*`,
+never the pre-cutover `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775`: the latter predates the
+five headers added to the document path. Restoring config is not how you roll back a release — that
+is the `current` symlink flip described in [release.md](release.md) §4.
+
 Add one `add_header` set, at one level of the config. nginx inherits `add_header` directives from the
 parent level only when the current level defines none; a competing `add_header` in a nested
 `location` silently drops every line below it.
@@ -160,7 +165,7 @@ Set the deployment's origin once, then check the response headers. `-D -` prints
 /dev/null` discards the body, and `-sS` keeps errors visible.
 
 ```bash
-ORIGIN=https://ctt.ahogek.com
+ORIGIN=${ORIGIN:-https://ctt.ahogek.com}
 
 curl -sS -D - -o /dev/null "$ORIGIN/" |
   grep -iE '^(content-security-policy|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy):'
