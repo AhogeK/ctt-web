@@ -103,11 +103,14 @@ The live deployment is <https://ctt.ahogek.com>. The API is served by
 [ctt-server](https://github.com/AhogeK/ctt-server) on that same origin under `/ctt-server`; the
 production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
-Static artifacts are built here: `pnpm build` produces `dist/`. Publishing them as an immutable
-release directory with an atomic `current` symlink (so a rollback is a symlink flip, not a rebuild)
-is the direction of travel, but it is not live yet: **the host is still written by the backend's
-publish step**, and the switch to a frontend-owned release is an operator action. Until that
-happens the served files may not be the ones a given commit built.
+Static artifacts are built here: `pnpm build` produces `dist/`, and
+[scripts/release.sh](scripts/release.sh) publishes a build as an immutable
+`releases/<version>-<sha>` directory behind an atomic `current` symlink, with
+[scripts/rollback.sh](scripts/rollback.sh) flipping it back without a rebuild. The procedure and
+the evidence to attach are in [docs/release.md](docs/release.md).
+
+**The host has not switched to that layout yet** — the served files are still written by the
+backend's publish step, so a commit here is not live until an operator performs the cutover.
 
 The served `index.html` does not carry a semantic version; identify the live build by its asset
 hashes. See [docs/operations.md](docs/operations.md) for that, health checks and failure triage.
