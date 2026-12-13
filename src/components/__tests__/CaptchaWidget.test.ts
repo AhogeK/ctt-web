@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 // Hoist mock references so they are available when vi.mock() is hoisted
@@ -21,9 +21,26 @@ import CaptchaWidget from '../CaptchaWidget.vue'
 
 describe('CaptchaWidget', () => {
   const SITEKEY = '10000000-ffff-ffff-ffff-000000000001'
+  const SCRIPT_ID = 'hcaptcha-api-script-id'
+
+  /**
+   * Pretends the library has already injected and run the API script for a
+   * language, which is the state a later switch starts from.
+   */
+  function installLoadedApi(language: string): HTMLScriptElement {
+    const script = document.createElement('script')
+    script.id = SCRIPT_ID
+    script.src = `https://hcaptcha.com/1/api.js?render=explicit&hl=${language}`
+    document.head.appendChild(script)
+    ;(globalThis as { hcaptcha?: unknown }).hcaptcha = { render: vi.fn() }
+    return script
+  }
 
   beforeEach(() => {
     vi.clearAllMocks()
+    document.getElementById(SCRIPT_ID)?.remove()
+    delete (globalThis as { hcaptcha?: unknown }).hcaptcha
+    delete (globalThis as unknown as Record<string, unknown>)._hcaptchaOnLoad
   })
 
   it('renders VueHcaptcha with the correct sitekey prop', () => {
@@ -127,19 +144,63 @@ describe('CaptchaWidget', () => {
     expect(wrapper.emitted('update:modelValue')![1]).toEqual([null])
   })
 
-  it('passes theme, size, and language props through to VueHcaptcha', () => {
+  it('passes theme, size, and the mapped language through to VueHcaptcha', () => {
     const wrapper = mount(CaptchaWidget, {
       props: {
         sitekey: SITEKEY,
         theme: 'dark',
         size: 'compact',
-        language: 'jpn',
+        language: 'zh-CN',
       },
     })
 
     const stub = wrapper.findComponent({ name: 'VueHcaptchaStub' })
     expect(stub.props('theme')).toBe('dark')
     expect(stub.props('size')).toBe('compact')
-    expect(stub.props('language')).toBe('jpn')
+    expect(stub.props('language')).toBe('zh')
+  })
+
+  it('re-injects the API script with the new hl when the language changes', async () => {
+    const initialScript = installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'en' },
+    })
+
+    await wrapper.setProps({ language: 'zh-CN' })
+    await flushPromises()
+
+    const injected = document.getElementById(SCRIPT_ID) as HTMLScriptElement
+    expect(injected).not.toBe(initialScript)
+    expect(initialScript.isConnected).toBe(false)
+    expect(injected.src).toContain('hl=zh')
+
+    // The wrapper only remounts the widget once the replacement has run.
+    injected.dispatchEvent(new Event('load'))
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+  })
+
+  it('keeps the loaded API script when the language does not change', async () => {
+    const initialScript = installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'en' },
+    })
+
+    await wrapper.setProps({ language: 'en' })
+    await flushPromises()
+
+    expect(document.getElementById(SCRIPT_ID)).toBe(initialScript)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('clears the bound token when the language changes', async () => {
+    installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'en', modelValue: 'stale-token' },
+    })
+
+    await wrapper.setProps({ language: 'zh-CN' })
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[null]])
   })
 })

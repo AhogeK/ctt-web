@@ -7,7 +7,7 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { cn } from '@/lib/utils'
+import { cn, resolveHcaptchaLanguage } from '@/lib/utils'
 import PasswordStrengthMeter from './PasswordStrengthMeter.vue'
 import TermsDialog from './TermsDialog.vue'
 import { Eye, EyeOff } from '@lucide/vue'
@@ -40,7 +40,7 @@ const showTerms = shallowRef(false)
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const captchaTheme = computed(() => (themeStore.isDark ? 'dark' : 'light'))
-const captchaLanguage = computed(() => (locale.value === 'zh-CN' ? 'zh-CN' : 'en'))
+const captchaLanguage = computed(() => resolveHcaptchaLanguage(locale.value))
 const captchaRef = ref<InstanceType<typeof CaptchaWidget> | null>(null)
 const captchaToken = ref<string | null>(null)
 const captchaError = ref(false)

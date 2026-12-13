@@ -28,3 +28,4 @@ export {
 } from './time'
 export { formatPercent } from './percent'
 export { formatScore } from './score'
+export { resolveHcaptchaLanguage } from './captcha-language'
