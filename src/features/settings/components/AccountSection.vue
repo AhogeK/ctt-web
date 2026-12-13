@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { usePublicConfig } from '@/composables/usePublicConfig'
 import { useAuthStore } from '@/stores/auth'
 import { useEmailStatus } from '@/features/settings/composables/useEmailStatus'
+import { useEmailVerification } from '@/features/settings/composables/useEmailVerification'
 import { useEmailChange } from '@/features/settings/composables/useEmailChange'
 import { useResendVerification } from '@/features/auth/composables/useResendVerification'
 import { useSetPassword } from '@/features/settings/composables/useSetPassword'
@@ -22,7 +23,7 @@ import DisplayNameDialog from './DisplayNameDialog.vue'
 
 const authStore = useAuthStore()
 const { t } = useI18n()
-const { data: emailStatus, isPending: isEmailStatusPending } = useEmailStatus()
+const { data: emailStatus } = useEmailStatus()
 const { isDialogOpen } = useEmailChange()
 const { resend, countdown, isPending: isResendPending } = useResendVerification()
 
@@ -47,10 +48,16 @@ const passwordButtonLabel = computed(() => {
 })
 
 /** Shared action button styling for outline buttons in the account section */
-const email = computed(() => emailStatus.value?.email ?? authStore.email)
-const emailVerified = computed(() => emailStatus.value?.emailVerified ?? authStore.emailVerified)
+// One source for the address and its verification state, shared with the banner above: two
+// sources let a verified account show "Email not verified" over its own "Verified" badge.
+const { email, emailVerified, isPending: isEmailStatusPending } = useEmailVerification()
 const emailChangePending = computed(() => emailStatus.value?.emailChangePending ?? false)
 const pendingNewEmail = computed(() => emailStatus.value?.pendingNewEmail ?? null)
+
+/** Whether the profile has not answered yet, which is not the same as a missing value. */
+const isProfilePending = computed(
+  () => authStore.profileStatus === 'idle' || authStore.profileStatus === 'loading',
+)
 const displayName = computed(() => authStore.displayName ?? '—')
 
 // A registration is a date, not a moment: the seconds of `formatDateTime` are noise here.
@@ -100,14 +107,14 @@ function handleSetPasswordSuccess() {
           </span>
           <span v-else :class="sectionValueClass">{{ email }}</span>
           <Badge
-            v-if="!isEmailStatusPending && emailVerified"
+            v-if="!isEmailStatusPending && emailVerified === true"
             variant="default"
             class="bg-success text-white dark:bg-success"
           >
             {{ t('settings.account.verified') }}
           </Badge>
           <Badge
-            v-else-if="!isEmailStatusPending && !emailVerified"
+            v-else-if="!isEmailStatusPending && emailVerified === false"
             variant="secondary"
             class="bg-warning-surface text-warning dark:bg-warning-surface dark:text-warning"
           >
@@ -119,7 +126,7 @@ function handleSetPasswordSuccess() {
             {{ t('settings.account.changeEmail') }}
           </Button>
           <Button
-            v-if="!emailVerified"
+            v-if="emailVerified === false"
             variant="outline"
             :class="SETTINGS_ACTION_BUTTON_CLASS"
             :disabled="isResendPending || countdown > 0"
@@ -151,7 +158,12 @@ function handleSetPasswordSuccess() {
         class="flex flex-col gap-1.5 py-3.5 sm:grid sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center sm:gap-4"
       >
         <span :class="sectionLabelClass">{{ t('settings.account.displayName') }}</span>
-        <span :class="sectionValueClass" data-testid="account-display-name">{{ displayName }}</span>
+        <span
+          :class="cn(sectionValueClass, isProfilePending && 'animate-pulse')"
+          data-testid="account-display-name"
+        >
+          {{ isProfilePending ? t('settings.account.loading') : displayName }}
+        </span>
         <div class="flex items-center sm:justify-end">
           <Button
             variant="outline"
@@ -189,7 +201,9 @@ function handleSetPasswordSuccess() {
         class="flex flex-col gap-1.5 py-3.5 sm:grid sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center sm:gap-4"
       >
         <span :class="sectionLabelClass">{{ t('settings.account.registered') }}</span>
-        <span :class="sectionValueClass" data-testid="account-registered">{{ formattedRegistrationTime }}</span>
+        <span :class="cn(sectionValueClass, isProfilePending && 'animate-pulse')" data-testid="account-registered">
+          {{ isProfilePending ? t('settings.account.loading') : formattedRegistrationTime }}
+        </span>
         <span aria-hidden="true" />
       </div>
 

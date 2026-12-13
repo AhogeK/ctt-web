@@ -27,6 +27,8 @@ let authStoreHasPassword = false
 const akSetPasswordDialogOpen = ref(false)
 let publicConfigValue: { termsVersion: string } | undefined = undefined
 let authStoreTermsVersion: string | null = null
+let authStoreProfileStatus: 'idle' | 'loading' | 'ready' | 'failed' = 'ready'
+let authStoreEmailVerified = true
 
 // ==========================================
 // Mocks
@@ -88,7 +90,8 @@ vi.mock('../SetPasswordDialog.vue', () => ({
 vi.mock('@/stores/auth', () => ({
   useAuthStore: vi.fn<() => unknown>(() => ({
     email: 'fallback@example.com',
-    emailVerified: true,
+    emailVerified: authStoreEmailVerified,
+    profileStatus: authStoreProfileStatus,
     displayName: 'Fallback User',
     createdAt: '2025-01-15T10:30:00Z',
     hasPassword: authStoreHasPassword,
@@ -126,6 +129,8 @@ function resetMocks(): void {
   akSetPasswordDialogOpen.value = false
   publicConfigValue = undefined
   authStoreTermsVersion = null
+  authStoreProfileStatus = 'ready'
+  authStoreEmailVerified = true
 }
 
 function setEmailStatus(
@@ -161,18 +166,38 @@ describe('AccountSection', () => {
       expect(wrapper.text()).toContain('status@example.com')
     })
 
-    it('falls back to authStore email when emailStatus data is undefined', () => {
+    it('falls back to the account email when the status endpoint has not answered', () => {
       emailStatusDataValue = undefined
       const wrapper = mount(AccountSection)
 
       expect(wrapper.text()).toContain('fallback@example.com')
     })
 
-    it('shows loading state while email status is pending', () => {
+    it('shows loading state while the verification answer is still pending', () => {
+      // Neither source has answered: the row must not claim an address it cannot vouch for.
       isEmailStatusPendingValue = true
+      authStoreProfileStatus = 'idle'
       const wrapper = mount(AccountSection)
 
       expect(wrapper.text()).toContain('Loading…')
+    })
+  })
+
+  describe('profile rows', () => {
+    it('shows a loading rhythm, not a dash, before the profile arrives', () => {
+      authStoreProfileStatus = 'loading'
+      const wrapper = mount(AccountSection)
+
+      expect(wrapper.get('[data-testid="account-display-name"]').text()).toBe('Loading…')
+      expect(wrapper.get('[data-testid="account-registered"]').text()).toBe('Loading…')
+    })
+
+    it('renders the values the profile returned', () => {
+      authStoreProfileStatus = 'ready'
+      const wrapper = mount(AccountSection)
+
+      expect(wrapper.get('[data-testid="account-display-name"]').text()).toBe('Fallback User')
+      expect(wrapper.get('[data-testid="account-registered"]').text()).toBe('d:2025-01-15T10:30:00Z')
     })
   })
 
@@ -193,8 +218,9 @@ describe('AccountSection', () => {
       expect(wrapper.text()).not.toContain('Verified')
     })
 
-    it('hides badges while loading', () => {
+    it('hides badges while neither source has answered', () => {
       isEmailStatusPendingValue = true
+      authStoreProfileStatus = 'idle'
       const wrapper = mount(AccountSection)
 
       expect(wrapper.text()).not.toContain('Verified')
@@ -328,12 +354,7 @@ describe('AccountSection', () => {
 
     it('falls back to authStore email for resend when emailStatus is undefined', async () => {
       emailStatusDataValue = undefined
-      vi.mocked(useAuthStore).mockReturnValueOnce({
-        email: 'fallback@example.com',
-        emailVerified: false,
-        displayName: 'User',
-        createdAt: '2025-01-01T00:00:00Z',
-      } as ReturnType<typeof useAuthStore>)
+      authStoreEmailVerified = false
 
       const wrapper = mount(AccountSection)
 
