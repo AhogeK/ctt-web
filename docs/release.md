@@ -7,6 +7,11 @@
 > edge at `<release-root>/current` in a change window and verify it. Until that cutover, running
 > `scripts/release.sh` only stages a release on the host.
 >
+> Every production check below describes the release the edge serves **after the first cutover**.
+> Before it, production still returns the backend's build, so a `curl`, browser or fingerprint
+> check there says nothing about the staged release. The staged tree checks in §3 and §4 are
+> collectible today.
+>
 > For what is live, health checks and failure triage, use [operations.md](operations.md). This page
 > does not repeat those checks; it names which ones to attach to a release record.
 
@@ -27,6 +32,10 @@ directory under `releases/`, and renames that directory into place. A release di
 never contains a partial build. Flipping `current` is one `rename(2)` of a temporary symlink
 (`mv -T` on GNU coreutils); there is no moment where `current` is missing. The previous release is
 left untouched, so `rollback` never recompiles anything.
+
+Concurrent release runs are refused by `<root>/.release.lock`, so two builds cannot share the
+checkout's `dist/`. A failed gate removes the lock; if a process was killed, confirm no release is
+running before deleting a stale lock by hand.
 
 ## 2. Before a release
 
@@ -68,20 +77,41 @@ entry: /assets/index-<hash>.js
 root: <root>
 ```
 
-Verify, in this order:
+Verify the staged tree first. These checks work before the cutover and prove the artifact itself:
 
 - `sha` is the commit you approved, and `version` matches `package.json` at that commit.
 - `readlink current` names the release the script just printed, and the directory contains
   `index.html`, `assets/`, `theme.js`, `favicon.svg` and `release.json`.
+- `release.json` repeats the same version, commit and `entry`.
+- The assets `index.html` references exist and hash. Keep the output as evidence:
+
+  ```sh
+  release="<root>/$(readlink <root>/current)"
+  cat "$release/release.json"
+  node --input-type=module -e '
+  import { readFileSync } from "node:fs"
+  import { createHash } from "node:crypto"
+  const [root, htmlPath] = process.argv.slice(1)
+  const hash = (path) => createHash("sha256").update(readFileSync(path)).digest("hex")
+  const html = readFileSync(htmlPath, "utf8")
+  console.log("index.html " + hash(htmlPath))
+  for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+    console.log(asset + " " + hash(root + asset))
+  }
+  ' "$release" "$release/index.html"
+  ```
+
 - The previous release directory still exists.
+
+**Post-cutover production checks only.** Before the cutover these hit the backend's build, not the
+staged release:
+
 - `curl` checks from [operations.md](operations.md) §3: page `200 text/html`, one hashed asset
   `200 application/javascript`, public config `200` with a JSON body.
 - In a browser, load `/`, then a deep route such as `/settings/profile` and the sign-in page.
   Console and Network must show no chunk `404` and no fatal error.
-
-After the first cutover only, the fingerprint served by production must equal the `entry` just
-printed. Before it, the served `index.html` is still the backend's build; do not compare it to a
-staged release and call that a failed release.
+- The fingerprint production serves equals the `entry` just printed. Before the cutover it is the
+  backend's fingerprint; do not compare it to a staged release and call that a failed release.
 
 ## 4. Roll back
 
@@ -96,13 +126,16 @@ RELEASE_ROOT=/path/the/edge/serves scripts/rollback.sh --previous
 RELEASE_ROOT=/path/the/edge/serves scripts/rollback.sh <version>-<short-sha>
 ```
 
-The command prints the same summary as a release. Verify:
+The command prints the same summary as a release. Verify the flip:
 
 - `readlink current` names the release you chose, and its directory still has `index.html`.
-- The rolled-back build's page, a hashed asset and the public config respond as in
-  [operations.md](operations.md) §3.
-- The browser shows the old `entry` fingerprint and no chunk `404`.
+- `release.json` and the `index.html` asset hashes are those of the chosen release (the §3 snippet
+  works unchanged after a rollback).
 - The release you came from still exists; rollback never deletes a release.
+
+**Post-cutover production checks only:** the rolled-back build's page, a hashed asset and the public
+config respond as in [operations.md](operations.md) §3, and the browser shows the old `entry`
+fingerprint with no chunk `404`. Before the cutover these still describe the backend's build.
 
 A missing or incomplete release name exits non-zero and leaves `current` unchanged. Do not create
 the directory by hand, and do not rebuild during a rollback: name another existing release.
@@ -123,17 +156,20 @@ lowering it to `1` removes every superseded release.
 
 Write these into the release record (issue, changelog or handoff) for both publish and rollback:
 
-| Field | How to capture it |
-| --- | --- |
-| version and sha | the summary above, or `cat <root>/releases/<release>/release.json` |
-| entry fingerprint | `entry:` in the summary, or `cat <root>/releases/<release>/release.json` |
-| artifact summary | `sha256sum <root>/releases/<release>/index.html` |
-| served path | `readlink <root>/current` |
-| page, asset and API checks | the `curl` outputs from [operations.md](operations.md) §3 |
-| browser result | the route you loaded, its console errors (none expected) and the entry it requested |
+| Field | Collectible | How to capture it |
+| --- | --- | --- |
+| version and sha | staged release | the summary above, or `cat <root>/releases/<release>/release.json` |
+| entry fingerprint | staged release | `entry:` in the summary, or `cat <root>/releases/<release>/release.json` |
+| artifact summary | staged release | the `index.html` and referenced-asset hashes from the §3 snippet |
+| served path | staged release | `readlink <root>/current` |
+| page, asset and API checks | post-cutover only | the `curl` outputs from [operations.md](operations.md) §3 |
+| browser result | post-cutover only | the route you loaded, its console errors (none expected) and the entry it requested |
+| served fingerprint equals `entry` | post-cutover only | the `entry` production returns, compared with `release.json` |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
-neither the build nor the directory. A rollback record additionally needs the before/after
+neither the build nor the directory. Before the cutover, attach the staged `release.json`, the
+`index.html`/asset hashes and `readlink current`; afterwards, attach the same fields plus the
+production `curl` and fingerprint. A rollback record additionally needs the before/after
 fingerprints and the reason it was taken.
 
 ## 7. Ownership
