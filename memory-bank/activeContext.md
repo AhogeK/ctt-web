@@ -1,3 +1,18 @@
+- **条款一次化与资料页单一来源（2026-12-13 · v0.78.2–0.78.3）**：生产上一次 GitHub 登录弹了两次条款窗、
+  写了两次 `TERMS_ACCEPTED`。两处缺陷：`setAuthFromTermsAcceptance` 用 `useStorage` 写 token（watcher tick 才落盘），
+  而接受后的重放在**同一 tick 同步**发出 ⇒ 重放带旧 token 再吃 `403 AUTH_019` ⇒ 弹窗重开；且任何 403 都被当成新需求。
+  ⇒ `installAccessToken` 同 tick 写 ref + `localStorage`；所有弹窗入口收敛到 `requestTermsAcceptance()`，按 **token 代次**去重；
+  旧代次 403 改为**用当前 token 重试一次**；启动期（`initializeAuth` 在 mount 之前）的需求由根组件在 `router.isReady()` 后读门禁恢复
+  （评审抓到的真 blocker：否则门禁把它记成"已请求"，弹窗**永不出现**）。资料页：`displayName`/`createdAt` 在 `/users/me` 前渲染 `—`，
+  且横幅读 store、徽标读 `/users/me/email/status` ⇒ 已认证账号在自己的 Verified 上方显示未认证。
+  ⇒ 仓库加 `profileStatus`（idle/loading/ready/failed）+ 未加载显示加载态 + 资料页 mount 在 idle/failed 重试；
+  新增 `useEmailVerification()`，横幅与徽标同一个值（status 优先、profile 兜底、都未答则 `null` 不下结论）✓。PR #23/#24 双评审 PASS。
+- **master 结构性分叉已收口（2026-12-13 · `074106d` / #25）**：master 曾落后 develop **1275** 提交、又领先 **863**，
+  两树差 **748** 文件 —— 逐笔 cherry-pick 不现实 ⇒ 改为**一次过滤式内容同步**（树 = develop@22c50d9 去掉 agent-only 路径），
+  非合并、无历史重写；随后 #26 补删遗漏的 `.plans/`。此后 master 回到"每阶段一笔非 AI cherry-pick"。
+  master 首跑 CI 暴露一个**可移植性缺陷**：落地页 `composition.spec.ts` 用 1px 等值比较 CTA 的 `right`/`width`，
+  而 Linux runner 的回退字面让 180.92 → 173.19（同样的 CSS）⇒ 只给这两个文本派生值 10% 容差，其余仍 1px；
+  验证 18/18（darwin），Linux gate 通过 ✓。
 - **全项目安全审查（2026-11-04 · v0.75.2）**：两条只读安全评审（攻击面 / 认证会话）+ 自查（`pnpm audit --prod` 干净、
   无 `v-html`/`eval`、CSRF 双提交、重定向只放行 `requiresAuth` 的内部路径）⇒ 六项当场收口：
   **OAuth 回调不再接受"这个标签页没发起过的"令牌**（会话固定：`?accessToken=<别人>` 会把读者静默登进发送者账号）
