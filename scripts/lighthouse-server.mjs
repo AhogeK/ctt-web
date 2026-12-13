@@ -123,12 +123,12 @@ function buildFixtures() {
       { name: 'code-time-tracker', seconds: 128_400 },
       { name: 'docs', seconds: 36_000 },
     ],
-    IDE: [
+    IDES: [
       { name: 'IntelliJ IDEA', seconds: 430_000 },
       { name: 'VS Code', seconds: 310_000 },
       { name: 'Zed', seconds: 94_000 },
     ],
-    DEVICE: [
+    DEVICES: [
       { name: 'MacBook Pro 14"', seconds: 612_000 },
       { name: 'Office Linux', seconds: 198_000 },
       { name: 'Unknown device', seconds: 24_000 },

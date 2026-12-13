@@ -55,17 +55,45 @@ const lhrs = readdirSync(resultsDir)
   .map((file) => JSON.parse(readFileSync(join(resultsDir, file), 'utf8')))
   .sort((a, b) => a.fetchTime.localeCompare(b.fetchTime))
 
+/** Path an LHR was requested at or finally displayed at, without the fixture server's origin. */
+const pathOf = (url) => new URL(url).pathname
+const auditedPath = (lhr) => pathOf(lhr.requestedUrl)
+const displayedPath = (lhr) => pathOf(lhr.finalDisplayedUrl)
+
 const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`
 process.stdout.write('\nMeasured (LCP / CLS / TBT / accessibility score):\n')
 for (const [index, lhr] of lhrs.entries()) {
   const profile = config.profiles[Math.floor(index / config.urls.length)]
   const audit = (id) => lhr.audits[id]?.numericValue
   const score = lhr.categories.accessibility?.score
+  const requested = auditedPath(lhr)
+  const landed = displayedPath(lhr)
+  // The landing path is part of the row on purpose: a score that passes on `/auth/login` says
+  // nothing about the guarded page that was supposed to render there.
+  const path =
+    requested === landed ? `audited ${requested}` : `audited ${requested} → landed ${landed}`
   process.stdout.write(
-    `  ${(profile?.name ?? 'unknown').padEnd(13)}  ${lhr.finalUrl.replace(/^https?:\/\/[^/]+/, '') || '/'}\n` +
+    `  ${(profile?.name ?? 'unknown').padEnd(13)}  ${path}\n` +
       `    LCP ${seconds(audit('largest-contentful-paint') ?? 0)}  CLS ${(audit('cumulative-layout-shift') ?? 0).toFixed(3)}` +
       `  TBT ${Math.round(audit('total-blocking-time') ?? 0)} ms  a11y ${Math.round((score ?? 0) * 100)}\n`,
   )
+}
+
+/*
+ * A redirected audit is not a passing audit.
+ *
+ * When the seeded session goes stale (or a route guard starts bouncing signed-out visitors), the
+ * guarded pages land on `/auth/login`, whose numbers sail under every threshold — the gate would
+ * report a healthy dashboard while nothing rendered it. The requested path is what the gate promises
+ * to cover, so any mismatch fails closed.
+ */
+const redirected = lhrs.filter((lhr) => auditedPath(lhr) !== displayedPath(lhr))
+if (redirected.length > 0) {
+  console.error('\nA page did not stay on the audited path — the session seed or a route guard is broken:')
+  for (const lhr of redirected) {
+    console.error(`  requested ${auditedPath(lhr)} → landed ${displayedPath(lhr)}`)
+  }
+  process.exit(1)
 }
 
 run(['assert', `--config=${configPath}`])
