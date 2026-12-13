@@ -19,7 +19,8 @@ usage() {
   cat <<'EOF'
 Usage: scripts/rollback.sh [--root DIR] (--previous | <release-name>)
 
-  --root DIR       deployment root holding releases/ and current (default: $RELEASE_ROOT, then --repo)
+  --root DIR       deployment root holding releases/ and current (default: $RELEASE_ROOT, then the
+                   checkout containing this script)
   --previous       roll back to the newest release that current does not already point at
   <release-name>   roll back to releases/<release-name>, for example 0.78.3-1a2b3c4d5e6f
 EOF
