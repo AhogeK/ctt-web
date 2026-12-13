@@ -37,9 +37,24 @@ release_ordered_dirs() {
   done < <(ls -1dt -- "$releases"/*/ 2>/dev/null || true)
 }
 
+# Rename $src onto $dest with rename(2), replacing an existing symlink and refusing an existing
+# non-empty directory. Plain `mv` follows a symlink-to-directory destination, which would nest a
+# second staging directory inside the first release; that is why every publish uses -T.
+release_rename_atomic() {
+  local src=$1 dest=$2 what=$3 mv_output
+  if ! mv_output=$(mv -T -- "$src" "$dest" 2>&1); then
+    # BSD mv has no -T. rename(2) through node has the same replace semantics; node is already a
+    # build prerequisite.
+    if ! node -e 'require("node:fs").renameSync(process.argv[1], process.argv[2])' "$src" "$dest"; then
+      rm -f -- "$src" 2>/dev/null || true
+      die "could not publish $what atomically (mv: $mv_output)"
+    fi
+  fi
+}
+
 # Replace <root>/current atomically with a symlink to $target (a path relative to <root>).
 release_flip_current() {
-  local root=$1 target=$2 current tmp mv_output
+  local root=$1 target=$2 current tmp
   current="$root/current"
   if [ -e "$current" ] && [ ! -L "$current" ]; then
     die "$current exists and is not a symlink; refusing to replace it"
@@ -50,17 +65,9 @@ release_flip_current() {
   ln -s -- "$target" "$tmp"
 
   # `ln -sfn` would unlink the old link and then create the new one, leaving a window where
-  # `current` does not resolve at all. `mv -T` calls rename(2) on the destination itself (instead of
-  # following a symlink-to-directory), so every reader keeps seeing either the old release or the
-  # new release. GNU coreutils provides -T on the Linux host.
-  if ! mv_output=$(mv -T -- "$tmp" "$current" 2>&1); then
-    # BSD mv has no -T and would move the link *into* the old release directory. rename(2) through
-    # node has the same replace semantics; node is already a build prerequisite.
-    if ! node -e 'require("node:fs").renameSync(process.argv[1], process.argv[2])' "$tmp" "$current"; then
-      rm -f -- "$tmp"
-      die "could not replace $current atomically (mv: $mv_output)"
-    fi
-  fi
+  # `current` does not resolve at all. One rename(2) keeps every reader on the old or new release.
+  # GNU coreutils provides -T on the Linux host.
+  release_rename_atomic "$tmp" "$current" "the current symlink"
 }
 
 # Keep the newest $keep_total releases. The release `current` points at is never removed, even if a

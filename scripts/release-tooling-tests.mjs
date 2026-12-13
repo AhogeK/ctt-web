@@ -79,8 +79,8 @@ function commitVersion(fixture, version, message) {
   return git(fixture.repo, 'rev-parse', 'HEAD')
 }
 
-function run(script, args, env = process.env) {
-  return spawnSync('bash', [script, ...args], { encoding: 'utf8', env })
+function run(script, args, env = process.env, options = {}) {
+  return spawnSync('bash', [script, ...args], { encoding: 'utf8', env, ...options })
 }
 
 function releaseArgs(fixture, extra = []) {
@@ -143,6 +143,50 @@ test('release publishes a complete release and flips current; rollback flips bac
   assert.equal(previous.status, 0, previous.stderr)
   assert.equal(current(fixture), secondRelease)
   assert.match(previous.stdout, /^version: 1\.0\.1$/m)
+})
+
+test('relative --repo and --root resolve from the invocation directory', (t) => {
+  const fixture = createFixture(t)
+
+  const result = run(
+    releaseScript,
+    ['--repo', 'checkout', '--root', 'deploy', 'HEAD'],
+    fixture.env,
+    { cwd: fixture.base },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(current(fixture), /^releases\/1\.0\.0-[0-9a-f]{12}$/)
+  const release = join(fixture.deploy, current(fixture))
+  assert.ok(existsSync(join(release, 'index.html')))
+  assert.ok(existsSync(join(release, 'release.json')))
+})
+
+test('a second release refuses while the deployment lock exists', (t) => {
+  const fixture = createFixture(t)
+  mkdirSync(join(fixture.deploy, '.release.lock'))
+
+  const result = run(releaseScript, releaseArgs(fixture), fixture.env)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /another release is in progress/)
+  assert.ok(!existsSync(join(fixture.deploy, 'current')))
+  assert.ok(!existsSync(fixture.log), 'gates must not run while the lock exists')
+  assert.ok(existsSync(join(fixture.deploy, '.release.lock')), 'a foreign lock must be preserved')
+})
+
+test('rollback refuses "." and ".." instead of escaping releases/', (t) => {
+  const fixture = createFixture(t)
+  assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
+  const before = current(fixture)
+  // The parent of releases/ is the deployment root. An index.html there would satisfy the old
+  // completeness check and let `..` point current at the root itself.
+  writeFileSync(join(fixture.deploy, 'index.html'), '<!doctype html>\n')
+
+  for (const name of ['..', '.']) {
+    const result = run(rollbackScript, ['--root', fixture.deploy, name], fixture.env)
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /release name must be a directory name under/)
+    assert.equal(current(fixture), before)
+  }
 })
 
 test('--keep 1 removes older releases but never the served one', (t) => {

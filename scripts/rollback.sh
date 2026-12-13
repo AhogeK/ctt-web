@@ -86,7 +86,7 @@ else
   name=${target#releases/}
   name=${name%/}
   case "$name" in
-    '' | */*) die "release name must be a directory name under $releases" ;;
+    '' | . | .. | */*) die "release name must be a directory name under $releases" ;;
   esac
   target_rel="releases/$name"
   [ -d "$root/$target_rel" ] || die "release '$name' does not exist under $releases"

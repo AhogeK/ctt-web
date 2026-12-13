@@ -76,6 +76,10 @@ command -v git >/dev/null 2>&1 || die "git is required"
 command -v node >/dev/null 2>&1 || die "node is required"
 command -v pnpm >/dev/null 2>&1 || die "pnpm is required"
 
+[ -d "$repo" ] || die "checkout does not exist: $repo"
+# Make the checkout absolute before any cd: `$repo/dist` must still resolve after the script's own
+# `cd "$repo"`, and the default deployment root must not become `<checkout>/<checkout>`.
+repo=$(cd -- "$repo" && pwd)
 git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || die "$repo is not a git checkout"
 
 if [ -n "$(git -C "$repo" status --porcelain)" ]; then
@@ -88,6 +92,34 @@ requested=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}") ||
 head=$(git -C "$repo" rev-parse HEAD)
 [ "$head" = "$requested" ] ||
   die "HEAD ($head) is not the requested ref '$ref' ($requested)"
+
+# Resolve the deployment root from the invocation directory before any cd, so a relative --root is
+# not reinterpreted as relative to the checkout.
+root=${root_arg:-$repo}
+case "$root" in
+  /*) ;;
+  *) root="$PWD/$root" ;;
+esac
+mkdir -p -- "$root/releases"
+root=$(cd -- "$root" && pwd)
+releases="$root/releases"
+
+# One release at a time. Overlapping runs would share the checkout's dist/ and could publish one
+# build's index.html with another build's assets. mkdir is an atomic test-and-create.
+lock_dir="$root/.release.lock"
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  die "another release is in progress at $root (lock: $lock_dir)"
+fi
+staging=
+cleanup() {
+  if [ -n "${staging:-}" ]; then
+    rm -rf -- "$staging"
+  fi
+  if [ -n "${lock_dir:-}" ]; then
+    rmdir "$lock_dir" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
 
 printf '==> gates for %s\n' "$head"
 run_gate() {
@@ -112,14 +144,6 @@ full_sha=$(git -C "$repo" rev-parse HEAD)
 short_sha=$(git -C "$repo" rev-parse --short=12 HEAD)
 name="$version-$short_sha"
 
-root=${root_arg:-$repo}
-case "$root" in
-  /*) ;;
-  *) root="$PWD/$root" ;;
-esac
-mkdir -p -- "$root/releases"
-root=$(cd -- "$root" && pwd)
-releases="$root/releases"
 release_dir="$releases/$name"
 [ ! -e "$release_dir" ] ||
   die "release $name already exists at $release_dir; release directories are immutable"
@@ -127,12 +151,6 @@ release_dir="$releases/$name"
 # Stage inside releases/ so the final move is a rename on the same filesystem, and wait to move
 # until every file (including release.json) is written.
 staging=$(mktemp -d -- "$releases/.staging.XXXXXX")
-cleanup() {
-  if [ -n "${staging:-}" ]; then
-    rm -rf -- "$staging"
-  fi
-}
-trap cleanup EXIT
 
 cp -R -- "$repo/dist/." "$staging/"
 [ -f "$staging/index.html" ] || die "copied artifact has no index.html"
@@ -164,7 +182,7 @@ process.stdout.write(entry)
 ' "$version" "$short_sha" "$full_sha" "$ref" "$staging/index.html" "$staging/release.json" >/dev/null ||
   die "cannot write release metadata"
 
-mv -- "$staging" "$release_dir" || die "could not publish $release_dir"
+release_rename_atomic "$staging" "$release_dir" "release $name"
 staging=
 
 release_flip_current "$root" "releases/$name"
