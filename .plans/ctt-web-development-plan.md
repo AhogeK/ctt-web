@@ -1409,12 +1409,15 @@ stateDiagram-v2
 
 **master 同步节奏**：每个 P7.x 收口时评估一次非 AI 同步，不按单个 PR、也不攒到 P7.8 全部结束；纯 AI/文档阶段不同步。
 
-#### 7.1 P7.1 CI 质量门 ⬜
+#### 7.1 P7.1 CI 质量门 ☑（2026-12-13）
 
 - **目标**：阶段收口与 master 合并前，能用同一套门回答「格式、类型、单测、构建、核心链路是否通过」；`develop` 日常不被完整套件拖慢。
 - **实施**：新增 `.github/workflows/ci.yml`，在 `master` PR/push 与手动 `workflow_dispatch` 上执行完整门；`develop` 用本地 `vp check`、相关单测/构建与必要 E2E，不接生产库，不按每个 push/PR 跑全套。
 - **验收**：master PR 干净时全绿；故意破坏类型或单测的探针 PR 必红；develop 的本地门有记录；required check 能阻止 master 合并；workflow 中不出现明文密钥。
 - **证据**：master CI run、红灯探针 PR、develop 本地门输出；不把本地「我跑过了」当 master CI 证据。
+
+- **落地**：`gate` 是 `master` 的 PR/push 与 `workflow_dispatch` 上唯一的必需检查，覆盖格式、lint、类型、单测（含 release 工具测试）、构建与首屏预算、E2E、依赖审计、秘密扫描、隐私存储一致性；`#17` 用四个确定性探针证明检查能红，`#20` 让审计在 registry 不可达时不误报。
+- **证据**：`master` 同步 PR #25/#26/#29 与手动 dispatch `49105977324` 均绿；`lint, types, unit, build, e2e` 已设为 master 的 required status check。develop 的日常改动只跑本地相关门。
 
 #### 7.2 P7.2 发布权与静态产物 ⬜（脚本完成，切换待执行）
 
@@ -1444,12 +1447,15 @@ stateDiagram-v2
 - **顺带修掉的真问题**：`SummaryStatGrid` 在手机宽度下数值落地时塌陷 ~0.15 CLS，改为预留数值盒与 delta 行的空间（390 px 与 1440 px 实测卡片高度前后一致、无 layout-shift 记录）。
 - **已知边界**：Lighthouse 用 fast-4G lab 模型（不注入 CPU 降速）；移动现场模型下 `/dashboard` LCP ≈ 6 s，属真实低端设备结论，留给现场数据；INP 以 TBT 代理。
 
-#### 7.5 P7.5 安全与隐私 ⬜
+#### 7.5 P7.5 安全与隐私 ⬜（CI 部分完成，生产头证据待验收）
 
 - **目标**：生产头、依赖、秘密与存储说明都可核对。
 - **实施**：CSP 与安全头由 edge/nginx 下发（含 `frame-ancestors`）；hCaptcha sitekey 走环境注入；`pnpm audit --prod` 与秘密扫描进 CI；`privacy-{en,zh}.ts` 的存储表与源码逐键一致；依赖升级走独立小 PR。
 - **验收**：生产响应头含 CSP 且无 inline script 例外；无 HIGH/CRITICAL 漏洞；仓库无密钥；`privacy-parity` 测试绿；第三方仍只有认证页 hCaptcha。
 - **证据**：`curl -I` 头、audit 报告、扫描报告、隐私一致性测试输出。
+
+- **已落地（`#16`）**：`scripts/scan-secrets.mjs`、`scripts/check-privacy-parity.mjs` 与依赖审计进入同一 `gate`，`pnpm audit --prod --audit-level=high --ignore-registry-errors` 在 registry 失效时不误报也不漏报真漏洞；master 的绿 run 即这三项的证据。
+- **未完成**：生产 `curl -I` 的 CSP 与 `frame-ancestors` 证据尚未采集（托管服务的 edge 配置不在本仓）；不把 `docs/security.md` 里的期望头当作实测。这条留在 #2 的验收证据里。
 
 #### 7.6 P7.6 可观测性 ⬜
 
