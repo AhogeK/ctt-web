@@ -123,3 +123,5 @@ jobs:
           path: .lighthouseci/
           retention-days: 7
           if-no-files-found: ignore
+          # LHCI writes its LHR JSON into a dot-directory; v4 skips hidden paths by default.
+          include-hidden-files: true
