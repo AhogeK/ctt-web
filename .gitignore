@@ -79,3 +79,7 @@ skills-lock.fast-update-cache.json
 # Release output when RELEASE_ROOT is unset (the release scripts default to the checkout).
 /releases/
 /current
+
+# Lighthouse CI run artifacts (LHR JSON, assertion results)
+.lighthouseci/
+

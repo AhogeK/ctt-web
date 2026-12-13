@@ -1430,12 +1430,17 @@ stateDiagram-v2
 - **验收**：四项链路各有一条生产证据；刷新令牌只存在 httpOnly Cookie；未登录/过期/重放路径有明确错误码映射；issue #2 的验收清单逐项勾选并有链接。
 - **证据**：issue #2 评论、脱敏截图/录像、网络请求摘要（不含 token/cookie 值）。
 
-#### 7.4 P7.4 性能与可访问性 ⬜
+#### 7.4 P7.4 性能与可访问性 ☑（2026-12-13）
 
 - **目标**：首发不因包体、LCP、CLS、INP 或键盘/读屏问题退化。
 - **实施**：接入 `rollup-plugin-visualizer`，首屏 chunk ≤200KB gzip；`@lhci/cli` 对生产构建跑 LCP <2.5s、CLS <0.1、INP <200ms；可访问性 ≥90；至少覆盖 1440×900 与 390×844，亮/暗两种主题。
 - **验收**：预算超限时 CI 红；Lighthouse 报告随 PR 保存；键盘可完成登录与设备吊销；不引入新的第三方运行时图标/字体。
 - **证据**：visualizer 报告、Lighthouse JSON/HTML、关键页面截图。
+
+- **落地（`#27`，`124ad95`）**：`pnpm build` 现为 `type-check → build-only → check:bundle`；预算按**首屏闭包**（脚本 + `modulepreload` + 启动即取的 `zh-CN` 分片）计，实测 **189.3 kB / 200 kB**，把常量降到 150 后构建立即以 `Over budget by 39.3 kB` 失败。Lighthouse 覆盖 4 页 × 2 视口 × 明暗共 16 次审计，实测 LCP 0.41–1.37 s、CLS 0–0.006、TBT 0–1 ms、a11y 91–100；报告以 artifact 保留 7 天。
+- **评审补的两处（`7bcaeee`）**：其一，**重定向必须判失败** —— SPA 跳转后 `requestedUrl`/`finalUrl`/`mainDocumentUrl` 都仍是原路径，只有 `finalDisplayedUrl` 反映 `/auth/login`，故门禁比较后者，种子失效时 8 条受保护审计整批退出 1；其二，fixture 的 `IDE`/`DEVICE` 键名改为 `IDES`/`DEVICES`，与 `DistributionTypeSchema` 对齐，避免将来设备面板拿语言桶而门禁仍绿。
+- **顺带修掉的真问题**：`SummaryStatGrid` 在手机宽度下数值落地时塌陷 ~0.15 CLS，改为预留数值盒与 delta 行的空间（390 px 与 1440 px 实测卡片高度前后一致、无 layout-shift 记录）。
+- **已知边界**：Lighthouse 用 fast-4G lab 模型（不注入 CPU 降速）；移动现场模型下 `/dashboard` LCP ≈ 6 s，属真实低端设备结论，留给现场数据；INP 以 TBT 代理。
 
 #### 7.5 P7.5 安全与隐私 ⬜
 
