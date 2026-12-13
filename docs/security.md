@@ -45,7 +45,7 @@ nginx vhost.
 
 | Header | Document path `/`, `/assets/*`, SPA fallback, errors — **enforced** | API route `/ctt-server/*` — **current, pending the backend's fix** |
 | --- | --- | --- |
-| `Content-Security-Policy` | The meta-tag policy above **plus** `frame-ancestors 'none';` and the bare `https://hcaptcha.com` origin in `frame-src` | Same policy with `frame-ancestors 'none'` and the bare `frame-src` origin, but `img-src` omits `https://hcaptcha.com` and keeps only `https://*.hcaptcha.com` |
+| `Content-Security-Policy` | The meta-tag policy above **plus** `frame-ancestors 'none';` and the bare `https://hcaptcha.com` origin in `frame-src` | Same policy with `frame-ancestors 'none'`, but `frame-src` and `img-src` keep only `https://*.hcaptcha.com` (no bare `https://hcaptcha.com` origin) |
 | `X-Frame-Options` | `DENY` — for clients that predate `frame-ancestors` | `DENY` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — HTTPS origins only | `max-age=31536000; includeSubDomains` |
 | `X-Content-Type-Options` | `nosniff` | `nosniff` |
