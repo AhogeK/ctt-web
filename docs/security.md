@@ -167,24 +167,50 @@ done
 [ "$missing" -eq 0 ]
 ```
 
-## 6. Release-lane checks
+## 6. Release-lane and CI checks
 
 Run from the repository root. Scripts exit non-zero on a violation.
 
 ```bash
-pnpm build-only                        # produces dist/ for the bundle scan
-node scripts/scan-secrets.mjs          # tracked files plus dist/; fails if dist/ is missing
-node scripts/check-privacy-parity.mjs  # notice tables versus keys the source writes
-pnpm audit --prod                      # no HIGH or CRITICAL in the report
+pnpm build-only                                      # produces dist/ for the bundle scan
+node scripts/scan-secrets.mjs                        # tracked files plus dist/; fails if dist/ is missing
+node scripts/check-privacy-parity.mjs                # notice tables versus keys the source writes
+
+# Release lane: the full advisory table (package, GHSA, patched version). Record the release
+# note from this output; a filtered run cannot supply the patched version.
+pnpm audit --prod
+
+# CI gate: only HIGH or CRITICAL fails, and a registry outage is not a failure. A moderate is
+# filtered out of this output, so this command is not the source of the release record.
+pnpm audit --prod --audit-level=high --ignore-registry-errors
 ```
 
-The secret scan fails closed when `dist/` is absent, so a CI run that skipped the build cannot be
-green having scanned only half the surface. A deliberate pre-build run passes `--without-dist`, and
-the summary says so.
+### What CI checks
 
-`pnpm audit --prod` exits non-zero while any advisory is open. Treat a HIGH or CRITICAL advisory as
-blocking; a moderate one is recorded in the release pull request with its patched version, and the
-upgrade is scheduled rather than silently accepted.
+The `gate` job in `.github/workflows/ci.yml` runs all three, in this order, immediately after
+`pnpm build-only` and before the Chromium end-to-end run. A violation stops the job there, so the
+ten-minute browser suite never starts on a pull request the repository must not merge.
 
-The P7.2 release lane owns items 1–5. The frontend repository can only prove the build; the origin
-configuration and the recorded `curl` output belong to the deployment.
+| Step                  | Command                                 | Fails when                                                                                              |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Dependency audit      | `pnpm audit --prod --audit-level=high --ignore-registry-errors` | a HIGH or CRITICAL advisory affects a production dependency; a registry outage deliberately does not fail it, because it names no vulnerability |
+| Secret scan           | `node scripts/scan-secrets.mjs`         | a credential shape appears in a tracked file or in `dist/`, or `dist/` is absent                        |
+| Privacy notice parity | `node scripts/check-privacy-parity.mjs` | a storage key the source writes is missing from a notice, a listed key has no writer, or the two notice languages disagree |
+
+The secret scan runs after the build on purpose: it fails closed when `dist/` is missing, so a
+pre-build run would scan only the tracked files. A deliberate pre-build run passes `--without-dist`,
+and the summary says so.
+
+`pnpm audit --prod` exits non-zero while any advisory is open, and prints the full table: package,
+GHSA and patched version. That unfiltered run is what the release record is written from. Treat a
+HIGH or CRITICAL advisory as blocking; a moderate one is recorded in the release pull request with
+its patched version, and the upgrade is scheduled rather than silently accepted.
+
+The CI gate runs a different command, and answers a different question: `--audit-level=high` fails
+only on HIGH or CRITICAL, `--ignore-registry-errors` keeps a registry outage from failing the job,
+and a moderate advisory is filtered out of its output. It decides whether the merge may proceed; it
+is not the report a reader copies an advisory from.
+
+The P7.2 release lane owns items 1–5, and the three checks in item 6 run in CI on every pull request
+against `master`. The frontend repository can only prove the build; the origin configuration and the
+recorded `curl` output belong to the deployment.

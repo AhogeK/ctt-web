@@ -69,6 +69,26 @@ jobs:
       - name: Build
         run: pnpm build-only
 
+      # `--audit-level=high` blocks a HIGH or CRITICAL advisory and lets a moderate one through: a
+      # gate that fails every pull request on a moderate advisory is a gate somebody turns off.
+      # `--ignore-registry-errors` keeps a registry outage (`ERR_PNPM_AUDIT_BAD_RESPONSE`, retried
+      # for roughly 140 s before it exits 1) from failing the gate: it names no vulnerability,
+      # whereas a HIGH or CRITICAL advisory still exits 1. The unfiltered `pnpm audit --prod` in
+      # docs/security.md §6 is what the release record is written from, because this output drops
+      # moderates. Dev dependencies are excluded because none of them ships.
+      - name: Dependency audit
+        run: pnpm audit --prod --audit-level=high --ignore-registry-errors
+
+      # This must stay after the build: the scan covers tracked files plus `dist/` and fails closed
+      # when `dist/` is missing, so it cannot report a clean run over half the surface.
+      - name: Secret scan
+        run: node scripts/scan-secrets.mjs
+
+      # Fails when a storage key the source writes is missing from either privacy notice, when a
+      # listed key has no writer, or when the two languages disagree.
+      - name: Privacy notice parity
+        run: node scripts/check-privacy-parity.mjs
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
