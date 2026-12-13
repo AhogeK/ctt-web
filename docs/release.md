@@ -2,15 +2,11 @@
 
 > How to publish a built commit and how to serve the previous one again.
 >
-> Production is still served by the backend publish step. These scripts prepare and switch frontend
-> releases, but nothing reaches users until the release owner performs the first cutover: point the
-> edge at `<release-root>/current` in a change window and verify it. Until that cutover, running
-> `scripts/release.sh` only stages a release on the host.
->
-> Every production check below describes the release the edge serves **after the first cutover**.
-> Before it, production still returns the backend's build, so a `curl`, browser or fingerprint
-> check there says nothing about the staged release. The staged tree checks in §3 and §4 are
-> collectible today.
+> Production is served by nginx on the access host (`dogyun-hk`, VM81171) out of
+> `/var/www/ctt.ahogek.com/current`; the backend does not publish static artifacts.
+> `scripts/release.sh` publishes an immutable release and flips `current`;
+> `scripts/rollback.sh` flips it back. The first cutover and the drill that followed are recorded in
+> §3.1.
 >
 > For what is live, health checks and failure triage, use [operations.md](operations.md). This page
 > does not repeat those checks; it names which ones to attach to a release record.
@@ -19,13 +15,15 @@
 
 | Path | Mutability | Purpose |
 | --- | --- | --- |
-| `<root>/releases/<version>-<short-sha>/` | immutable | one built commit, written once |
-| `<root>/current` | replaced by rename | the release the edge serves |
+| `/var/www/ctt.ahogek.com/releases/<version>-<short-sha>/` | immutable | one built commit, written once |
+| `/var/www/ctt.ahogek.com/current` | replaced by rename | the release nginx serves |
 
 `<root>` is `--root DIR` or `RELEASE_ROOT`. Without either, it defaults to the checkout root, which
-is convenient for local dry runs and is gitignored. **On the host the release owner must set
-`RELEASE_ROOT` to the persistent directory the edge serves**, outside the checkout, so replacing the
-checkout cannot remove a release.
+is convenient for local dry runs and is gitignored. **On the access host `<root>` is
+`/var/www/ctt.ahogek.com`**, outside the checkout, so replacing the checkout cannot remove a
+release. The nginx vhost `/etc/nginx/conf.d/ctt-server.conf` sets
+`root /var/www/ctt.ahogek.com/current;` with `open_file_cache` off, so a flip is visible on the
+next request; only `/ctt-server/*` is tunneled to the Caddy edge.
 
 `scripts/release.sh` builds in the checkout's `dist/`, copies the finished tree into a hidden staging
 directory under `releases/`, and renames that directory into place. A release directory therefore
@@ -49,7 +47,7 @@ release or rollback is running before deleting a stale lock by hand.
    ```
 
 3. `git`, `node` and `pnpm` are on `PATH`. `pnpm install` uses the committed lockfile.
-4. `RELEASE_ROOT` is set for the host and is writable by the release user.
+4. `RELEASE_ROOT=/var/www/ctt.ahogek.com` is set for the host and is writable by the release user.
 
 The release script itself refuses a dirty tree and refuses a `HEAD` that is not the commit-ish you
 pass. Do not work around either refusal: they exist so the recorded sha is the artifact's sha.
@@ -57,7 +55,7 @@ pass. Do not work around either refusal: they exist so the recorded sha is the a
 ## 3. Publish
 
 ```sh
-RELEASE_ROOT=/path/the/edge/serves scripts/release.sh <commit-ish>
+RELEASE_ROOT=/var/www/ctt.ahogek.com scripts/release.sh <commit-ish>
 ```
 
 The gates run in this order and stop the release on the first failure:
@@ -78,7 +76,8 @@ entry: /assets/index-<hash>.js
 root: <root>
 ```
 
-Verify the staged tree first. These checks work before the cutover and prove the artifact itself:
+Verify the served tree before announcing the release. These checks prove the artifact itself. On
+the access host `<root>/current` is what nginx reads, so these are the production bytes:
 
 - `sha` is the commit you approved, and `version` matches `package.json` at that commit.
 - `readlink current` names the release the script just printed, and the directory contains
@@ -104,15 +103,52 @@ Verify the staged tree first. These checks work before the cutover and prove the
 
 - The previous release directory still exists.
 
-**Post-cutover production checks only.** Before the cutover these hit the backend's build, not the
-staged release:
+**Production checks.** nginx serves the new `current` immediately, so these describe the release
+just published:
 
 - `curl` checks from [operations.md](operations.md) §3: page `200 text/html`, one hashed asset
   `200 application/javascript`, public config `200` with a JSON body.
+- `https://ctt.ahogek.com/release.json` returns the `version`, `commit` and `entry` just printed.
 - In a browser, load `/`, then a deep route such as `/settings/profile` and the sign-in page.
   Console and Network must show no chunk `404` and no fatal error.
-- The fingerprint production serves equals the `entry` just printed. Before the cutover it is the
-  backend's fingerprint; do not compare it to a staged release and call that a failed release.
+- The entry production serves equals the `entry` just printed, and `release.json`'s `indexSha256`
+  equals the hash from the artifact snippet above.
+
+### 3.1 First cutover — 2026-12-13
+
+The frontend took ownership of the served files on this run. The backend stayed where it was;
+only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
+
+- **Published** `0.78.3-725cb9696062` (commit `725cb969606219e9d2fdecd7ff74ef20b612d038`) at
+  `15:25:13Z`; `current` → `releases/0.78.3-725cb9696062`.
+- **Served by** nginx on the access host `dogyun-hk` (VM81171),
+  `/var/www/ctt.ahogek.com/current`. The vhost `/etc/nginx/conf.d/ctt-server.conf` was repointed
+  from the backend's directory to the symlink; the previous file is kept as
+  `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` (`15:29:35Z`).
+- **Drill**: four symlink flips between `15:52Z` and `15:53Z`, each verified by `/release.json` and
+  a `200` on the entry asset. The release you left and the one you returned to both remained on
+  disk.
+- **Verification output** after the cutover:
+
+  ```text
+  $ curl -fsS -o /dev/null -w '%{http_code}\n' https://ctt.ahogek.com/release.json
+  200
+  $ curl -fsS https://ctt.ahogek.com/release.json
+  {
+    "version": "0.78.3",
+    "commit": "725cb969606219e9d2fdecd7ff74ef20b612d038",
+    ...
+    "release": "0.78.3-725cb9696062",
+    "createdAt": "2026-12-13T15:25:13.102Z",
+    "entry": "/assets/index-BZ7bwVon.js",
+    "indexSha256": "be187d5f79ea04b776853b988a322f07c61f9a9a35a73616b0e9ccd03ac9fe35"
+  }
+  $ readlink /var/www/ctt.ahogek.com/current
+  releases/0.78.3-725cb9696062
+  $ curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' \
+      https://ctt.ahogek.com/assets/index-BZ7bwVon.js
+  200 application/javascript
+  ```
 
 ## 4. Roll back
 
@@ -122,11 +158,14 @@ release is pruning.
 
 ```sh
 # the newest release that is not the one currently served
-RELEASE_ROOT=/path/the/edge/serves scripts/rollback.sh --previous
+RELEASE_ROOT=/var/www/ctt.ahogek.com scripts/rollback.sh --previous
 
 # or a specific release recorded earlier
-RELEASE_ROOT=/path/the/edge/serves scripts/rollback.sh <version>-<short-sha>
+RELEASE_ROOT=/var/www/ctt.ahogek.com scripts/rollback.sh <version>-<short-sha>
 ```
+
+Run it from the checkout holding `scripts/`. It replaces only `<root>/current`, which is what nginx
+reads.
 
 The command prints the same summary as a release. Verify the flip:
 
@@ -135,9 +174,9 @@ The command prints the same summary as a release. Verify the flip:
   works unchanged after a rollback).
 - The release you came from still exists; rollback never deletes a release.
 
-**Post-cutover production checks only:** the rolled-back build's page, a hashed asset and the public
-config respond as in [operations.md](operations.md) §3, and the browser shows the old `entry`
-fingerprint with no chunk `404`. Before the cutover these still describe the backend's build.
+**Production checks:** the rolled-back build's page, a hashed asset and the public config respond
+as in [operations.md](operations.md) §3; `/release.json` names the release you chose; and the
+browser shows the old `entry` fingerprint with no chunk `404`.
 
 A missing or incomplete release name exits non-zero and leaves `current` unchanged. Do not create
 the directory by hand, and do not rebuild during a rollback: name another existing release.
@@ -160,24 +199,24 @@ Write these into the release record (issue, changelog or handoff) for both publi
 
 | Field | Collectible | How to capture it |
 | --- | --- | --- |
-| version and sha | staged release | the summary above, or `cat <root>/releases/<release>/release.json` |
-| entry fingerprint | staged release | `entry:` in the summary, or `cat <root>/releases/<release>/release.json` |
-| artifact summary | staged release | the `index.html` and referenced-asset hashes from the §3 snippet |
-| served path | staged release | `readlink <root>/current` |
-| page, asset and API checks | post-cutover only | the `curl` outputs from [operations.md](operations.md) §3 |
-| browser result | post-cutover only | the route you loaded, its console errors (none expected) and the entry it requested |
-| served fingerprint equals `entry` | post-cutover only | the `entry` production returns, compared with `release.json` |
+| version and sha | release directory | the summary above, or `cat <root>/releases/<release>/release.json` |
+| entry fingerprint | release directory | `entry:` in the summary, or `cat <root>/releases/<release>/release.json` |
+| artifact summary | release directory | the `index.html` and referenced-asset hashes from the §3 snippet |
+| served path | production | `readlink <root>/current` and the served `/release.json` |
+| page, asset and API checks | production | the `curl` outputs from [operations.md](operations.md) §3 |
+| browser result | production | the route you loaded, its console errors (none expected) and the entry it requested |
+| served fingerprint equals `entry` | production | the `entry` production returns, compared with `release.json` |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
-neither the build nor the directory. Before the cutover, attach the staged `release.json`, the
-`index.html`/asset hashes and `readlink current`; afterwards, attach the same fields plus the
-production `curl` and fingerprint. A rollback record additionally needs the before/after
-fingerprints and the reason it was taken.
+neither the build nor the directory. Attach the `release.json`, the `index.html`/asset hashes,
+`readlink current` and the production `curl` output. A rollback record additionally needs the
+before/after fingerprints and the reason it was taken.
 
 ## 7. Ownership
 
-The release owner owns the cutover, the `RELEASE_ROOT` value, the passphrase-free access to the
-host, and the decision to roll back or fix forward. The edge/reverse-proxy owner owns the server
-block that resolves `<root>/current`. The backend owner is not involved in a frontend release; the
-API path and `/ctt-server` proxy are unchanged by these scripts. See
-[operations.md](operations.md) §5 for the full ownership table.
+The release owner owns releases and rollbacks, the `RELEASE_ROOT` value
+(`/var/www/ctt.ahogek.com`), the access to the host, and the decision to roll back or fix forward.
+The edge/reverse-proxy owner owns the nginx vhost that resolves `<root>/current` and the
+`/ctt-server/*` tunnel to the Caddy edge. The backend owner is not involved in a frontend release;
+the API path is unchanged by these scripts. See [operations.md](operations.md) §5 for the full
+ownership table.
