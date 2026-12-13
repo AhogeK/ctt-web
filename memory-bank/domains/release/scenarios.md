@@ -24,7 +24,9 @@
    host. It takes the deployment lock, flips the symlink, and runs no gate or build.
 2. Do not reload nginx — the (unset) default `off` makes the flip visible on the next request (P4).
 3. Verify `release.json` and one hashed entry asset `200`. Attach both to the incident.
-4. Fix forward afterwards; the rolled-back directory stays in place until `--keep` prunes it.
+4. Fix forward afterwards; the rolled-back directory stays in place. Both releases are real
+   directories, so retention counts them: `--keep 5` keeps the five newest, never pruning the
+   served one even if it falls outside that window.
 
 ## S4. A config change "works" in staging but not in production
 

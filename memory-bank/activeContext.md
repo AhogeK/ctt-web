@@ -1,3 +1,8 @@
+- **生产切流 0.79.0（2026-12-13）**：`current` → `releases/0.79.0-b44a0cba1bdd`，entry `/assets/index-ryJTK0AG.js`，
+  `indexSha256 908385c1…`，`release.json` 17:35:35Z 落盘、17:36:11Z 翻链，**未 reload**，下一次请求即新；上一版
+  `0.78.3-725cb9696062` 保留为回滚目标（首次有**两个真实目录**）。内容：opt-in 错误上报（无 `VITE_SENTRY_DSN`
+  则无 SDK chunk，载荷先洗再发）+ 落地页能力数 24 → **34** 个测量组合（六个界面排行 × 各自周期，GROWTH 仅 API）
+  + `rollback.sh --help` 改说它真正接受的选项（根默认脚本所在 checkout；`--repo` 属 `release.sh`）✓。细节 → `domains/release/`。
 - **生产切流：前端自发布（2026-12-13 · P7.7 · v0.78.3）**：SPA 改由前端发布，根在**接入主机** `dogyun-hk`
   （VM81171）`/var/www/ctt.ahogek.com/current` → `releases/0.78.3-725cb9696062`，vhost
   `/etc/nginx/conf.d/ctt-server.conf`，`open_file_cache` 未设（默认 off）。**家庭边缘 Caddy 只代理 `/ctt-server/*`**，
