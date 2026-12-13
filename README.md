@@ -99,21 +99,32 @@ The page also needs the security headers described in
 
 ## Production
 
-The live deployment is <https://ctt.ahogek.com>. The API is served by
-[ctt-server](https://github.com/AhogeK/ctt-server) on that same origin under `/ctt-server`; the
-production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
+The live deployment is <https://ctt.ahogek.com>, served by nginx on the access host `dogyun-hk`
+from the release root `/var/www/ctt.ahogek.com`:
 
-Static artifacts are built here: `pnpm build` produces `dist/`, and
-[scripts/release.sh](scripts/release.sh) publishes a build as an immutable
-`releases/<version>-<sha>` directory behind an atomic `current` symlink, with
-[scripts/rollback.sh](scripts/rollback.sh) flipping it back without a rebuild. The procedure and
-the evidence to attach are in [docs/release.md](docs/release.md).
+```text
+/var/www/ctt.ahogek.com/current -> releases/0.78.3-725cb9696062
+```
 
-**The host has not switched to that layout yet** — the served files are still written by the
-backend's publish step, so a commit here is not live until an operator performs the cutover.
+`current` is a symlink and the only mutable state; `open_file_cache` is off, so the next request
+sees a flip. Only `/ctt-server/*` goes anywhere else: that prefix is tunneled to the Caddy edge in
+front of [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same origin.
+The production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
-The served `index.html` does not carry a semantic version; identify the live build by its asset
-hashes. See [docs/operations.md](docs/operations.md) for that, health checks and failure triage.
+Releases are built here, not by the backend: `pnpm build` produces `dist/`, and
+[scripts/release.sh](scripts/release.sh) writes an immutable `releases/<version>-<sha>` directory to
+a staging root on the build host (`local-home-ubuntu`). That directory is copied to the access host
+(`dogyun-hk`), where nginx serves it through the `current` symlink; one atomic rename of that
+symlink publishes, rolls back or goes forward without a rebuild. The access host has no checkout
+and no Node/pnpm, so the flip is an explicit remote command rather than a local script call. The
+backend no longer publishes static artifacts. Host-by-host commands and the first cutover record
+are in [docs/release.md](docs/release.md).
+
+`/release.json` names the live build — version, commit, release, entry asset and `index.html` hash,
+written when the release is published. Because the SPA fallback answers unknown paths with
+`index.html`, identify a build by that file and the asset hashes, not by a status code. See
+[docs/operations.md](docs/operations.md) for that, health checks and failure triage. Both runbooks
+accept a `BASE` variable so a candidate can be checked before it goes live.
 
 ## Development
 

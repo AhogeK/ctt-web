@@ -1,8 +1,9 @@
 # Security headers and release checks
 
-This page is the exact header set the origin must send for a production deployment, the edge/nginx
-lines that send it, and the commands that prove it. It is written for the P7.2 release lane, which
-owns the origin configuration.
+This page is the header set the origin must send for a production deployment, the nginx lines that
+send it, and the commands that prove it. The document path is enforced and verified on the access
+host. The `/ctt-server/*` API route is owned by the Caddy edge and ctt-server, and still diverges
+from the document set (§2.1); it is recorded as current behaviour, not as a closed target.
 
 **The frontend cannot set any of this.** Response headers are chosen by whatever serves `dist/`; a
 file in the bundle cannot add them. `index.html` carries a `Content-Security-Policy` as a
@@ -15,6 +16,10 @@ file in the bundle cannot add them. `index.html` carries a `Content-Security-Pol
 
 The bundle also refuses to render when it finds itself framed (`src/main.ts`), but that check runs
 after the page has loaded. It catches a forgotten header; it does not replace one.
+
+In production the policy arrives as the `content-security-policy` response header from the nginx
+vhost; the `<meta http-equiv>` tag is the fallback for an origin that does not set one, and it is
+not what protects the live document.
 
 `docs/dev-handbook.md` §8 describes the same set with the reasoning behind each value. When a value
 changes, change both.
@@ -32,16 +37,21 @@ inline allowance. `script-src` must never gain `'unsafe-inline'` or `'unsafe-eva
 token sits in `localStorage`, so an injected script that runs can act as the reader until the token
 expires.
 
-## 2. Headers the origin must send
+## 2. Headers: enforced on the document path, current on the API path
 
-| Header                      | Value                                                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Content-Security-Policy`   | The meta-tag policy above **plus** `frame-ancestors 'none';`                                                    |
-| `X-Frame-Options`           | `DENY` — for clients that predate `frame-ancestors`                                                             |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — HTTPS origins only                                                      |
-| `X-Content-Type-Options`    | `nosniff`                                                                                                       |
-| `Referrer-Policy`           | `strict-origin-when-cross-origin`                                                                               |
-| `Permissions-Policy`        | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` |
+The document path is the target and is live. The API route is listed beside it so nobody reads the
+left column as the API contract: those headers are set by the Caddy edge and ctt-server, not by the
+nginx vhost.
+
+| Header | Document path `/`, `/assets/*`, SPA fallback, errors — **enforced** | API route `/ctt-server/*` — **current, pending the backend's fix** |
+| --- | --- | --- |
+| `Content-Security-Policy` | The meta-tag policy above **plus** `frame-ancestors 'none';` and the bare `https://hcaptcha.com` origin in `frame-src` | Same policy with `frame-ancestors 'none'`, but `frame-src` and `img-src` keep only `https://*.hcaptcha.com` (no bare `https://hcaptcha.com` origin) |
+| `X-Frame-Options` | `DENY` — for clients that predate `frame-ancestors` | `DENY` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — HTTPS origins only | `max-age=31536000; includeSubDomains` |
+| `X-Content-Type-Options` | `nosniff` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | `no-referrer` — **diverges** |
+| `Permissions-Policy` | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` | absent — **diverges** |
+| `X-XSS-Protection` | not sent | `1; mode=block` — legacy, undocumented, no target value |
 
 Notes that change the value, not just its spelling:
 
@@ -56,7 +66,36 @@ Notes that change the value, not just its spelling:
   origin must add that origin to `connect-src` **in both the meta tag and the header**, or every API
   request fails the policy.
 
+### 2.1 The API route's open gap
+
+Observed on `https://ctt.ahogek.com/ctt-server/api/v1/config/public` on 2026-12-13 after the
+document-path cutover. Issue #33 captured the opposite state before it — five of the six headers
+were missing on the document path — which is why this table now records both columns instead of one:
+
+- `referrer-policy: no-referrer`, where the document path sends `strict-origin-when-cross-origin`.
+- No `Permissions-Policy` at all.
+- `x-xss-protection: 1; mode=block`, a header this page does not require.
+- `img-src` lacks the bare `https://hcaptcha.com` origin the document policy allows.
+- A `HEAD` request that carries an `Origin` header reads `403`, so a `HEAD`-based uptime monitor
+  fails against a healthy API. Use `GET`.
+
+The CSP itself is still strict (`script-src` has no `'unsafe-inline'` or `'unsafe-eval'`), and the
+API sends HSTS, `nosniff` and `DENY`. The divergence is with the backend/Caddy owner; do not weaken
+the document values to match it, and do not treat this page as the API's contract until that owner
+closes the gap.
+
 ## 3. nginx
+
+The live vhost is `/etc/nginx/conf.d/ctt-server.conf` on the access host. Its `root` points at the
+`current` symlink (`/var/www/ctt.ahogek.com/current`) and `open_file_cache` is off, so a release
+flip is visible on the next request. All six headers are set in the vhost with `always`, so `/`,
+`/assets/*`, the SPA fallback and error pages all carry them. `/ctt-server/` is tunneled to the
+Caddy edge and keeps that edge's set instead (§2.1).
+
+For a config incident, restore the post-cutover copy `/etc/nginx/conf.d/ctt-server.conf.good-*`,
+never the pre-cutover `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775`: the latter predates the
+five headers added to the document path. Restoring config is not how you roll back a release — that
+is the `current` symlink flip described in [release.md](release.md) §4.
 
 Add one `add_header` set, at one level of the config. nginx inherits `add_header` directives from the
 parent level only when the current level defines none; a competing `add_header` in a nested
@@ -65,12 +104,13 @@ parent level only when the current level defines none; a competing `add_header` 
 ```nginx
 server {
     listen 443 ssl;
-    server_name ctt.example.com;
-    root /srv/ctt-web/dist;
+    server_name ctt.ahogek.com;
+    root /var/www/ctt.ahogek.com/current;
+    open_file_cache off;
 
     # `always` sends the headers on error responses too. Without it nginx drops them on 4xx/5xx,
     # which are exactly the responses a framing or sniffing attempt lands on.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
     add_header X-Frame-Options "DENY" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -85,11 +125,16 @@ server {
 
 ## 4. Other edges
 
+The API route is served by the Caddy edge today, and its current set is the right column of §2 —
+`referrer-policy: no-referrer`, no `Permissions-Policy`, an undocumented `X-XSS-Protection`. The
+block below is the target for that edge if it ever serves the document; it is not what the API
+sends now.
+
 Caddy:
 
 ```caddyfile
 header {
-    Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     X-Frame-Options "DENY"
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options "nosniff"
@@ -103,7 +148,7 @@ Static hosts that read a `_headers` file (Netlify, Cloudflare Pages) use the sam
 
 ```text
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
@@ -120,17 +165,18 @@ Set the deployment's origin once, then check the response headers. `-D -` prints
 /dev/null` discards the body, and `-sS` keeps errors visible.
 
 ```bash
-ORIGIN=https://ctt.example.com
+ORIGIN=${ORIGIN:-https://ctt.ahogek.com}
 
 curl -sS -D - -o /dev/null "$ORIGIN/" |
   grep -iE '^(content-security-policy|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy):'
 ```
 
-The expected output, in any order. Header-name case follows the protocol version (HTTP/2 lowercases
-them), which is why every command greps case-insensitively:
+The expected output, in any order; this is also what the document path returned when captured after
+the 2026-12-13 cutover. Header-name case follows the protocol version (HTTP/2 lowercases them),
+which is why every command greps case-insensitively:
 
 ```text
-content-security-policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+content-security-policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
 strict-transport-security: max-age=31536000; includeSubDomains
 x-content-type-options: nosniff
 x-frame-options: DENY
@@ -144,9 +190,14 @@ Check the parts a single glance misses:
 # The directive that cannot live in the meta tag is actually present.
 curl -sS -D - -o /dev/null "$ORIGIN/" | grep -o "frame-ancestors 'none'"
 
-# `always` works: an error response still carries the headers.
-curl -sS -D - -o /dev/null "$ORIGIN/does-not-exist" |
+# `always` works: an error response still carries the headers. `/does-not-exist` is answered by the
+# SPA fallback with `200`, so it proves nothing here; an unknown asset is a real `404`.
+curl -sS -D - -o /dev/null "$ORIGIN/assets/does-not-exist.js" |
   grep -iE '^(x-content-type-options|x-frame-options):'
+
+# The API route today: different values, owned by the backend/Caddy edge.
+curl -sS -D - -o /dev/null "$ORIGIN/ctt-server/api/v1/config/public" |
+  grep -iE '^(content-security-policy|referrer-policy|permissions-policy|x-xss-protection):'
 
 # A hashed asset is served with nosniff too, not just index.html.
 ASSET=$(curl -sS "$ORIGIN/" | grep -oE '/assets/[^"]+\.js' | head -1)
@@ -211,6 +262,7 @@ only on HIGH or CRITICAL, `--ignore-registry-errors` keeps a registry outage fro
 and a moderate advisory is filtered out of its output. It decides whether the merge may proceed; it
 is not the report a reader copies an advisory from.
 
-The P7.2 release lane owns items 1–5, and the three checks in item 6 run in CI on every pull request
-against `master`. The frontend repository can only prove the build; the origin configuration and the
-recorded `curl` output belong to the deployment.
+The nginx vhost on the access host owns items 1–5 for the document path; the `/ctt-server` header
+set belongs to the Caddy edge and ctt-server, and is pending the backend's fix (§2.1). The three
+checks in item 6 run in CI on every pull request against `master`. The frontend repository can only
+prove the build; the origin configuration and the recorded `curl` output belong to the deployment.
