@@ -7,7 +7,7 @@
     "dev": "vp dev",
     "build": "run-s type-check build-only check:bundle",
     "preview": "vp preview",
-    "test:unit": "vp test",
+    "test:unit": "node --test scripts/release-tooling-tests.mjs && vp test",
     "test:e2e": "pnpm run build-only && playwright test",
     "build-only": "vp build",
     "type-check": "vue-tsc --build",
