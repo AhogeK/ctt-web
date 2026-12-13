@@ -55,9 +55,7 @@ const emailChangePending = computed(() => emailStatus.value?.emailChangePending 
 const pendingNewEmail = computed(() => emailStatus.value?.pendingNewEmail ?? null)
 
 /** Whether the profile has not answered yet, which is not the same as a missing value. */
-const isProfilePending = computed(
-  () => authStore.profileStatus === 'idle' || authStore.profileStatus === 'loading',
-)
+const isProfilePending = computed(() => authStore.profileStatus === 'idle' || authStore.profileStatus === 'loading')
 const displayName = computed(() => authStore.displayName ?? '—')
 
 /**
@@ -171,10 +169,7 @@ function handleSetPasswordSuccess() {
         class="flex flex-col gap-1.5 py-3.5 sm:grid sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-center sm:gap-4"
       >
         <span :class="sectionLabelClass">{{ t('settings.account.displayName') }}</span>
-        <span
-          :class="cn(sectionValueClass, isProfilePending && 'animate-pulse')"
-          data-testid="account-display-name"
-        >
+        <span :class="cn(sectionValueClass, isProfilePending && 'animate-pulse')" data-testid="account-display-name">
           {{ isProfilePending ? t('settings.account.loading') : displayName }}
         </span>
         <div class="flex items-center sm:justify-end">
