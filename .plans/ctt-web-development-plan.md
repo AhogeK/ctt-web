@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 ✅ · P7.5 前端侧 ✅、API 路由待后端 · P7.3 / P7.6 ⬜） | 生产静态产物已由前端发布流程持有（`0.78.3-725cb9696062`）；#30 待合并；#2 验收与 `workflow` scope 待 owner，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 ✅ · P7.5 前端侧 ✅ · P7.3 / P7.6 ⬜） | 生产静态产物已由前端发布流程持有（`0.78.3-725cb9696062`）；API 路由安全头待 ctt-server；#30 待合并；#2 验收与 `workflow` scope 待 owner，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1419,12 +1419,12 @@ stateDiagram-v2
 
 #### 7.2 P7.2 发布权与静态产物 ☑（2026-12-13 切换完成）
 
-- **目标**：前端从 clean checkout 独立发布，后端不再写前端静态产物；发布与回滚都可重复。
+- **目标**：前端从 clean checkout 独立发布，静态产物由发布流程独占；发布与回滚都可重复。
 - **实施**：`pnpm build` 产物写入不可变目录 `releases/<version>-<sha>`；用原子 symlink 切换 `current`；由 edge/nginx 指向该目录；旧 release 至少保留 1 个；发布脚本禁止直接覆盖正在服务的目录。
 - **验收**：生产 `index.html` 引用的带 hash 资源与本次构建一致；`curl -I` 为 200；旧版本目录仍存在；回滚只切 symlink，5 分钟内完成；发布日志包含版本、commit、时间与产物摘要。
 - **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把口头声明当证据。
 - **已交付的部分（`#28`，`c99670e`）**：`scripts/release.sh` 从干净 checkout 构建，发布到 `releases/<version>-<sha>`，经 `.current.<pid>` + `mv -T` 原子翻转 `current`，`--keep` 修剪永不删除正在服务的目录；`scripts/rollback.sh` 不重建、只翻符号链接。两个脚本共用 `<root>/.release.lock` 串行化（发布/发布、回滚/修剪），且都拒绝 `.`/`..` 逃出 `releases/`。10 个临时目录测试含红-绿证明，shellcheck 与 dry-run 全绿。
-- **切换（2026-12-13 15:49Z）**：生产 static root 实际在 access host `dogyun-hk` 的 nginx（`/var/www/ctt.ahogek.com`），只有 `/ctt-server/*` 走隧道到 Caddy；在 edge 上加静态 `root` 是死配置。已从干净 `725cb96` 发布 `0.78.3-725cb9696062`，`current` 指向该目录；`/release.json`、入口资源 sha256 三方一致；nginx worker 可穿越读取。后端不再写前端静态产物。
+- **切换（2026-12-13 15:49Z）**：生产 static root 实际在 access host `dogyun-hk` 的 nginx（`/var/www/ctt.ahogek.com`），只有 `/ctt-server/*` 走隧道到 Caddy；在 edge 上加静态 `root` 是死配置。已从干净 `725cb96` 发布 `0.78.3-725cb9696062`，`current` 指向该目录；`/release.json`、入口资源 sha256 三方一致；nginx worker 可穿越读取。静态产物的唯一所有者是前端发布流程。
 - **安全头**：同一份 vhost diff 在六个 `add_header` location 内联补上 CSP（含 `frame-ancestors 'none'`）、XFO、nosniff、Referrer-Policy、Permissions-Policy，404 与 SPA 兜底也带全；备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）。
 - **审计后的收尾**：移除生产根里的 `…-drill` 目录（否则 `--previous` 会选它），把部署根从 `501:staff`（host 上无此 uid）改为 `root:root`，验证 `--previous` 在只有一个 release 时给出明确错误而非误翻。
 
