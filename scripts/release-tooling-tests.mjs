@@ -97,7 +97,7 @@ function releaseDirs(fixture) {
     .sort()
 }
 
-test('release publishes a complete release and flips current; rollback flips back without rebuilding', (t) => {
+void test('release publishes a complete release and flips current; rollback flips back without rebuilding', (t) => {
   const fixture = createFixture(t)
 
   const first = run(releaseScript, releaseArgs(fixture), fixture.env)
@@ -145,7 +145,7 @@ test('release publishes a complete release and flips current; rollback flips bac
   assert.match(previous.stdout, /^version: 1\.0\.1$/m)
 })
 
-test('relative --repo and --root resolve from the invocation directory', (t) => {
+void test('relative --repo and --root resolve from the invocation directory', (t) => {
   const fixture = createFixture(t)
 
   const result = run(
@@ -161,7 +161,7 @@ test('relative --repo and --root resolve from the invocation directory', (t) => 
   assert.ok(existsSync(join(release, 'release.json')))
 })
 
-test('a second release refuses while the deployment lock exists', (t) => {
+void test('a second release refuses while the deployment lock exists', (t) => {
   const fixture = createFixture(t)
   mkdirSync(join(fixture.deploy, '.release.lock'))
 
@@ -173,7 +173,7 @@ test('a second release refuses while the deployment lock exists', (t) => {
   assert.ok(existsSync(join(fixture.deploy, '.release.lock')), 'a foreign lock must be preserved')
 })
 
-test('rollback refuses while the deployment lock exists', (t) => {
+void test('rollback refuses while the deployment lock exists', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
   commitVersion(fixture, '1.0.1', 'second release')
@@ -188,7 +188,7 @@ test('rollback refuses while the deployment lock exists', (t) => {
   assert.ok(existsSync(join(fixture.deploy, '.release.lock')), 'a foreign lock must be preserved')
 })
 
-test('rollback refuses "." and ".." instead of escaping releases/', (t) => {
+void test('rollback refuses "." and ".." instead of escaping releases/', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
   const before = current(fixture)
@@ -204,7 +204,7 @@ test('rollback refuses "." and ".." instead of escaping releases/', (t) => {
   }
 })
 
-test('--keep 1 removes older releases but never the served one', (t) => {
+void test('--keep 1 removes older releases but never the served one', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
   const first = current(fixture)
@@ -219,7 +219,7 @@ test('--keep 1 removes older releases but never the served one', (t) => {
   assert.deepEqual(readdirSync(fixture.deploy).filter((name) => name.startsWith('.')), [])
 })
 
-test('retention never deletes the release current points at, even outside the keep window', (t) => {
+void test('retention never deletes the release current points at, even outside the keep window', (t) => {
   const base = mkdtempSync(join(tmpdir(), 'ctt-release-prune-'))
   t.after(() => rmSync(base, { recursive: true, force: true }))
   const releases = join(base, 'releases')
@@ -245,7 +245,7 @@ test('retention never deletes the release current points at, even outside the ke
   assert.equal(readlinkSync(join(base, 'current')), `releases/${names[0]}`)
 })
 
-test('a dirty checkout is refused before any gate runs', (t) => {
+void test('a dirty checkout is refused before any gate runs', (t) => {
   const fixture = createFixture(t)
   writeFileSync(join(fixture.repo, 'uncommitted.txt'), 'not committed\n')
 
@@ -256,7 +256,7 @@ test('a dirty checkout is refused before any gate runs', (t) => {
   assert.ok(!existsSync(fixture.log), 'no gate may run for a dirty checkout')
 })
 
-test('a HEAD that is not the requested commit is refused', (t) => {
+void test('a HEAD that is not the requested commit is refused', (t) => {
   const fixture = createFixture(t)
   const first = git(fixture.repo, 'rev-parse', 'HEAD')
   commitVersion(fixture, '1.0.1', 'second commit')
@@ -271,7 +271,7 @@ test('a HEAD that is not the requested commit is refused', (t) => {
   assert.ok(!existsSync(join(fixture.deploy, 'current')))
 })
 
-test('rollback to a missing release exits non-zero with a clear message', (t) => {
+void test('rollback to a missing release exits non-zero with a clear message', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
   const before = current(fixture)
