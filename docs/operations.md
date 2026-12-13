@@ -2,23 +2,32 @@
 
 > How to identify, check and triage the production frontend at <https://ctt.ahogek.com>.
 >
-> Release and rollback mechanics are documented in [release.md](release.md). Production is still
-> served by the backend publish step until the release owner performs the first frontend cutover;
-> until then every release action goes through the release owner. This page answers three questions
-> about the live deployment: what is running, is it healthy, and which layer broke.
+> Release and rollback mechanics are documented in [release.md](release.md). nginx on the access
+> host serves `/var/www/ctt.ahogek.com/current`, and the backend no longer publishes the frontend.
+> This page answers three questions about the live deployment: what is running, is it healthy, and
+> which layer broke.
 
 ## 1. Where production lives
 
-| Thing                           | Location                                                                                  | Owner                                                                        |
-| ------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Frontend page and static assets | `https://ctt.ahogek.com/`, `https://ctt.ahogek.com/assets/*`, `/favicon.svg`, `/theme.js` | built from this repository; the backend publish step and the edge serve them |
-| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                              | ctt-server (backend)                                                         |
-| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers              | edge/reverse proxy configuration                                             |
-| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                    | this repository's build — changing it requires a new build                   |
+| Thing                           | Location                                                                                            | Owner                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Frontend page and static assets | `https://ctt.ahogek.com/`, `/assets/*`, `/favicon.svg`, `/theme.js`, `/release.json`                | built from this repository; nginx on the access host serves `<root>/current`                   |
+| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                                        | ctt-server (backend), behind the Caddy edge; only `/ctt-server/*` is tunneled there            |
+| Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                 | release owner (build on `local-home-ubuntu`, flip on the access host)                          |
+| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers                        | nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host (`dogyun-hk`, VM81171)      |
+| Build host                      | `local-home-ubuntu`: checkout, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web-staging` | ctt-web release owner                                                                          |
+| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                              | this repository's build — changing it requires a new build                                     |
+
+The access host terminates TLS for ctt.ahogek.com and serves the release itself; the backend is not
+in that path. It has no checkout and no Node/pnpm: releases are built on `local-home-ubuntu` and
+copied to `/var/www/ctt.ahogek.com/releases/` (see [release.md](release.md) §3). `current` is a
+symlink and the only mutable state — the release directories beside it are immutable — and
+`open_file_cache` is off in the vhost, so a release or rollback is visible on the next request
+instead of after a cache timeout.
 
 The frontend and the API share one origin. The production build bakes the API base into the bundle,
-so the browser requests `/ctt-server/api/v1/...` directly; the edge must proxy `/ctt-server` to
-ctt-server. There is no separate API host in the current deployment.
+so the browser requests `/ctt-server/api/v1/...` directly; nginx tunnels `/ctt-server` to the Caddy
+edge, which fronts ctt-server. There is no separate API host.
 
 Two routing rules matter when you read a response:
 
@@ -33,26 +42,59 @@ must inspect the body or content type, not the status code alone.
 
 ## 2. Identify the live version
 
-The served `index.html` names its entry bundle with a content hash, for example
-`/assets/index-De9mOaCL.js`. That filename is the build fingerprint: it changes when the entry
-chunk, its imports, or the build-time environment changes. It is not a semantic version, and the
-`package.json` version is not embedded in the served HTML.
+`scripts/release.sh` writes `release.json` into the release directory, so production serves it next
+to `index.html`. It names the build; `index.html` names its entry bundle with a content hash, and
+that is the bytes production actually serves. Check both.
 
-### 2.1 Read the fingerprint (no production access)
+```json
+{
+  "version": "0.78.3",
+  "commit": "725cb969606219e9d2fdecd7ff74ef20b612d038",
+  "shortCommit": "725cb9696062",
+  "ref": "725cb96",
+  "release": "0.78.3-725cb9696062",
+  "createdAt": "2026-12-13T15:25:13.102Z",
+  "entry": "/assets/index-BZ7bwVon.js",
+  "indexSha256": "be187d5f79ea04b776853b988a322f07c61f9a9a35a73616b0e9ccd03ac9fe35"
+}
+```
+
+### 2.1 Read the release record and fingerprint
+
+These snippets honour an exported `BASE` too (default `https://ctt.ahogek.com`):
 
 ```sh
 node --input-type=module -e '
-const html = await (await fetch("https://ctt.ahogek.com/")).text()
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
+const release = await (await fetch(base + "/release.json")).json()
+const html = await (await fetch(base + "/")).text()
 const entry = html.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1]
 const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]))]
 if (!entry) throw new Error("no module entry in index.html")
-console.log("entry  " + entry)
-console.log("assets " + assets.length)
+console.log("release " + release.release)
+console.log("commit  " + release.commit)
+console.log("created " + release.createdAt)
+console.log("record  " + release.entry)
+console.log("entry   " + entry)
+console.log("assets  " + assets.length)
+console.log(entry === release.entry ? "match   entry equals release.json" : "MISMATCH entry differs from release.json")
 for (const asset of assets) console.log(asset)
 '
 ```
 
-Run this now and keep the output. The entry line and the asset list together identify the build.
+Run this now and keep the output. `release` and `commit` identify the build; `entry` must equal the
+`index.html` script source. A `MISMATCH` means the served `index.html` was not written by that
+`release.json`.
+
+On the access host the same pair comes from the symlink and the directory it points at:
+
+```sh
+readlink /var/www/ctt.ahogek.com/current
+cat /var/www/ctt.ahogek.com/current/release.json
+```
+
+`readlink` must print `releases/<release>` matching the served `release.json`. If it does not, the
+files being served and the release `current` names disagree.
 
 ### 2.2 Match it against a clean checkout
 
@@ -65,8 +107,9 @@ pnpm install --frozen-lockfile
 pnpm build-only
 node --input-type=module -e '
 import { readFileSync } from "node:fs"
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
 const local = readFileSync("dist/index.html", "utf8")
-const live = await (await fetch("https://ctt.ahogek.com/")).text()
+const live = await (await fetch(base + "/")).text()
 const grab = (html) => new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]))
 const a = grab(local)
 const b = grab(live)
@@ -82,51 +125,62 @@ console.log("only live:", [...b].filter((asset) => !a.has(asset)))
 - Any difference: the live build is older, newer, or was built with different environment values
   (for example a different `VITE_OPERATOR_CONTACT`).
 
+The local `index.html` hash must also equal `release.json`'s `indexSha256`:
+
+```sh
+node -e 'const { readFileSync } = require("node:fs"); const { createHash } = require("node:crypto"); console.log(createHash("sha256").update(readFileSync("dist/index.html")).digest("hex"))'
+curl -fsS "${BASE:-https://ctt.ahogek.com}/" | shasum -a 256
+```
+
+Both lines must print `be187d5f79ea04b776853b988a322f07c61f9a9a35a73616b0e9ccd03ac9fe35` for the
+live `0.78.3-725cb9696062` release; the served value must also equal `indexSha256` in `release.json`.
+
 `VITE_OPERATOR_CONTACT` is read at build time and changes strings in the bundle, so a deployment
 that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixed by
 `.env.production` and normally matches.
 
-### 2.3 Which commit is live (needs the release owner)
+### 2.3 Which commit is live
 
-The fingerprint proves a build identity, not a commit or version. There is no public version or
-commit endpoint, and the frontend publish step has not cut over yet: as of this writing, the backend
-publishes the SPA. A `current` symlink exists only in the release root on the host once
-`scripts/release.sh` has run; it is never exposed over HTTP, so do not look for it or for a release
-log in production.
+`release.json` names the full commit, and the build is reproducible, so the commit is verifiable
+rather than something to ask for. Confirm it in three steps:
 
-**The release procedure is in [release.md](release.md).** Until the cutover, ask the release owner
-which commit is deployed, then check it mechanically:
+1. `readlink <root>/current` on the access host names `releases/<release>`, and the release
+   directory's `release.json` is the one production serves (§2.1).
+2. The served entry equals `release.json`'s `entry`, and the served `index.html` hash matches
+   `indexSha256`.
+3. Check out `commit` in a clean worktree and run §2.2. Every local asset must appear live with the
+   same hashes.
 
-1. Check out that commit in a clean worktree and run §2.2.
-2. Compare the `<script type="module" src="...">` value in the served `index.html` with the one in
-   `dist/index.html` from the local build. The full asset lists must match too.
-3. If they match, the deployed build is that commit. If they do not, the deployed build is not that
-   commit: hand both asset lists to the release owner.
+If step 2 fails, production is not serving that release directory: treat it as a release or nginx
+incident, not a frontend bug. Do not edit files in the served directory to "fix" a mismatch;
+changing what is live is a release action (see [release.md](release.md)).
 
-Do not infer the commit from the asset filename, and do not edit files in the served directory to
-"fix" a mismatch. Changing what is live is a release action; today only the release owner can do it.
-
-When the first frontend cutover lands, attach its release record here (version, sha, fingerprint and
-the checks from §3).
+The first cutover record, with the release it published and the drill that followed, is in
+[release.md](release.md) §3.5.
 
 ## 3. Health checks
 
 Three checks cover the page, the API and one hashed asset. Each command is read-only and needs no
-credentials.
+credentials. Set `BASE` once; it defaults to production but can point at a candidate served
+locally from a staged release (see [release.md](release.md) §3.2):
+
+```sh
+export BASE=${BASE:-https://ctt.ahogek.com}
+```
 
 ### 3.1 Page
 
 ```sh
-curl -fsS -o /dev/null -w 'page %{http_code} %{content_type}\n' https://ctt.ahogek.com/
+curl -fsS -o /dev/null -w 'page %{http_code} %{content_type}\n' "$BASE/"
 ```
 
-Expected: `page 200 text/html`. A `5xx`, a TLS error or an HTML error page means the edge or the
-static release is the first suspect.
+Expected: `page 200 text/html`. A `5xx`, a TLS error or an HTML error page means nginx or the
+release it serves is the first suspect.
 
 ### 3.2 Public API config
 
 ```sh
-curl -fsS https://ctt.ahogek.com/ctt-server/api/v1/config/public |
+curl -fsS "$BASE/ctt-server/api/v1/config/public" |
   node --input-type=module -e '
 let raw = ""
 for await (const chunk of process.stdin) raw += chunk
@@ -151,19 +205,24 @@ Expected: `config 200 success=true termsVersion=...` and a JSON body shaped like
 ```
 
 `captchaSiteKey` is public by design; it is the hCaptcha site key, not a secret. If this path
-returns HTML, the edge is not proxying `/ctt-server` and the frontend will fail on every API call
+returns HTML, nginx is not tunneling `/ctt-server` and the frontend will fail on every API call
 even though the page itself loads.
+
+A `HEAD` monitor that sends an `Origin` header reads `403` on this route. That is the API's current
+CORS handling, a known divergence from the document path, not an outage: monitor with `GET`, or
+treat the `403` as the API's answer.
 
 ### 3.3 Hashed asset
 
 ```sh
 entry=$(node --input-type=module -e '
-const html = await (await fetch("https://ctt.ahogek.com/")).text()
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
+const html = await (await fetch(base + "/")).text()
 const entry = html.match(/<script type="module"[^>]*src="([^"]+)"/)?.[1]
 if (!entry) throw new Error("no module entry in index.html")
 process.stdout.write(entry)
 ')
-curl -fsS -o /dev/null -w "asset %{http_code} %{content_type}\n" "https://ctt.ahogek.com$entry"
+curl -fsS -o /dev/null -w "asset %{http_code} %{content_type}\n" "$BASE$entry"
 echo "entry $entry"
 ```
 
@@ -175,7 +234,7 @@ release or edge caching problem, not a frontend bug.
 
 ```sh
 node --input-type=module -e '
-const base = "https://ctt.ahogek.com"
+const base = process.env.BASE ?? "https://ctt.ahogek.com"
 let failed = false
 const fail = (message) => {
   console.error("FAIL " + message)
@@ -214,19 +273,22 @@ if (failed) process.exit(1)
 Exit code `0` and three `200` lines mean the page, the API and the asset are all being served. It
 does not prove that sign-in, OAuth or writes work; for those, use a browser and the checks in §4.
 
-### 3.5 Edge headers
+### 3.5 Security headers
 
 The page depends on security headers delivered by HTTP, not only the `<meta>` CSP in the bundle
-(see [dev-handbook.md](dev-handbook.md#8-security-headers)). Inspect what the edge actually sends:
+(see [dev-handbook.md](dev-handbook.md#8-security-headers) and [security.md](security.md)). nginx
+sends all six from the vhost with `always`, so `/`, `/assets/*`, the SPA fallback and error
+responses carry them. Inspect what production actually sends:
 
 ```sh
-curl -sSI https://ctt.ahogek.com/ |
-  grep -iE '^(content-security-policy|x-frame-options|x-content-type-options|referrer-policy|strict-transport-security):'
+curl -sSI "$BASE/" |
+  grep -iE '^(content-security-policy|x-frame-options|x-content-type-options|referrer-policy|strict-transport-security|permissions-policy):'
 ```
 
-If a required header is missing, the owner is the edge configuration, not the frontend release. The
-API sends its own headers on `/ctt-server/api/*`; check those separately when an API response is
-involved.
+If one is missing, the owner is the vhost `/etc/nginx/conf.d/ctt-server.conf`, not the frontend
+release. `/ctt-server/*` keeps the Caddy/ctt-server set, which still differs from the document set
+(`referrer-policy: no-referrer`, no `Permissions-Policy`); [security.md](security.md) §2 records
+that gap. Check it separately when an API response is involved.
 
 ## 4. Read what failed
 
@@ -260,7 +322,7 @@ Filter Fetch/XHR and look at requests to `/ctt-server/api/v1/...`:
 
 `/api/v1/config/public` on this host returns `index.html` with `200`; only `/ctt-server/api/v1/...`
 is the API. If the Network panel shows the wrong prefix, the live bundle was built with the wrong
-`VITE_API_BASE_URL`, or an edge rule rewrote the path.
+`VITE_API_BASE_URL`, or an nginx rule rewrote the path.
 
 ### 4.3 API envelope
 
@@ -314,18 +376,19 @@ await (await fetch('/ctt-server/api/v1/config/public')).json()
 ```
 
 A parsed object means the API path and proxy are correct for this browser. An HTML parse error or a
-`404` points at the edge or the build-time API base.
+`404` points at nginx or the build-time API base.
 
 ## 5. Who owns which step
 
-| Step                                                                 | Owner                      | Evidence to attach                                        |
-| -------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| Build artifacts; backend publishes until the first frontend cutover  | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
-| Serve `index.html`, `/assets/*`, SPA fallback, TLS, HTML headers     | edge/reverse proxy owner   | `curl -sSI` output, edge configuration change             |
-| Decide and perform a rollback or forward fix                         | ctt-web release owner      | Before/after fingerprints, health checks, deployed commit |
-| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers | ctt-server (backend) owner | `x-trace-id`, UTC timestamp, request path, response body  |
-| Public config values (`termsVersion`, `captchaSiteKey`)              | backend configuration      | Response from §3.2                                        |
-| `VITE_*` values baked into the bundle                                | ctt-web release owner      | The build that produced the live fingerprint              |
+| Step                                                                       | Owner                                                        | Evidence to attach                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| Build on `local-home-ubuntu`, transport to `dogyun-hk`, flip `current`     | ctt-web release owner                                        | Release name and sha, `release.json`, `readlink current`    |
+| Serve `<root>/current`: `index.html`, `/assets/*`, `/release.json`, SPA fallback, TLS, HTML headers | edge/reverse proxy owner — nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host | `curl -sSI` output, `readlink current`, vhost change        |
+| Tunnel `/ctt-server/*` to the Caddy edge                                   | edge/reverse proxy owner                                     | The tunnel configuration and the API response headers        |
+| Decide and perform a rollback or forward fix                               | ctt-web release owner                                        | Before/after fingerprints, health checks, release names     |
+| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers       | ctt-server (backend) owner                                   | `x-trace-id`, UTC timestamp, request path, response body    |
+| Public config values (`termsVersion`, `captchaSiteKey`)                    | backend configuration                                        | Response from §3.2                                          |
+| `VITE_*` values baked into the bundle                                      | ctt-web release owner                                        | The build named by the served `release.json`                |
 
 No frontend key, DSN or token belongs in this repository. If a check needs a credential, it is not a
 check this runbook performs — hand it to the owner above.
@@ -338,7 +401,7 @@ check this runbook performs — hand it to the owner above.
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First checks | §3.1, §3.3; console for a chunk `404`; compare the live fingerprint with the intended build                                                                                                                     |
 | Likely owner | Frontend release, then edge cache                                                                                                                                                                               |
-| Action       | Reload once. If the asset is `404`, have the release owner verify or restore the served build (a rollback is a release action owned by the release owner). Do not copy files by hand into the served directory. |
+| Action       | Reload once. If the asset is `404`, have the release owner verify the served build against `<root>/current` and roll back if needed (a rollback is a release action owned by the release owner). Do not copy files by hand into the served directory. |
 
 ### 6.2 The page loads but sign-in, data or writes fail
 
@@ -354,7 +417,7 @@ check this runbook performs — hand it to the owner above.
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First checks | `content-type` on the response; console CSP message; request prefix in the Network panel                                                                                                                                                                                                        |
 | Likely owner | Edge (missing `/ctt-server` proxy or an HTML fallback catching the API) or frontend release (wrong `VITE_API_BASE_URL` baked in)                                                                                                                                                                |
-| Action       | If `curl` from §3.2 returns JSON but the browser gets HTML, compare the request URL with the live bundle's base. If `curl` also gets HTML, the edge proxy is missing; hand it to the edge owner. If CSP names a blocked origin, update the edge policy and the meta CSP together, then rebuild. |
+| Action       | If `curl` from §3.2 returns JSON but the browser gets HTML, compare the request URL with the live bundle's base. If `curl` also gets HTML, the `/ctt-server` tunnel is missing; hand it to the edge owner. If CSP names a blocked origin, update the vhost policy and the meta CSP together, then publish a new release. |
 
 When a fix is not a release action, keep it read-only: collect the outputs above, identify the
 owner, and hand over the evidence. Production changes go through the release owner, not through
