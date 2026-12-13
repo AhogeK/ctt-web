@@ -652,10 +652,10 @@ export function formatDaysLeft(daysLeft: number | null): string | null {
 /**
  * Progress toward the next tier, 0–1, for the card's bar.
  *
- * Measured **between the current and next tier's thresholds**, not against the
- * next tier alone — a fresh account sitting at 7/30 days is 0% of the way to 30,
- * but that is misleading when it already cleared 3 and 7. Anchoring to the
- * previous threshold shows the distance actually being travelled now.
+ * The fraction of the **next tier's target** reached: `progress / next.target`.
+ * The card prints the same division (`4 days / 5 days`), so the bar and the
+ * number describe one distance. Measuring the span between the current and next
+ * rung instead made that same row render at 50%, which read as a contradiction.
  */
 export function tierProgress(trophy: Trophy): number {
   const next = trophy.nextTier

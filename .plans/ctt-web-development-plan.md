@@ -901,10 +901,10 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 > ⚠️ **本节下方的 L1–L5 原稿已按 2026-12 代码校正**（原稿写于 2026-08-31，基于 `useInfiniteQuery` 的**累加**模型）。
 > 校正后的实际模型：**显式 offset 分页（每页 20 行，切页替换而非累加）**、composable 名为 `useLeaderboard`、
 > 服务端 **7 个**维度 / UI **6 个**（`GROWTH` 仅供 API）、L4 虚拟滚动**判定不适用**。**以本节末尾的交付清单与风险表为准**。
-> **后端契约基准（ctt-server S2+S3 已交付）：** 单端点 `GET /api/v1/leaderboard?dimension=&period=&limit=&offset=`，JWT 认证（60 req/min）。响应 = `entries[]`（userId / displayName / score / rank）+ `currentUserRank`（未上榜为 null）。**竞赛排名**：并列分数共享同一 rank（下一名跳号）。**维度×周期合法组合后端强校验**（非法 → 400 COMMON_003）：TOTAL / STREAK / NIGHT_OWL / EARLY_BIRD / ACTIVE_DAYS / LANGUAGE 支持全部 6 个周期（ALL / WEEK / MONTH / QUARTER / HALF_YEAR / YEAR），GROWTH 支持除 ALL 外的 5 个（`src/lib/schemas/leaderboard.schema.ts:41-54` ↔ ctt-server `LeaderboardDimension.supports()`）。分页 limit ≤100（默认 50）、offset 从 0。score 单位按维度：TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 为秒；STREAK / ACTIVE_DAYS 为天数（计数）；GROWTH 为可负的周期净增长秒（≤0 不上榜，`ranksOnlyPositiveScores()`）。push 后即时重算，无长缓存需求。
+> **后端契约基准（ctt-server S2+S3 已交付）：** 单端点 `GET /api/v1/leaderboard?dimension=&period=&limit=&offset=`，JWT 认证（60 req/min）。响应 = `entries[]`（userId / displayName / score / rank）+ `currentUserRank`（未上榜为 null）。**竞赛排名**：并列分数共享同一 rank（下一名跳号）。**维度×周期合法组合后端强校验**（非法 → 400 COMMON_003）：TOTAL / STREAK / NIGHT_OWL / EARLY_BIRD / ACTIVE_DAYS / LANGUAGE 支持全部 6 个周期（ALL / WEEK / MONTH / QUARTER / HALF_YEAR / YEAR），GROWTH 支持除 ALL 外的 5 个（`src/lib/schemas/leaderboard.schema.ts:41-54` ↔ ctt-server `LeaderboardDimension.supports()`）。分页 limit ≤100（默认 50）、offset 从 0。score 单位按维度：TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 为秒；STREAK / ACTIVE_DAYS 为天数（计数）；GROWTH 为可负的周期净增长秒（0/负值仍是测量值、保留在榜；只有其余维度过滤 ≤0——ctt-server `LeaderboardDimension.java:143-145`、`LeaderboardService.java:565-571`）。push 后即时重算，无长缓存需求。
 > **基于后端实情的计划修正：**
 > - “Tab 切换本周/本月/总榜” — 原稿以周期为一级维度；实际排行有 **6 个 UI 维度 × 周期合法矩阵**（服务端 7 个，GROWTH 不上面板），改为**维度 Tab（一级）+ 周期选择器（二级）**：周期控件只在维度有 >1 个合法周期时渲染——TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 各 6 个，STREAK / ACTIVE_DAYS 去掉 WEEK 后各 5 个；非法组合由 `DIMENSION_PERIODS` 守卫（`src/features/leaderboard/composables/useLeaderboard.ts:178-217`、`src/features/leaderboard/views/LeaderboardView.vue:358`）
-> - `staleTime: 60s` 保留（后端 ZSet 读廉价、push 即时重算，60s 足够新鲜）
+> - `staleTime: 30s`（`src/features/leaderboard/composables/useLeaderboard.ts:121`；后端 ZSet 读廉价、push 即时重算，30s 足够新鲜）
 > - 虚拟滚动数据源明确：后端单页上限 100 → **useInfiniteQuery offset 累加分页** + `@tanstack/vue-virtual`，而非一次性拉全量
 
 #### L1：API 契约层（Schema + API + Composables） ✅ 已完成
@@ -1061,7 +1061,7 @@ flowchart TB
 
 **S1：设置骨架与导航修正 ✅ 已完成（2026-10-19）**
 - 目标：把设置从"两页并列"整理为 `/settings/*` 五段分组（S1 当时为四段；S4b 于 2026-10-28 新增 security 成第五段）；清掉已证实的悬空项与错指向。
-- 交付（实际）：`SettingsShell.vue`（设置导航 = Profile / Devices / Preferences / API Keys；桌面竖排、窄屏横滑；命名 `<nav>` + `aria-current`；security 段随 S4b 加入，现为五段）·
+- 交付（实际）：`SettingsShell.vue`（四段导航 = Profile / Devices / Preferences / API Keys；桌面竖排、窄屏横滑；命名 `<nav>` + `aria-current`）——该壳层在 security 段加入前已删除，五段导航现由 **AppSidebar** 承担（`src/components/app/AppSidebar.vue:181-200`；路由 `src/router/modules/settings.ts:18,27,36,42,48`）·
   路由 `/settings/{profile,security,devices,preferences,api-keys}`（pathless 壳层统一渲染；`src/router/modules/settings.ts:17-52`）· `/settings` 与 `/devices` 双双重定向（旧路径保留 ✓）·
   `SETTINGS_DEVICES` 常量成为真路由、`DEVICES` / `DEVICES_LIST` 死常量删除 ✓ · 头像菜单 Settings → 设置组（父记录重定向到默认段）✓ ·
   **Preferences 页的主题段随本段落地**（复用 theme store；S5 余下：减少动效 + 语言）· AppSidebar 收敛为单个 Settings 入口
@@ -1344,7 +1344,7 @@ stateDiagram-v2
 
 | 子任务 | 核心产出 | 状态 |
 |---|---|---|
-| S1 设置骨架与导航修正 | SettingsShell 五段（S1 时四段，S4b 增 security）+ `/devices` 重定向 + 菜单指向修正 | ✅ 已完成（2026-10-19）|
+| S1 设置骨架与导航修正 | SettingsShell 四段（后删除）+ `/devices` 重定向 + 菜单指向修正；五段导航现由 AppSidebar 承担 | ✅ 已完成（2026-10-19）|
 | S2 i18n 基建 | i18n 实例 + 词条包 + 切换器 + 格式统一 + check-i18n | ✅ 已完成（2026-10-20）|
 | S3 词条迁移 | 六批全部完成；914 键对齐；含模板文本/属性/常量表/图表轴/`document.title` 的兜底扫描 | ✅ 已完成（2026-10-27 · v0.67.1）|
 | S4 账号与安全整合 | `/settings/security` + 条款版本 + store 字段 + R1/R2/R3 接线（`src/features/settings/views/SecurityView.vue:94-97`） | ✅ 已完成（S4a v0.70.1 · S4b v0.71.0） |

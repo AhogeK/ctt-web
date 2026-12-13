@@ -521,7 +521,7 @@ const en = {
       lead: 'The charts are one view of your sessions. The other four are these — every one built from the same data, in this repository.',
       boardsTitle: '34 boards, every one real.',
       boardsBody:
-        'Six measures — total time, streak, night owl, early bird, active days and per language — each offered only for the windows it actually supports, so the period picker cannot offer a combination that does not exist.',
+        'Six measures — total time, streak, night owl, early bird, active days and per language — each offered only for the periods it actually supports, so the period picker cannot offer a combination that does not exist.',
       badgesTitle: '67 badges across 14 ladders.',
       badgesBody:
         'Every achievement is a ladder: the card shows the current rung, the next one and the distance between — and the resetting ladders count the periods you have reached them in.',
