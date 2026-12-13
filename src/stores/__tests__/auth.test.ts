@@ -861,4 +861,52 @@ describe('Auth Store', () => {
       expect(store.pendingTwoFactor).toBeNull()
     })
   })
+
+  /**
+   * The request hook reads the token from localStorage, and `useStorage` only flushes on a watcher
+   * tick. A request issued in the same tick as a token install — the queued replay after terms
+   * acceptance, the retry after a refresh — would therefore send the previous token, and the
+   * server would answer 403 again. These pin the synchronous write that removes that window.
+   */
+  describe('access token persistence', () => {
+    it('writes the token to localStorage before setAuth returns', () => {
+      store.setAuth({
+        accessToken: 'fresh-token',
+        refreshToken: 'fresh-refresh',
+        userId: 'user-1',
+        expiresIn: 3600,
+        tokenType: 'Bearer',
+        termsExpired: false,
+      })
+
+      expect(localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)).toBe('fresh-token')
+    })
+
+    it('writes the accepted token to localStorage before setAuthFromTermsAcceptance returns', () => {
+      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, 'pre-consent-token')
+
+      store.setAuthFromTermsAcceptance({
+        accessToken: 'post-consent-token',
+        refreshToken: 'post-consent-refresh',
+        termsExpired: false,
+      })
+
+      expect(localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)).toBe('post-consent-token')
+    })
+
+    it('removes the token from localStorage before clearAuth returns', () => {
+      store.setAuth({
+        accessToken: 'doomed-token',
+        refreshToken: 'doomed-refresh',
+        userId: 'user-1',
+        expiresIn: 3600,
+        tokenType: 'Bearer',
+        termsExpired: false,
+      })
+
+      store.clearAuth()
+
+      expect(localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)).toBeNull()
+    })
+  })
 })

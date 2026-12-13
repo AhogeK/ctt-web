@@ -14,6 +14,10 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
  */
 export interface ApiFetchOptions extends FetchOptions {
   __authRetry?: boolean
+  /** Token generation this request was issued under; a stale one must not ask for consent again. */
+  __termsEpoch?: number
+  /** Marks the single retry a stale-epoch terms rejection is allowed to make. */
+  __termsRetry?: boolean
 }
 
 /** Event dispatched on 401 responses that cannot be recovered. Auth guards listen for this to trigger logout. */
@@ -23,6 +27,43 @@ export const UNAUTHORIZED_EVENT = 'api:unauthorized'
 export const TERMS_EXPIRED_EVENT = 'api:terms-expired'
 
 const CSRF_ERROR_CODES = new Set(['CSRF_001'])
+
+/**
+ * Generation counter for the access token this tab holds.
+ *
+ * A 403 that says the terms expired is only meaningful for the token it was issued under. Two
+ * requests can fail for that reason in one round (the profile fetch right after an OAuth callback
+ * and the page's own queries), and one of them can land *after* the reader accepted — carrying a
+ * token whose consent is already recorded. Both are the same epoch and must produce one dialog;
+ * a later one belongs to an older epoch and must produce none.
+ */
+let termsEpoch = 0
+
+/** The epoch a dialog was already opened for; `null` means no dialog is owed. */
+let termsDialogEpoch: number | null = null
+
+/**
+ * Opens the terms dialog unless it is already owed for this token generation.
+ *
+ * Every dispatcher goes through here — the sign-in paths that read `termsExpired` from a response
+ * and the interceptor that reads it from a 403 — so one generation cannot open two dialogs.
+ */
+export function requestTermsAcceptance(): void {
+  if (termsDialogEpoch === termsEpoch) return
+  termsDialogEpoch = termsEpoch
+  globalThis.dispatchEvent(new CustomEvent(TERMS_EXPIRED_EVENT))
+}
+
+/**
+ * Starts a new token generation, called whenever the tab installs or drops a session.
+ *
+ * Accepting the terms produces a token that carries the consent, so any rejection still in flight
+ * for the old one is stale: it is retried with the current token instead of asking again.
+ */
+export function advanceTermsEpoch(): void {
+  termsEpoch += 1
+  termsDialogEpoch = null
+}
 
 let isTerminalAuthHandling = false
 
@@ -68,7 +109,6 @@ interface PendingTermsRequest {
   options: ApiFetchOptions
 }
 
-let isWaitingForTerms = false
 const pendingTermsQueue: PendingTermsRequest[] = []
 
 function processTermsQueue(error: Error | null): void {
@@ -212,6 +252,9 @@ export const apiFetch = ofetch.create({
   credentials: 'include',
 
   async onRequest({ options }) {
+    // Stamped on the request itself: the rejection handler compares it with the generation the
+    // tab holds now, which is the only way to tell a real consent requirement from a stale reply.
+    ;(options as ApiFetchOptions).__termsEpoch = termsEpoch
     const headers = new Headers(options.headers)
 
     const accessToken = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)
@@ -241,16 +284,22 @@ export const apiFetch = ofetch.create({
 
     if (response.status === 403) {
       if (errorCode === 'AUTH_019' || errorCode === 'USER_008') {
+        // A rejection for a token this tab has already replaced says nothing about the current
+        // session: retry it with the token in hand rather than ask the reader to consent twice.
+        // An unstamped call is one that never went through the request hook, so it cannot be
+        // stale — treat it as current rather than retrying a request it did not make.
+        const issuedEpoch = ctx.options.__termsEpoch
+        const isStale = issuedEpoch !== undefined && issuedEpoch !== termsEpoch
+        if (isStale && !ctx.options.__termsRetry) {
+          return apiFetch(request, { ...options, __termsRetry: true } as unknown as ApiFetchOptions)
+        }
+
         // Queue this request for replay after terms acceptance
         const pending = new Promise((resolve, reject) => {
           pendingTermsQueue.push({ resolve, reject, request, options })
         })
 
-        // Only dispatch event on first TERMS_EXPIRED (avoid multiple dialogs)
-        if (!isWaitingForTerms) {
-          isWaitingForTerms = true
-          globalThis.dispatchEvent(new CustomEvent(TERMS_EXPIRED_EVENT))
-        }
+        requestTermsAcceptance()
 
         return pending
       }
@@ -285,7 +334,6 @@ export const apiFetch = ofetch.create({
  * Called by TermsDialog after successful terms acceptance.
  */
 export function resolveTermsQueue(): void {
-  isWaitingForTerms = false
   processTermsQueue(null)
 }
 
@@ -294,7 +342,6 @@ export function resolveTermsQueue(): void {
  * Called by TermsDialog when user rejects or closes the dialog.
  */
 export function rejectTermsQueue(): void {
-  isWaitingForTerms = false
   const error = new Error('Terms acceptance required')
   processTermsQueue(error)
 }

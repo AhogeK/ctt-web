@@ -991,6 +991,43 @@ describe('API Instance', () => {
       expect(dispatchEventSpy).toHaveBeenCalledTimes(1)
     })
 
+    it('retries a rejection stamped for an older token generation instead of asking again', async () => {
+      const { advanceTermsEpoch } = await import('../instance')
+      // A newer token is installed (the acceptance, or a fresh sign-in): epoch 0 is now stale.
+      advanceTermsEpoch()
+
+      const result = await capturedConfig.onResponseError!({
+        response: { status: 403, _data: { code: 'AUTH_019' } },
+        request: 'https://api.example.com/users/me',
+        options: { method: 'GET', __termsEpoch: 0 },
+      })
+
+      expect(dispatchEventSpy).not.toHaveBeenCalled()
+      expect(result).toEqual({ success: true })
+      expect(mockFetchInstance).toHaveBeenCalledWith(
+        'https://api.example.com/users/me',
+        expect.objectContaining({ __termsRetry: true }),
+      )
+    })
+
+    it('dispatches again for a rejection in the current generation', async () => {
+      const { advanceTermsEpoch } = await import('../instance')
+      advanceTermsEpoch()
+      advanceTermsEpoch()
+
+      // Stamped with the generation the tab holds: this is a real consent requirement.
+      const pending = capturedConfig.onResponseError!({
+        response: { status: 403, _data: { code: 'USER_008' } },
+        request: 'https://api.example.com/users/me',
+        options: { method: 'GET', __termsEpoch: 2 },
+      })
+
+      expect(pending).toBeInstanceOf(Promise)
+      expect(dispatchEventSpy).toHaveBeenCalledTimes(1)
+      const dispatchedEvent = dispatchEventSpy.mock.calls[0]![0] as CustomEvent
+      expect(dispatchedEvent.type).toBe('api:terms-expired')
+    })
+
     it('does not dispatch event for other 403 codes', async () => {
       const mockContext = {
         response: {
