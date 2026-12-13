@@ -32,6 +32,12 @@ jobs:
     name: lint, types, unit, build, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Source map upload needs all three. Secrets are absent on forks and on a repository that has
+    # not configured them, in which case the build skips the upload and still runs the gate.
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +53,17 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # The upload itself happens inside the build through `@sentry/vite-plugin`; this step only
+      # records which branch of that decision the run took. The plugin is constructed when the
+      # token, org and project exist, and the build continues unchanged when they do not.
+      - name: Source map upload availability
+        run: |
+          if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+            echo "Sentry source map upload is configured for this run."
+          else
+            echo "Sentry source map upload is not configured; the build skips it."
+          fi
 
       # `pnpm lint` and `pnpm format` both rewrite files (`--fix` / `--write`): a gate that fixes
       # what it checks can never fail on it. These are the read-only forms.
