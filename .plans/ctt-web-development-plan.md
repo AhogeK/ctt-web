@@ -905,7 +905,7 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 > **基于后端实情的计划修正：**
 > - “Tab 切换本周/本月/总榜” — 原稿以周期为一级维度；实际排行有 **6 个 UI 维度 × 周期合法矩阵**（服务端 7 个，GROWTH 不上面板），改为**维度 Tab（一级）+ 周期选择器（二级）**：周期控件只在维度有 >1 个合法周期时渲染——TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 各 6 个，STREAK / ACTIVE_DAYS 去掉 WEEK 后各 5 个；非法组合由 `DIMENSION_PERIODS` 守卫（`src/features/leaderboard/composables/useLeaderboard.ts:178-217`、`src/features/leaderboard/views/LeaderboardView.vue:358`）
 > - `staleTime: 30s`（`src/features/leaderboard/composables/useLeaderboard.ts:121`；后端 ZSet 读廉价、push 即时重算，30s 足够新鲜）
-> - 虚拟滚动数据源明确：后端单页上限 100 → **useInfiniteQuery offset 累加分页** + `@tanstack/vue-virtual`，而非一次性拉全量
+> - 分页数据源：后端单页上限 100 → **显式 offset 分页（`LEADERBOARD_PAGE_SIZE = 20`，切页替换而非累加）**；虚拟滚动不适用（`useLeaderboard.ts:178` 等）
 
 #### L1：API 契约层（Schema + API + Composables） ✅ 已完成
 **目标：** 排行榜类型安全数据层，对齐项目既有模式（Zod Schema → z.infer → apiFetch → TanStack Query）。
