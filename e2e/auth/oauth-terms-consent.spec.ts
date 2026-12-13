@@ -78,7 +78,74 @@ async function openCallback(page: Page, preConsentToken: string): Promise<void> 
   await page.goto(`/oauth/callback#accessToken=${preConsentToken}&termsExpired=true`)
 }
 
+/**
+ * A stored session whose consent lapsed.
+ *
+ * The start-up refresh runs before the root component mounts, so its `termsExpired` answer has no
+ * listener to reach; the mount has to recover the requirement from the request layer's own state.
+ *
+ * @param page - the page under test
+ */
+async function installLapsedConsent(page: Page): Promise<void> {
+  await mockAuthApis(page)
+
+  let accepted = false
+
+  await page.route('**/api/v1/auth/refresh', async (route: Route) => {
+    await route.fulfill({
+      json: okEnvelope({
+        accessToken: PRE_CONSENT_TOKEN,
+        refreshToken: 'boot-refresh',
+        tokenType: 'Bearer',
+        userId: TEST_USER.id,
+        expiresIn: 3600,
+        termsExpired: true,
+      }),
+    })
+  })
+
+  await page.route('**/api/v1/users/me', async (route: Route) => {
+    const authorization = route.request().headers()['authorization'] ?? ''
+    if (accepted && authorization === `Bearer ${POST_CONSENT_TOKEN}`) {
+      await route.fulfill({ json: okEnvelope(TEST_USER) })
+      return
+    }
+    await route.fulfill({
+      status: 403,
+      json: { code: 'AUTH_019', message: 'Terms of service need re-acceptance' },
+    })
+  })
+
+  await page.route('**/api/v1/auth/terms/accept', async (route: Route) => {
+    accepted = true
+    await route.fulfill({
+      json: okEnvelope({
+        accessToken: POST_CONSENT_TOKEN,
+        refreshToken: 'post-consent-refresh',
+        tokenType: 'Bearer',
+        userId: TEST_USER.id,
+        expiresIn: 3600,
+        termsExpired: false,
+      }),
+    })
+  })
+}
+
 test.describe('OAuth terms consent', () => {
+  test('recovers a requirement raised before the app mounted', async ({ page }) => {
+    await installLapsedConsent(page)
+    await page.addInitScript((token) => localStorage.setItem('ctt_access_token', token), PRE_CONSENT_TOKEN)
+
+    await page.goto('/dashboard')
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+
+    await page.getByRole('button', { name: 'Accept' }).click()
+
+    await expect(dialog).toHaveCount(0)
+  })
+
   test('shows one dialog and accepts once for a single callback', async ({ page }) => {
     const harness = await installTermsMocks(page)
 
@@ -88,11 +155,15 @@ test.describe('OAuth terms consent', () => {
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveCount(1)
 
+    // The queued profile request is replayed the moment acceptance resolves. Waiting for that
+    // answer, and for it to be served rather than rejected, is what makes the assertion below
+    // about the replay instead of about a happy path that has not reached it yet.
+    const replay = page.waitForResponse((response) => response.url().endsWith('/api/v1/users/me'))
     await page.getByRole('button', { name: 'Accept' }).click()
+    expect((await replay).status()).toBe(200)
 
     await page.waitForURL('**/dashboard')
-    // The dialog must be gone and stay gone: the replay of the profile request runs with the
-    // accepted token, so no rejection can ask for consent a second time.
+    // The dialog must be gone and stay gone: the replay carried the accepted token.
     await expect(dialog).toHaveCount(0)
     expect(harness.acceptCalls()).toBe(1)
   })

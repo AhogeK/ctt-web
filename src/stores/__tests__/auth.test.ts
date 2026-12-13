@@ -903,6 +903,8 @@ describe('Auth Store', () => {
         tokenType: 'Bearer',
         termsExpired: false,
       })
+      // Without this the assertion below would pass on a store that never stored anything.
+      expect(localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)).toBe('doomed-token')
 
       store.clearAuth()
 

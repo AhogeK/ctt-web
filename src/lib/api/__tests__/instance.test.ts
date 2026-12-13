@@ -1028,6 +1028,18 @@ describe('API Instance', () => {
       expect(dispatchedEvent.type).toBe('api:terms-expired')
     })
 
+    it('reports a consent requirement that was raised before any listener existed', async () => {
+      const { advanceTermsEpoch, isTermsAcceptancePending, requestTermsAcceptance } = await import('../instance')
+
+      // The refresh during start-up runs before the root component mounts, so its dispatch has no
+      // listener; the flag is what the mount reads to recover it.
+      requestTermsAcceptance()
+      expect(isTermsAcceptancePending()).toBe(true)
+
+      advanceTermsEpoch()
+      expect(isTermsAcceptancePending()).toBe(false)
+    })
+
     it('does not dispatch event for other 403 codes', async () => {
       const mockContext = {
         response: {

@@ -65,6 +65,17 @@ export function advanceTermsEpoch(): void {
   termsDialogEpoch = null
 }
 
+/**
+ * Whether a consent dialog is owed for the current token generation.
+ *
+ * The root component mounts after `initializeAuth()` has already refreshed the token, so a
+ * requirement raised during that refresh has no listener to reach. Reading the gate on mount
+ * recovers it without a timer, and without letting the same requirement open two dialogs.
+ */
+export function isTermsAcceptancePending(): boolean {
+  return termsDialogEpoch === termsEpoch
+}
+
 let isTerminalAuthHandling = false
 
 /**
