@@ -26,6 +26,47 @@ let sdk: typeof SentryModule | null = null
 const pending: PendingReport[] = []
 
 /**
+ * Builds the options handed to `sentry.init`.
+ *
+ * Kept separate from the initialiser so the integration list can be exercised against the real SDK
+ * in a test. `main.ts` reports Vue errors and unhandled rejections itself; the SDK still needs its
+ * `onerror` listener because a plain window error never passes through either handler.
+ *
+ * @param dsn - The deployment's public client key
+ * @param sentry - The dynamically imported SDK, for its integration factories
+ * @returns Options for `sentry.init`
+ */
+export function createSentryOptions(
+  dsn: string,
+  sentry: Pick<typeof SentryModule, 'globalHandlersIntegration'>,
+): Parameters<typeof SentryModule.init>[0] {
+  return {
+    dsn,
+    release: buildRelease(),
+    environment: import.meta.env.MODE,
+    // Sentry 11 collects user info, cookies, headers, bodies and query parameters by default.
+    // Turn that off at the source; `beforeSend` is the second line of defence for free text.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
+    beforeSend: scrubEvent,
+    // Keep the `onerror` branch: `main.ts` listens to `unhandledrejection` and Vue errors, but an
+    // exception thrown from a timer or a listener never reaches either. Disable only the
+    // rejection branch so a failure the app already reported is not sent twice.
+    integrations: (defaults) =>
+      defaults.map((integration) =>
+        integration.name === 'GlobalHandlers'
+          ? sentry.globalHandlersIntegration({ onerror: true, onunhandledrejection: false })
+          : integration,
+      ),
+  }
+}
+
+/**
  * Initialises error reporting once the app is on screen.
  *
  * Safe to call without a DSN and safe to call when the SDK fails to load: neither case throws,
@@ -46,25 +87,7 @@ export async function installObservability(): Promise<void> {
     // Static import would make the SDK part of the first-paint payload; the DSN check above is
     // what keeps it from loading when reporting is not configured.
     const sentry = await import('@sentry/vue')
-    sentry.init({
-      dsn,
-      release: buildRelease(),
-      environment: import.meta.env.MODE,
-      // Sentry 11 collects user info, cookies, headers, bodies and query parameters by default.
-      // Turn that off at the source; `beforeSend` is the second line of defence for free text.
-      dataCollection: {
-        userInfo: false,
-        cookies: false,
-        httpHeaders: false,
-        httpBodies: [],
-        urlQueryParams: false,
-      },
-      beforeSend: scrubEvent,
-      // `main.ts` handles Vue errors and unhandled rejections itself, so that a failure the reader
-      // has already seen is not sent twice. The integration would install a second set of
-      // window listeners.
-      integrations: (defaults) => defaults.filter((integration) => integration.name !== 'GlobalHandlers'),
-    })
+    sentry.init(createSentryOptions(dsn, sentry))
     sdk = sentry
     state = 'ready'
 
