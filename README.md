@@ -99,14 +99,21 @@ The page also needs the security headers described in
 
 ## Production
 
-The live deployment is <https://ctt.ahogek.com>. This repository owns its static artifacts: the
-release process builds and publishes them, and the edge serves them at the public origin. The API is
-served by [ctt-server](https://github.com/AhogeK/ctt-server) on that same origin under
-`/ctt-server`; the production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
+The live deployment is <https://ctt.ahogek.com>. The API is served by
+[ctt-server](https://github.com/AhogeK/ctt-server) on that same origin under `/ctt-server`; the
+production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
-Release and rollback steps live with the release process. See
-[docs/operations.md](docs/operations.md) for identifying the live build from its asset hashes,
-health checks and failure triage.
+Static artifacts are built here: `pnpm build` produces `dist/`, and
+[scripts/release.sh](scripts/release.sh) publishes a build as an immutable
+`releases/<version>-<sha>` directory behind an atomic `current` symlink, with
+[scripts/rollback.sh](scripts/rollback.sh) flipping it back without a rebuild. The procedure and
+the evidence to attach are in [docs/release.md](docs/release.md).
+
+**The host has not switched to that layout yet** — the served files are still written by the
+backend's publish step, so a commit here is not live until an operator performs the cutover.
+
+The served `index.html` does not carry a semantic version; identify the live build by its asset
+hashes. See [docs/operations.md](docs/operations.md) for that, health checks and failure triage.
 
 ## Development
 
