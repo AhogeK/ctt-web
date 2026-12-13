@@ -266,3 +266,111 @@ The nginx vhost on the access host owns items 1–5 for the document path; the `
 set belongs to the Caddy edge and ctt-server, and is pending the backend's fix (§2.1). The three
 checks in item 6 run in CI on every pull request against `master`. The frontend repository can only
 prove the build; the origin configuration and the recorded `curl` output belong to the deployment.
+
+## 7. Error reporting
+
+The app reports production errors to a Sentry-compatible endpoint only when the deployment injects
+`VITE_SENTRY_DSN` at build time. The DSN is a public client key by design; the auth token used to
+upload source maps is a secret and never enters the bundle.
+
+### What an event carries
+
+| Field | Why it is there |
+| ----- | --------------- |
+| `release` | `package.json` version plus the short commit (`0.78.3+124ad95`), so two builds of the same version stay distinguishable |
+| `environment` | The Vite mode (`production` on a release build) |
+| Exception and stack trace | What failed, resolved back to the original source through uploaded source maps |
+| Request URL | Which page failed; URL query parameters are not collected at all |
+| Browser and OS context | Reproducing the failure without asking the reader |
+| Breadcrumbs | Recent console messages and failed requests, after scrubbing |
+| Tags `route` and `source` | Which route and which handler (`vue`, `unhandledrejection`) saw the failure |
+
+Sentry 11 collects user info, cookies, headers, bodies and URL query parameters by default, so the
+initialiser sets `dataCollection` to collect none of them. No code calls `setUser`; session replay,
+performance tracing and user feedback are not enabled. Release-health session counts are the only
+automatic aggregate the SDK adds.
+
+### What is removed before send
+
+Error events pass through `src/lib/observability/scrub.ts` in `beforeSend`, and span payloads pass
+through the same scrubber in `beforeSendSpan`; the SDK's transport never sees the raw value. The
+hooks cover those two payload categories. Session replay and user feedback are not enabled, and
+tracing has no sample rate, so they produce nothing today. Enabling any of them needs its own
+scrubbing hook before it ships. Session envelopes (empty user) and SDK client reports bypass both
+hooks; they carry no request or page payload.
+
+The scrubber:
+
+- replaces `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key` and
+  `X-Auth-Token` headers, and the whole request cookie jar, with `[Filtered]`;
+- replaces any key that names a token, secret, password, API key, WebAuthn credential or a `ctt_*`
+  storage key;
+- replaces `challengeToken` and `code` in query strings and request bodies — the second sign-in
+  step — including serialized JSON and form-encoded bodies;
+- replaces `Bearer`/`Basic` credentials and `ctt_*` assignments embedded in free text;
+- replaces email addresses, including their `%40`-encoded form in URLs, in values and in object
+  keys.
+
+The scrubber is a second line of defence: because query parameters, headers, cookies and bodies are
+already switched off at the SDK boundary, most of those cases never reach an event. Free text — a
+message, a console breadcrumb, a route tag — still can, and is scrubbed on every send.
+
+`code` is only treated as a credential inside a request. An API error code such as `AUTH_003`
+survives, because a failure without its code is not diagnosable.
+
+### The secret scan and the DSN
+
+`scripts/scan-secrets.mjs` treats a Sentry DSN in the bundle as a finding because it identifies a
+billable project. The value a deployment injected as `VITE_SENTRY_DSN` is the one exception: when
+that environment variable is set, the scanner ignores exactly that string inside `dist/`. The
+allowlist is value-specific and location-specific. Without the variable the same DSN fails, a
+different DSN in `dist/` still fails, and the configured DSN in any tracked source file still fails.
+
+This does not treat the DSN as a secret. A DSN is a public client key that has to ship in the bundle;
+the rule exists to catch a client key from another project, and the allowlist cannot match one.
+
+### Enabling it
+
+1. Build with `VITE_SENTRY_DSN` set to the project's DSN. Nothing else is required; the initialiser
+   reads it after the app mounts and imports the SDK dynamically, so it cannot delay first paint.
+2. Add the DSN's origin to `connect-src` in **both** the `index.html` meta tag and the origin
+   response header from section 2. The policy is `'self'` by default and a report to another origin
+   is blocked otherwise. A self-hosted Sentry therefore changes `docs/security.md` section 2 as well.
+3. Name the processor in the privacy notice's third-party section before production enables it. The
+   DSN turns on a third-party error processor; `dataCollection` and the scrubber limit what it
+   receives, not whether it receives anything.
+
+Without `VITE_SENTRY_DSN` the initialiser returns before importing the SDK: no network request, no
+console output, no error. Local development and previews need no account and no `.env` entry.
+
+### Verifying the release
+
+The build injects `import.meta.env.VITE_APP_VERSION` and `VITE_COMMIT_SHA` from `package.json` and
+`git rev-parse --short=7 HEAD`; with no Git checkout only the version is injected. Verify the values
+that shipped:
+
+```bash
+grep -ohE '0\.[0-9]+\.[0-9]+\+[0-9a-f]{7}' dist/assets/*.js | sort -u
+```
+
+The unit suite covers the same path with a fake SDK:
+
+```bash
+pnpm test:unit --run src/lib/observability
+```
+
+In Sentry, open an issue and read `release` in the event header; every event from the same build
+shares the value printed above. Trigger the verification once per release with a failure the page
+can produce (a rejected API request is enough).
+
+### Source maps
+
+`@sentry/vite-plugin` is constructed only on a push to `master`, only in CI, and only when all three
+CI secrets exist — `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`. The three secrets are scoped
+to the Build step; no other step can read them. A same-repository pull request therefore cannot
+upload unmerged code into the production Sentry project. The plugin creates the release named above
+and uploads the maps with matching debug IDs; the maps are deleted from `dist/` afterwards. Without
+the gate or the secrets the Vite config prints that upload is skipped and the build continues. A
+local run never uploads, even when a token happens to be present in the shell. An upload failure is
+logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
+are visible in the log.

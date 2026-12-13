@@ -3,11 +3,60 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 
+const rootDir = fileURLToPath(new URL('.', import.meta.url))
+const packageVersion = JSON.parse(fs.readFileSync(`${rootDir}package.json`, 'utf8')).version as string
+
+/**
+ * The checkout that produced the bundle is knowable now and never again at runtime: a static file
+ * cannot read Git. The SHA is therefore folded into `import.meta.env` here, where the build runs.
+ */
+function readShortCommitSha(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return ''
+  }
+}
+
+const commitSha = readShortCommitSha()
+const release = commitSha ? `${packageVersion}+${commitSha}` : packageVersion
+const isCi = process.env.CI === 'true' || process.env.CI === '1'
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim()
+
+// Source maps name internal files, so they are uploaded only from CI, only on a push to master,
+// and only with the org token. A local build never uploads, a pull request never uploads unmerged
+// code, and a CI run without the secret builds exactly as before.
+const sourceMapUploadAllowed = process.env.SENTRY_UPLOAD_SOURCE_MAPS === 'true'
+const uploadSourceMaps =
+  isCi &&
+  sourceMapUploadAllowed &&
+  Boolean(sentryAuthToken) &&
+  Boolean(process.env.SENTRY_ORG) &&
+  Boolean(process.env.SENTRY_PROJECT)
+if (isCi && !uploadSourceMaps) {
+  console.info(
+    '[observability] Sentry source map upload is skipped (requires a push to master and SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT).',
+  )
+}
+if (!isCi && sentryAuthToken) {
+  console.info('[observability] Source map upload runs only in CI; this local build uploads nothing.')
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(packageVersion),
+    'import.meta.env.VITE_COMMIT_SHA': JSON.stringify(commitSha),
+  },
   staged: {
     '*': 'vp check --fix',
   },
@@ -194,6 +243,18 @@ export default defineConfig({
     ...(process.env.ANALYZE === '1'
       ? [visualizer({ filename: 'dist/stats.html', gzipSize: true, brotliSize: true })]
       : []),
+    ...(uploadSourceMaps
+      ? sentryVitePlugin({
+          authToken: sentryAuthToken,
+          org: process.env.SENTRY_ORG,
+          project: process.env.SENTRY_PROJECT,
+          release: { name: release },
+          sourcemaps: { delete: true },
+          // A telemetry outage must not block a release build; the missing maps are announced.
+          errorHandler: (error) =>
+            console.warn('[observability] Source map upload failed; the build continues.', error.message),
+        })
+      : []),
   ],
   resolve: {
     // Read path aliases from tsconfig.json (TypeScript 6.0+ recommended)
@@ -214,6 +275,8 @@ export default defineConfig({
     },
   },
   build: {
+    // Hidden maps exist only to be uploaded, and only the CI run above constructs the plugin.
+    sourcemap: uploadSourceMaps ? 'hidden' : false,
     rolldownOptions: {
       output: {
         codeSplitting: {

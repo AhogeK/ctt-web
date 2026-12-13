@@ -12,6 +12,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { UNAUTHORIZED_EVENT } from '@/lib/api/instance'
 import { vueQueryOptions } from '@/lib/query'
 import { reportOperationFailure } from '@/lib/utils/operation-failure'
+import { installObservability, reportError } from '@/lib/observability'
 import { useAuthStore } from '@/stores/auth'
 import { RouteNames } from '@/router/route-names'
 
@@ -25,12 +26,12 @@ import { RouteNames } from '@/router/route-names'
  * @param info - Vue-specific error info (e.g., which lifecycle hook)
  */
 function handleVueError(err: unknown, instance: unknown, info: string): void {
-  // TODO: Integrate with Sentry/Datadog for production error tracking
   console.error('[Vue Global Error]', {
     error: err,
     component: instance,
     info,
   })
+  reportError(err, { route: String(router.currentRoute.value.name ?? '/'), source: 'vue' })
 }
 
 /**
@@ -40,8 +41,8 @@ function handleVueError(err: unknown, instance: unknown, info: string): void {
  * @param event - The unhandledrejection event containing the rejection reason
  */
 function handleUnhandledRejection(event: PromiseRejectionEvent): void {
-  // TODO: Integrate with Sentry/Datadog for production error tracking
   console.error('[Unhandled Promise Rejection]', event.reason)
+  reportError(event.reason, { route: String(router.currentRoute.value.name ?? '/'), source: 'unhandledrejection' })
   // Last resort: a click that fired a request whose promise nobody awaited must not end in silence.
   // The reporter itself stays quiet for cancellations and for errors some site already explained.
   reportOperationFailure(event.reason)
@@ -128,3 +129,7 @@ if (authenticated) {
 }
 
 app.mount('#app')
+
+// Deliberately after mount: error reporting is useful evidence, never a first-paint dependency.
+// With no DSN configured this returns before importing the SDK.
+void installObservability()
