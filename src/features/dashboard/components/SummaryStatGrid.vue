@@ -60,10 +60,17 @@ const { t } = useI18n()
             aria-hidden="true"
           />
         </div>
-        <Skeleton v-if="props.placeholder" class="mt-3 h-7 w-20" data-testid="summary-loading" />
+        <!-- The placeholder must occupy the value's exact box (6px gap + 26px line): a shorter
+             skeleton made every card collapse upward when the numbers landed, which shifted the
+             rows below it and cost the dashboard ~0.15 CLS at phone width. -->
+        <Skeleton
+          v-if="props.placeholder"
+          class="mt-1.5 h-[52px] w-20 @[520px]/sc:h-[26px]"
+          data-testid="summary-loading"
+        />
         <p
           v-else
-          class="mt-1.5 text-[26px] font-semibold leading-none tracking-tight tabular-nums text-foreground"
+          class="mt-1.5 flex min-h-[52px] items-start text-[26px] @[520px]/sc:min-h-[26px] font-semibold leading-none tracking-tight tabular-nums text-foreground"
           data-testid="summary-value"
         >
           {{ formatDuration(row.seconds) }}
@@ -94,6 +101,9 @@ const { t } = useI18n()
                on the narrowest cards rather than pushing the row past its box. -->
           <span class="min-w-0 truncate text-muted-foreground">{{ row.baseline ? ' ' + t(row.baseline) : '' }}</span>
         </p>
+        <!-- The delta line is reserved while loading for the same reason: it adds 22px to every
+             card that has a baseline. Total has none, so it must not reserve it either. -->
+        <div v-if="props.placeholder && row.baseline" class="mt-1.5 h-4" aria-hidden="true" />
         <button
           v-if="props.error"
           type="button"
