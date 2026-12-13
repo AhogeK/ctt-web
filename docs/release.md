@@ -190,14 +190,14 @@ off), no rebuild. Replace the example name with the one you transported:
 ```sh
 ssh dogyun-hk 'set -eu
 root=/var/www/ctt.ahogek.com
-name=0.78.3-725cb9696062
+name=0.79.0-b44a0cba1bdd
 test -f "$root/releases/$name/index.html"
 ln -s "releases/$name" "$root/.current.$$"
 mv -T "$root/.current.$$" "$root/current"
 readlink "$root/current"'
 ```
 
-Expected: `releases/0.78.3-725cb9696062` (or the name you chose). `scripts/rollback.sh` performs
+Expected: `releases/0.79.0-b44a0cba1bdd` (or the name you chose). `scripts/rollback.sh` performs
 the same rename where a checkout and the root are colocated; there is no checkout on `dogyun-hk`,
 which is why the flip is written out here.
 
@@ -331,9 +331,9 @@ window; `--keep 1` keeps no superseded release at all. Raising `--keep` only cos
 
 The access host has no automatic pruning: `rsync` only adds `releases/<name>/`. Reach-back there is
 whatever has been transported. After the cutover drill's cleanup only `0.78.3-725cb9696062`
-remains, so there is no second release to roll back to until the next publish. Never delete the
-release `readlink current` names or its last known good predecessor; disk is cheaper than an
-incident.
+remained; the `0.79.0-b44a0cba1bdd` publish added the first real second release, so both are on disk
+and §4's rollback now has a target. Never delete the release `readlink current` names or its last
+known good predecessor; disk is cheaper than an incident.
 
 ## 6. Evidence to attach
 
