@@ -2,9 +2,10 @@
 
 > How to identify, check and triage the production frontend at <https://ctt.ahogek.com>.
 >
-> Release and rollback mechanics have no written runbook yet; until one exists, every release
-> action goes through the release owner. This page answers three questions about the live
-> deployment: what is running, is it healthy, and which layer broke.
+> Release and rollback mechanics are documented in [release.md](release.md). Production is still
+> served by the backend publish step until the release owner performs the first frontend cutover;
+> until then every release action goes through the release owner. This page answers three questions
+> about the live deployment: what is running, is it healthy, and which layer broke.
 
 ## 1. Where production lives
 
@@ -88,12 +89,13 @@ that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixe
 ### 2.3 Which commit is live (needs the release owner)
 
 The fingerprint proves a build identity, not a commit or version. There is no public version or
-commit endpoint, and the release pipeline with immutable release directories is not deployed yet:
-as of this writing, the backend publishes the SPA. Do not look for a `current` symlink or a release
-log in production; neither exists today.
+commit endpoint, and the frontend publish step has not cut over yet: as of this writing, the backend
+publishes the SPA. A `current` symlink exists only in the release root on the host once
+`scripts/release.sh` has run; it is never exposed over HTTP, so do not look for it or for a release
+log in production.
 
-**The release runbook is not written yet.** Until it is, ask the release owner which commit is
-deployed, then check it mechanically:
+**The release procedure is in [release.md](release.md).** Until the cutover, ask the release owner
+which commit is deployed, then check it mechanically:
 
 1. Check out that commit in a clean worktree and run §2.2.
 2. Compare the `<script type="module" src="...">` value in the served `index.html` with the one in
@@ -104,7 +106,8 @@ deployed, then check it mechanically:
 Do not infer the commit from the asset filename, and do not edit files in the served directory to
 "fix" a mismatch. Changing what is live is a release action; today only the release owner can do it.
 
-When the release pipeline lands, replace this section with its release record.
+When the first frontend cutover lands, attach its release record here (version, sha, fingerprint and
+the checks from §3).
 
 ## 3. Health checks
 
@@ -317,7 +320,7 @@ A parsed object means the API path and proxy are correct for this browser. An HT
 
 | Step                                                                 | Owner                      | Evidence to attach                                        |
 | -------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| Build artifacts; backend publishes until the release pipeline lands  | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
+| Build artifacts; backend publishes until the first frontend cutover  | ctt-web release owner      | Deployed commit, entry fingerprint, publish timestamp     |
 | Serve `index.html`, `/assets/*`, SPA fallback, TLS, HTML headers     | edge/reverse proxy owner   | `curl -sSI` output, edge configuration change             |
 | Decide and perform a rollback or forward fix                         | ctt-web release owner      | Before/after fingerprints, health checks, deployed commit |
 | `/ctt-server/api/v1/*` responses, status codes, cookies, API headers | ctt-server (backend) owner | `x-trace-id`, UTC timestamp, request path, response body  |
