@@ -103,12 +103,14 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.78.3-725cb9696062
+/var/www/ctt.ahogek.com/current -> releases/0.79.0-b44a0cba1bdd
 ```
 
-`current` is a symlink and the only mutable state; `open_file_cache` is off, so the next request
-sees a flip. Only `/ctt-server/*` goes anywhere else: that prefix is tunneled to the Caddy edge in
-front of [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same origin.
+Both `0.79.0-b44a0cba1bdd` and the previous `0.78.3-725cb9696062` are on disk, so a rollback has a
+real target. `current` is a symlink and the only mutable state; `open_file_cache` is off, so the next
+request sees a flip. Only `/ctt-server/*` goes anywhere else: that prefix is tunneled to the Caddy
+edge in front of [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same
+origin.
 The production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
 Releases are built here, not by the backend: `pnpm build` produces `dist/`, and
