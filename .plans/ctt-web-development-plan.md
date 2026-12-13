@@ -1417,14 +1417,16 @@ stateDiagram-v2
 - **落地**：`gate` 是 `master` 的 PR/push 与 `workflow_dispatch` 上唯一的必需检查，覆盖格式、lint、类型、单测（含 release 工具测试）、构建与首屏预算、E2E、依赖审计、秘密扫描、隐私存储一致性；`#17` 用四个确定性探针证明检查能红，`#20` 让审计在 registry 不可达时不误报。
 - **证据**：`master` 同步 PR #25/#26/#29 与手动 dispatch `49105977324` 均绿；`lint, types, unit, build, e2e` 已设为 master 的 required status check。develop 的日常改动只跑本地相关门。
 
-#### 7.2 P7.2 发布权与静态产物 ⬜（脚本完成，切换待执行）
+#### 7.2 P7.2 发布权与静态产物 ☑（2026-12-13 切换完成）
 
 - **目标**：前端从 clean checkout 独立发布，后端不再代发前端；发布与回滚都可重复。
 - **实施**：`pnpm build` 产物写入不可变目录 `releases/<version>-<sha>`；用原子 symlink 切换 `current`；由 edge/nginx 指向该目录；旧 release 至少保留 1 个；发布脚本禁止直接覆盖正在服务的目录。
 - **验收**：生产 `index.html` 引用的带 hash 资源与本次构建一致；`curl -I` 为 200；旧版本目录仍存在；回滚只切 symlink，5 分钟内完成；发布日志包含版本、commit、时间与产物摘要。
 - **证据**：发布日志、`sha256sum`、生产 `curl` 响应、回滚前后版本对比；不把「后端说已发」当证据。
 - **已交付的部分（`#28`，`c99670e`）**：`scripts/release.sh` 从干净 checkout 构建，发布到 `releases/<version>-<sha>`，经 `.current.<pid>` + `mv -T` 原子翻转 `current`，`--keep` 修剪永不删除正在服务的目录；`scripts/rollback.sh` 不重建、只翻符号链接。两个脚本共用 `<root>/.release.lock` 串行化（发布/发布、回滚/修剪），且都拒绝 `.`/`..` 逃出 `releases/`。10 个临时目录测试含红-绿证明，shellcheck 与 dry-run 全绿。
-- **仍未做、不可宣称完成**：edge/nginx 仍把 `root` 指向 `/srv/ctt-web/dist`，由后端发布步骤写入；首次前端自己的发布与回滚演练（P7.7）尚未执行。宿主 sudo 通道目前不存在，已向用户要一次性会话；切换前 README 与计划均不得声称前端已在发布生产。
+- **切换（2026-12-13 15:49Z）**：生产 static root 实际在 access host `dogyun-hk` 的 nginx（`/var/www/ctt.ahogek.com`），只有 `/ctt-server/*` 走隧道到 Caddy；在 edge 上加静态 `root` 是死配置。已从干净 `725cb96` 发布 `0.78.3-725cb9696062`，`current` 指向该目录；`/release.json`、入口资源 sha256 三方一致；nginx worker 可穿越读取。后端不再代发前端。
+- **安全头**：同一份 vhost diff 在六个 `add_header` location 内联补上 CSP（含 `frame-ancestors 'none'`）、XFO、nosniff、Referrer-Policy、Permissions-Policy，404 与 SPA 兜底也带全；备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）。
+- **审计后的收尾**：移除生产根里的 `…-drill` 目录（否则 `--previous` 会选它），把部署根从 `501:staff`（host 上无此 uid）改为 `root:root`，验证 `--previous` 在只有一个 release 时给出明确错误而非误翻。
 
 #### 7.3 P7.3 生产认证验收 ⬜（ctt-web#2）
 
@@ -1462,12 +1464,14 @@ stateDiagram-v2
 - **验收**：合成错误在生产可见并带 release；错误事件不含 token/cookie/邮箱；关闭 DSN 时页面无报错；包体增量在 P7.4 预算内。
 - **证据**：一条脱敏错误事件、release 字段、包体对比。
 
-#### 7.7 P7.7 发布与回滚演练 ⬜
+#### 7.7 P7.7 发布与回滚演练 ☑（2026-12-13，带残差）
 
 - **目标**：第一次由前端执行的生产发布与回滚都有记录。
 - **实施**：按 P7.2 发布一个新版本；在观察窗内检查首页、登录、设置、静态资源 200；随后回滚到上一 release；再切回新版本（可选）。
 - **验收**：发布后生产版本与 `package.json` 一致；回滚后旧资源仍可用；两次切换均无白屏/控制台致命错误；runbook 步骤可被另一人照做。
 - **证据**：发布/回滚日志、版本对比、关键页面截图、控制台与网络摘要。
+- **已执行**：15:52–15:53Z 四次翻转（正式→drill→正式→drill→正式），每次首个请求时间与 `/release.json`、入口资源 200 均已记录；`open_file_cache` 未启用，实测翻转后下一请求即生效（0 秒窗口）。最终停在 `0.78.3-725cb9696062`，首页/登录页实拉可挂载，hCaptcha 渲染、零 console 错误；15:54Z 一次瞬时 `TLS unexpected eof`，五次重试与之后全部 200。
+- **残差**：新人照 `docs/release.md` 演练时发现旧版 runbook 不可端到端照做（构建/服务分处两台机器且传输步骤缺失、非交互 shell 无 node、默认 `--keep 3` 会剪掉需要回退的版本）；#36 正在补齐。旧 HTML 的缓存命中仍会在切换后请求旧的 hash 资源并 404，需浏览器重新校验，已记为已知边界。
 
 #### 7.8 P7.8 文档与交接 ⬜
 
