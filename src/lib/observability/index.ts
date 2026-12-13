@@ -39,7 +39,7 @@ const pending: PendingReport[] = []
 export function createSentryOptions(
   dsn: string,
   sentry: Pick<typeof SentryModule, 'globalHandlersIntegration'>,
-): Parameters<typeof SentryModule.init>[0] {
+): NonNullable<Parameters<typeof SentryModule.init>[0]> {
   return {
     dsn,
     release: buildRelease(),
@@ -60,11 +60,15 @@ export function createSentryOptions(
     // exception thrown from a timer or a listener never reaches either. Disable only the
     // rejection branch so a failure the app already reported is not sent twice.
     integrations: (defaults) =>
-      defaults.map((integration) =>
-        integration.name === 'GlobalHandlers'
-          ? sentry.globalHandlersIntegration({ onerror: true, onunhandledrejection: false })
-          : integration,
-      ),
+      defaults
+        // Sentry's Vue SDK always appends its integration, and that integration warns when `init`
+        // has no app. This app reports Vue errors itself, so the unused integration is dropped.
+        .filter((integration) => integration.name !== 'Vue')
+        .map((integration) =>
+          integration.name === 'GlobalHandlers'
+            ? sentry.globalHandlersIntegration({ onerror: true, onunhandledrejection: false })
+            : integration,
+        ),
   }
 }
 

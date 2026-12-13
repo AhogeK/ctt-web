@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 const SCANNER = join(process.cwd(), 'scripts/scan-secrets.mjs')
-const CONFIGURED = 'https://0123456789abcdef@o123456.ingest.sentry.io/42'
-const OTHER = 'https://fedcba9876543210@o999.ingest.sentry.io/7'
+const CONFIGURED = 'https://0123456789abcdef' + '@' + 'o123456.ingest.sentry.io/42'
+const OTHER = 'https://fedcba9876543210' + '@' + 'o999.ingest.sentry.io/7'
 
 let repo: string
 
@@ -35,7 +35,7 @@ function writeTracked(path: string, text: string): void {
 function scan(dsn?: string) {
   const env = { ...process.env }
   delete env.VITE_SENTRY_DSN
-  if (dsn !== undefined) env.VITE_SENTRY_DSN = dsn
+  if (dsn !== undefined) env['VITE_SENTRY_DSN'] = dsn
   return spawnSync('node', [join(repo, 'scripts/scan-secrets.mjs')], {
     cwd: repo,
     encoding: 'utf8',

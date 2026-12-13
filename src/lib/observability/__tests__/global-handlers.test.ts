@@ -10,6 +10,18 @@ afterEach(async () => {
 })
 
 describe('global error handlers', () => {
+  it('drops the Vue integration that has no app configured', () => {
+    const options = createSentryOptions(DSN, Sentry)
+    const configure = options.integrations
+    if (typeof configure !== 'function') throw new Error('expected an integration callback')
+    const fakeVue = { name: 'Vue' } as unknown as Parameters<typeof configure>[0][number]
+    const defaults = [...Sentry.getDefaultIntegrations({}), fakeVue]
+    const integrations = configure(defaults)
+
+    expect(integrations.map((integration) => integration.name)).not.toContain('Vue')
+    expect(integrations.map((integration) => integration.name)).toContain('GlobalHandlers')
+  })
+
   it('captures a plain window error and only the app-owned rejection copy', async () => {
     const captured: SentryEvent[] = []
     const noopTransport = () => ({
