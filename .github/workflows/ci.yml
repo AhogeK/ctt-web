@@ -32,6 +32,13 @@ jobs:
     name: lint, types, unit, build, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Source maps are written only for a push to master: a same-repository pull request must not
+    # upload unmerged code into the production Sentry project. This value carries no secret.
+    env:
+      SENTRY_UPLOAD_SOURCE_MAPS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+      # Public client key, not a secret. The build embeds it and the secret scan must recognise the
+      # same value; both steps inherit this job-level variable.
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +76,13 @@ jobs:
       # bundle budget reads `dist/`, so it runs immediately after the build and fails this step when
       # the initial JavaScript is over its 200 kB gzip budget — a warning nobody reads is not a gate.
       - name: Build
+        # The token, org and project are scoped to this step: only this process needs to upload.
+        # The plugin is constructed when all three exist and the job is a push to master; without
+        # them the build continues unchanged, as the Vite config reports.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: pnpm build-only && pnpm check:bundle
 
       # `--audit-level=high` blocks a HIGH or CRITICAL advisory and lets a moderate one through: a
