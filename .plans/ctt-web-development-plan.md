@@ -498,7 +498,7 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 > 认证模块完成后要继续开展的功能方向，后续按阶段细化。
 
 ### 第三阶段：Dashboard 统计看板 ✅ 已完成（规划 v1，2026-08-31；契约基准已随 ctt-server 推进）
-> **状态：已完成 全部子任务已交付（v0.19.0 → v0.37.0，2026-08-31 → 2026-09-12；Long-term trend 与九个面板的布局后续补齐）。** 实际交付 **6 张 summary 概览卡 + 9 个图表面板**（其中热力图自带 streak 页脚；Long-term trend 独占整行——`src/features/dashboard/views/DashboardHome.vue:186-201`），远超原计划的 4 张。下方各子任务均标注了**与原计划的偏差及原因**。测试基线 **1286/1286 单测（84 files）+ 16 个 E2E spec**，type-check / lint / build 全绿。
+> **状态：已完成 全部子任务已交付（v0.19.0 → v0.37.0，2026-08-31 → 2026-09-12；Long-term trend 后续补入，面板数为 9）。** 实际交付 **6 张 summary 概览卡 + 9 个图表面板**（其中热力图自带 streak 页脚；Long-term trend 独占整行——`src/features/dashboard/views/DashboardHome.vue:186-201`），远超原计划的 4 张。下方各子任务均标注了**与原计划的偏差及原因**。测试基线 **1286/1286 单测（84 files）+ 16 个 E2E spec**，type-check / lint / build 全绿。
 > **后端契约基准（ctt-server S1–S5 已全部交付）：** 7 个统计端点（JWT 认证 / 60 req/min / 统一 `timezoneOffset` 分钟参数 ±720，前端取 `-new Date().getTimezoneOffset()` 跟随浏览器）：`summary`（today / dailyAverage / thisWeek / thisMonth / thisYear / total，秒）、`heatmap`（start / end 稠密含 0 值日）、`streaks`（current / max）、`distribution?type=`（languages / projects / timeOfDay / weekday，时长降序）、`hourly`（含 activeDays）、`recent`（limit 1–100）、`achievements`（**67 徽章 / 14 条 `(family, window)` 阶梯** + 进度，字段 = code / type / tier / displayName / description / unlocked / unlockedAt / progress / target / unit / window / windowStart / windowEnd / totalUnlocks / periodStreak——`src/lib/schemas/stats.schema.ts:168-212`；服务端 Redis 缓存 60s + push 失效）。UTC 读路径服务端已按日物化（daily_stats，S5）。
 >
 > **本阶段后续消费的后端增量（前端按需求文本提出、后端交付）：** v0.62.0 `week-hour`（7×24 星期 × 小时矩阵）、v0.64.0 `hourly` 支持 `start`/`end`、v0.65.0 `timeOfDay` 4 桶（本地时区）、v0.66.0 `distribution` 支持窗口参数、v0.67.0 `heatmap-months`（有数据的 `yyyy-MM` 降序）+ `heatmap-years` 补 `timezoneOffset`。年与月由后端**同一来源**导出，故两者自洽——列出的窗口必有内容可画。
@@ -1347,9 +1347,9 @@ stateDiagram-v2
 | S1 设置骨架与导航修正 | SettingsShell 五段（S1 时四段，S4b 增 security）+ `/devices` 重定向 + 菜单指向修正 | ✅ 已完成（2026-10-19）|
 | S2 i18n 基建 | i18n 实例 + 词条包 + 切换器 + 格式统一 + check-i18n | ✅ 已完成（2026-10-20）|
 | S3 词条迁移 | 六批全部完成；914 键对齐；含模板文本/属性/常量表/图表轴/`document.title` 的兜底扫描 | ✅ 已完成（2026-10-27 · v0.67.1）|
-| S4 账号与安全整合 | `/settings/security` + 条款版本 + store 字段 + R1/R2/R3 接线 | ✅ 已完成（S4a v0.70.1 · S4b v0.71.0） |
+| S4 账号与安全整合 | `/settings/security` + 条款版本 + store 字段 + R1/R2/R3 接线（`src/features/settings/views/SecurityView.vue:94-97`） | ✅ 已完成（S4a v0.70.1 · S4b v0.71.0） |
 | S5 偏好页 | 主题 ✅ · 语言 ✅ · 减少动效 ✅（三态 + 根属性承载结论 + 首帧同步 + 落地页联动）| ✅ 已完成（2026-10-27 · v0.68.0）|
-| S6 设备与 API Keys 归属 | 路由迁入 ✅ · 旧路径重定向 ✅ · 两页互链 ✅ | ✅ 已完成（v0.69.0） |
+| S6 设备与 API Keys 归属 | 路由迁入 ✅ · 旧路径重定向 ✅ · 两页互链 ✅（`DeviceListView.vue:166-168`、`ApiKeysView.vue:233-235`） | ✅ 已完成（v0.69.0） |
 | S7 后端跟进 | 契约最终版（v0.83.0 已实现，**线上已部署 0.87.1** ✓）· 接入设计并入 S4 | ✅ 已交付 · 2026-10-28 核实 |
 
 #### 风险与开放问题
@@ -1484,7 +1484,7 @@ stateDiagram-v2
 
 ### API Key 管理 ✅ 已完成
 
-> **归属与时间线**：本模块前端交付为 **v0.11.0 – v0.15.2（2026-08）**，早于第三阶段（Dashboard，v0.19.0）与第六阶段（设置 IA，v0.69.0）；后端端点为 ctt-server **v0.36.0 – v0.40.1**。页面最终位于第六阶段的 `/settings/api-keys`。本节因沿革保留在第七阶段之后，**不是第七阶段或第八阶段的交付**——读阶段边界以第六阶段为准。
+> **归属与时间线**：本模块前端交付为 **v0.11.0 – v0.15.2（2026-08）**，早于第三阶段（Dashboard，v0.19.0）与第六阶段（设置 IA，v0.69.0）；后端端点为 ctt-server **v0.36.0 – v0.40.1**。页面最终位于第六阶段的 `/settings/api-keys`（`src/router/modules/settings.ts:47-52`）。本节因沿革保留在第七阶段之后，**不是第七阶段或第八阶段的交付**——读阶段边界以第六阶段为准。
 > **实施状态：** ✅ 已完成（前端 v0.11.0 – v0.15.2；后端 ctt-server v0.36.0 – v0.40.1）
 > **本阶段目标：** 在「设置」板块新增 `/settings/api-keys` 子页面，为 JetBrains 插件用户提供 API Key 的创建 / 查看 / 吊销完整闭环，对接 ctt-server 的 `/api/v1/auth/api-keys` 端点。
 > **核心复用：** `lib/api/instance.ts`（JWT Bearer 自动注入 + 401 拦截）/ `lib/schemas/`（Zod 运行时校验）/ `vee-validate`（表单校验）/ TanStack Query v5（Server State + 30s staleTime）/ `shadcn-vue`（Dialog / Table / Badge / Skeleton 组件）/ Sonner toast。
