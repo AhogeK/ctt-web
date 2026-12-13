@@ -1,8 +1,8 @@
 # Performance
 
-Two checks guard the front end: a hard budget on the JavaScript the browser must fetch before the
-app mounts, and a Lighthouse recipe for the user-facing timings. The budget runs locally today; CI
-wiring is a later lane.
+Two gates guard the front end: a hard budget on the JavaScript the browser must fetch before the
+app mounts, and a Lighthouse recipe for the user-facing timings and accessibility. Both run in the
+`gate` job of `.github/workflows/ci.yml`; run them locally with the commands below.
 
 ## Initial JavaScript budget
 
@@ -17,12 +17,17 @@ non-zero and names the file to update instead of quietly dropping the bytes. Laz
 not counted: they are what splitting bought, not a cost paid on the first paint.
 
 ```bash
-pnpm build-only
-pnpm check:bundle
+pnpm check:bundle        # after a build
+pnpm build               # type-check + build + budget, the same pair CI runs
 ```
 
+CI runs the check in the `Build` step (`pnpm build-only && pnpm check:bundle`): the budget reads
+`dist/`, and exceeding it fails the build rather than printing a warning. The numbers answer one
+question — "how much JavaScript does every visitor download before the app mounts?" — so a
+regression shows up as a failed job with the offending chunk named.
+
 On the build that introduced the budget the entry preloaded 508.1 kB gzip. The current build is
-186.2 kB on the gate — 169.6 kB for a visitor whose catalogue is already bundled, plus the 16.6 kB
+189.3 kB on the gate — 172.7 kB for a visitor whose catalogue is already bundled, plus the 16.6 kB
 Chinese catalogue. Two causes accounted for the difference:
 
 - `src/App.vue` imported `TermsDialog` statically, and the chunk group for `features/auth` put the
@@ -51,42 +56,67 @@ from the app and `pnpm check:bundle` ignores it.
 
 ## Lighthouse
 
-`lighthouse` is already a dev dependency. Run it against the production build, not the dev server:
-the dev server ships unminified modules and an HMR client, so its numbers mean nothing.
+`pnpm test:lighthouse` runs the production build through Lighthouse CI on four pages — `/`,
+`/auth/login`, `/dashboard`, `/settings/profile` — under four profiles: 1440×900 and 390×844, each
+in light and dark mode. It exits non-zero when any page misses a threshold.
 
 ```bash
 pnpm build-only
-pnpm preview --port 4173
-# in a second terminal
-pnpm exec lighthouse http://localhost:4173/ \
-  --only-categories=performance,accessibility \
-  --output=html --output-path=./lighthouse-report.html \
-  --chrome-flags="--headless=new"
+pnpm test:lighthouse
 ```
 
-Add `--preset=desktop` for the desktop profile. Lighthouse runs mobile emulation with throttling by
-default, which is the stricter profile and the one the thresholds below assume.
+The recipe starts `scripts/lighthouse-server.mjs`, which is Vite's preview server for `dist/` plus a
+deterministic fixture API under `/ctt-server/api`. A CI runner has no backend, and the guarded pages
+need a session: `scripts/lighthouse-auth.cjs` seeds the same storage keys a signed-in browser has
+before each audit, and clears them for the public pages. Every asset, the SPA fallback and gzip
+compression still come from the production build.
+
+The profiles live in `lighthouserc.cjs`. Both viewports run Lighthouse's fast-4G lab model (40 ms
+RTT, 10 Mbps, no CPU slowdown). That model is deliberate: the gate is about layout, theming and
+script-weight regressions, and the 4× CPU slowdown of the mobile field model is the noisiest input a
+shared runner has. Slow-device numbers belong to field data (CrUX, PageSpeed Insights), not to this
+gate. The 390×844 profile keeps `formFactor: mobile`, so mobile-only audits still apply.
+
+Run a single profile while iterating:
+
+```bash
+LH_PROFILE=mobile-dark pnpm exec lhci collect --config=lighthouserc.cjs
+pnpm exec lhci assert --config=lighthouserc.cjs
+```
+
+Profiles: `mobile-light`, `mobile-dark`, `desktop-light`, `desktop-dark`. The colour scheme is
+seeded as the app's stored preference (`vueuse-color-scheme`), not as a browser flag, so the result
+does not depend on the machine's own theme.
 
 ### Thresholds (P7.4)
 
-| Metric        | Threshold | Where it comes from                                 |
-| ------------- | --------- | --------------------------------------------------- |
-| LCP           | < 2.5 s   | Lighthouse performance category                     |
-| CLS           | < 0.1     | Lighthouse performance category                     |
-| INP           | < 200 ms  | Field data; Lighthouse reports TBT as the lab proxy |
-| Accessibility | ≥ 90      | Lighthouse accessibility category                   |
+| Metric        | Threshold | What it answers                                                    |
+| ------------- | --------- | ------------------------------------------------------------------ |
+| LCP           | < 2.5 s   | When the largest above-the-fold element becomes visible             |
+| CLS           | < 0.1     | How much content moves after it has been painted                   |
+| INP (via TBT) | < 200 ms  | How long the main thread is blocked by long tasks during the load   |
+| Accessibility | ≥ 90      | Lighthouse's accessibility category score for the page             |
 
-Lighthouse cannot measure INP: it never receives real user input. It reports **Total Blocking
-Time**, which correlates with the long tasks that hurt INP, so treat TBT as a warning signal and
-confirm INP with field data (CrUX/PageSpeed Insights) or the Performance panel while interacting
-with the throttled page. LCP and CLS are lab-measured directly.
+Lighthouse never receives real user input, so it cannot measure INP. It reports **Total Blocking
+Time**, the lab proxy for the long tasks that hurt INP; the assertion therefore gates TBT at 200 ms.
+Confirm the real INP with field data or the Performance panel while interacting with the throttled
+page. LCP and CLS are lab-measured directly.
+
+Assertions use `aggregationMethod: 'pessimistic'`: every profile must pass, so a desktop pass cannot
+hide a phone failure.
 
 ### Reading the report
+
+Each run writes its LHR JSON (and HTML) to `.lighthouseci/`, which CI uploads as the
+`lighthouse-report` artifact even when the assertion step fails. Locally, open a report with
+`pnpm exec lhci open` or read the run's JSON.
 
 - **LCP** names the element that painted last. A slow LCP on this app usually means a font or the
   largest landing section, not the JS entry (the budget check covers that).
 - **CLS** lists every shifting node and its cause. Layout shifts here are typically data arriving
-  after a skeleton, or a lazily loaded font swapping metrics.
+  after a skeleton, or a lazily loaded font swapping metrics. The dashboard's summary cards reserve
+  the height of the value and delta lines they will show — skeleton-sized placeholders used to cost
+  the phone layout ~0.15 CLS.
 - **TBT** points at the long tasks; open the Performance panel with the same throttling to see which
   handler produces them.
 - **Accessibility** lists rule failures with the offending selector; fix those before looking at the
@@ -94,4 +124,5 @@ with the throttled page. LCP and CLS are lab-measured directly.
 - **Opportunities / diagnostics** are suggestions, not gates. Check that a suggestion still applies
   to the production build before acting on it.
 
-`lighthouse-report.html` is ignored by `.gitignore`; the report is a local artifact.
+`.lighthouseci/` and the one-off `lighthouse-report.html` recipe are ignored by `.gitignore`; the
+reports are local artifacts.
