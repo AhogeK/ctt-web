@@ -21,7 +21,7 @@
 | Landing Page (P1–P4 交付：基元 / hero / 演示 / 收口三区) | ✅ Complete (P1–P4) · P5–P6 待做 | 0.54.0 |
 | README / docs refresh | ✅ Complete (2026-10-27 · `5a19822`) | 0.67.0 |
 | AuthLayout 展示面板 (指针光/3D)   | ✅ Complete | 0.51.0         |
-| Settings                          | 🚧 In progress (shell + 4 sections) | 1.0.0     |
+| Settings                          | ✅ Complete (5 sections: profile/security/devices/preferences/api-keys) | 1.0.0     |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
 | Production Deploy                 | ⏳ Pending  | 1.0.0          |

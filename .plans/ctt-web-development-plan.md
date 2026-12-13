@@ -59,7 +59,7 @@ flowchart TB
 | 第三阶段 Dashboard 统计看板 | ✅ 已完成 | 成就独立成页而非面板（已定案） |
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
-| 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 契约已对齐**（2026-10-30 对方回复：五项决策已定，我方 4 处更正已改，含 1 处我方事实错误；待其实现）|
+| 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
 | 第七阶段 工程质量与生产化 | ⬜ 未开始（生产发布计划已补，2026-12-13） | 发布权、CI、认证验收、性能预算、可观测性与回滚；生产当前静态产物由后端代发，见 P7.2 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
@@ -80,7 +80,7 @@ flowchart TB
 [#C8E6C9] 近期会话
 left side
 **[#C8E6C9] 排行榜
-[#C8E6C9] 7 维度 × 合法周期 = 24 榜
+[#C8E6C9] 6 UI 维度（7 API）× 合法周期 = 34 个 UI 维度×周期组合（服务端 41）
 [#C8E6C9] 语言分区榜（842 种词表）
 [#C8E6C9] 行高亮与「跳转到我的排名」
 [#C8E6C9] 显式分页（原虚拟滚动方案已改）
@@ -498,8 +498,8 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 > 认证模块完成后要继续开展的功能方向，后续按阶段细化。
 
 ### 第三阶段：Dashboard 统计看板 ✅ 已完成（规划 v1，2026-08-31；契约基准已随 ctt-server 推进）
-> **状态：已完成 全部子任务已交付（v0.19.0 → v0.37.0，2026-08-31 → 2026-09-12）。** 实际交付 **6 张 summary 概览卡 + 8 个图表面板**（其中热力图自带 streak 页脚），远超原计划的 4 张。下方各子任务均标注了**与原计划的偏差及原因**。下方各子任务均标注了**与原计划的偏差及原因**。测试基线 **1286/1286 单测（84 files）+ 16 个 E2E spec**，type-check / lint / build 全绿。
-> **后端契约基准（ctt-server S1–S5 已全部交付）：** 7 个统计端点（JWT 认证 / 60 req/min / 统一 `timezoneOffset` 分钟参数 ±720，前端取 `-new Date().getTimezoneOffset()` 跟随浏览器）：`summary`（today / dailyAverage / thisWeek / thisMonth / thisYear / total，秒）、`heatmap`（start / end 稠密含 0 值日）、`streaks`（current / max）、`distribution?type=`（languages / projects / timeOfDay / weekday，时长降序）、`hourly`（含 activeDays）、`recent`（limit 1–100）、`achievements`（15 徽章 + 进度，服务端 Redis 缓存 60s + push 失效）。UTC 读路径服务端已按日物化（daily_stats，S5）。
+> **状态：已完成 全部子任务已交付（v0.19.0 → v0.37.0，2026-08-31 → 2026-09-12；Long-term trend 与九个面板的布局后续补齐）。** 实际交付 **6 张 summary 概览卡 + 9 个图表面板**（其中热力图自带 streak 页脚；Long-term trend 独占整行——`src/features/dashboard/views/DashboardHome.vue:186-201`），远超原计划的 4 张。下方各子任务均标注了**与原计划的偏差及原因**。测试基线 **1286/1286 单测（84 files）+ 16 个 E2E spec**，type-check / lint / build 全绿。
+> **后端契约基准（ctt-server S1–S5 已全部交付）：** 7 个统计端点（JWT 认证 / 60 req/min / 统一 `timezoneOffset` 分钟参数 ±720，前端取 `-new Date().getTimezoneOffset()` 跟随浏览器）：`summary`（today / dailyAverage / thisWeek / thisMonth / thisYear / total，秒）、`heatmap`（start / end 稠密含 0 值日）、`streaks`（current / max）、`distribution?type=`（languages / projects / timeOfDay / weekday，时长降序）、`hourly`（含 activeDays）、`recent`（limit 1–100）、`achievements`（**67 徽章 / 14 条 `(family, window)` 阶梯** + 进度，字段 = code / type / tier / displayName / description / unlocked / unlockedAt / progress / target / unit / window / windowStart / windowEnd / totalUnlocks / periodStreak——`src/lib/schemas/stats.schema.ts:168-212`；服务端 Redis 缓存 60s + push 失效）。UTC 读路径服务端已按日物化（daily_stats，S5）。
 >
 > **本阶段后续消费的后端增量（前端按需求文本提出、后端交付）：** v0.62.0 `week-hour`（7×24 星期 × 小时矩阵）、v0.64.0 `hourly` 支持 `start`/`end`、v0.65.0 `timeOfDay` 4 桶（本地时区）、v0.66.0 `distribution` 支持窗口参数、v0.67.0 `heatmap-months`（有数据的 `yyyy-MM` 降序）+ `heatmap-years` 补 `timezoneOffset`。年与月由后端**同一来源**导出，故两者自洽——列出的窗口必有内容可画。
 > **基于后端实情的计划修正（2026-08-31 更新：后端设备维度已交付 ctt-server v0.58.0，设备筛选恢复）：**
@@ -513,7 +513,7 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 #### D1：API 契约层（Schema + API + Composables） ✅ 已完成
 **目标：** 已完成（v0.19.0，2026-08-31）— 统计模块的类型安全数据层，对齐项目既有模式（Zod Schema → z.infer 类型 → apiFetch → TanStack Query composable）。契约经 R13 从 ctt-server StatsController / DTO 源码逐一核对（后端 S1–S5，v0.57.0+）。
 **Schema 层（`src/lib/schemas/stats.schema.ts`）：**
-- [x] 7 个端点响应 Schema：`StatsSummaryResponseSchema`（today / dailyAverage / thisWeek / thisMonth / thisYear / total，秒）/ `HeatmapResponseSchema`（points 稠密含 0 值日，`DailyStatPoint` = date + seconds）/ `StreakStatsResponseSchema`（current / max）/ `DistributionResponseSchema`（type + entries 时长降序，`DistributionEntry` = name + seconds）/ `HourlyDistributionResponseSchema`（points + activeDays，`HourlyStatPoint` = hour 0-23 + averageSeconds）/ `RecentSessionSchema`（sessionId / sessionUuid / projectName / language / startTime / endTime / durationSeconds）/ `AchievementSchema`（code / displayName / description / unlocked / unlockedAt nullable / progress / target / unit）
+- [x] 7 个端点响应 Schema：`StatsSummaryResponseSchema`（today / dailyAverage / thisWeek / thisMonth / thisYear / total，秒）/ `HeatmapResponseSchema`（points 稠密含 0 值日，`DailyStatPoint` = date + seconds）/ `StreakStatsResponseSchema`（current / max）/ `DistributionResponseSchema`（type + entries 时长降序，`DistributionEntry` = name + seconds）/ `HourlyDistributionResponseSchema`（points + activeDays，`HourlyStatPoint` = hour 0-23 + averageSeconds）/ `RecentSessionSchema`（sessionId / sessionUuid / projectName / language / startTime / endTime / durationSeconds）/ `AchievementSchema`（code / type / tier / displayName / description / unlocked / unlockedAt nullable / progress / target / unit / window / windowStart nullable / windowEnd nullable / totalUnlocks / periodStreak——`src/lib/schemas/stats.schema.ts:168-212`）
 - [x] `DistributionTypeSchema` 枚举：LANGUAGES / PROJECTS / TIME_OF_DAY / WEEKDAY / DEVICES / IDES（覆盖 v0.58.0 设备维度 + v0.59.0 IDE 维度）；TS 类型全部 `z.infer` 推导，禁止手写 interface；`unlockedAt` 用 `nullable().default(null)`（后端 Jackson non_null 省略 null）
 - [x] 后续增量（随面板交付追加）：`HeatmapYearsResponseSchema` / `HeatmapMonthsResponseSchema`（v0.67.0 年月窗口选择器数据源）
 **API 层（`src/lib/api/stats.ts`）：**
@@ -534,11 +534,11 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 | Composable | `src/composables/useStats.ts`（10 composable + `STATS_QUERY_KEYS` 工厂） | ✅ 已完成 |
 | Tests | `src/lib/api/__tests__/stats.test.ts`（14 用例） | ✅ 已完成 |
 **验收标准：**
-1. 已完成 API 请求参数正确（method / URL / query 含 timezoneOffset，deviceId / type / limit 按需携带）；响应经 Schema 校验解包 — 单测 14 用例 + **真实后端联调**（7 端点真实响应经前端 Schema 逐一 parse 通过：heatmap 244 稠密点、hourly 24 点、achievements 15 徽章 unlockedAt 默认 null）
+1. 已完成 API 请求参数正确（method / URL / query 含 timezoneOffset，deviceId / type / limit 按需携带）；响应经 Schema 校验解包 — 单测 14 用例 + **真实后端联调**（7 端点真实响应经前端 Schema 逐一 parse 通过：heatmap 244 稠密点、hourly 24 点、achievements 67 徽章 / 14 条阶梯、unlockedAt 默认 null）
 2. 已完成 queryKey 按「端点 + 参数」隔离，缓存互不干扰（`STATS_QUERY_KEYS` 工厂断言于 composable 定义）
 3. 已完成 429 读秒 toast 属 UI 阶段（D1 为契约层无 toast 挂载点）——错误传播已正确（429 RATE_LIMIT_001 / 404 COMMON_002 透传不吞，单测覆盖）；401 走全局拦截器（既有 refresh / terminal / UNAUTHORIZED_EVENT）
 4. 已完成 **实施中发现的缺陷已闭环（v0.35.0 修）**：`distribution` 的查询键曾**漏掉 `start`/`end`**（queryFn 已在读，键未含）——切 Period 时 `week-hour` / `hourly` 会重取而分布面板不重取，屏幕滞留首次窗口的数据。红绿验证：回退旧键，新用例报键不等；修复后切「Last 90 days」正确重取
-5. 待办 **未接入 UI**：`recent` / `achievements` 两个端点已建契约层（Schema + API + composable），但**尚无对应面板**——原计划未列这两项面板，如需展示应另立子任务
+5. 已闭环 **UI 接入**：`recent` 随 D8 成为第 8 张面板；`achievements` **未做成 Dashboard 面板**，而是 **`/achievements` 独立页**（67 徽章 / 14 条 `(family, window)` 阶梯，`src/features/achievements/composables/trophy-model.ts:1-11`）
 **完成记录（v0.19.0，2026-08-31）：**
 - 契约逐字段核对 ctt-server StatsController + dto/\*.java（summary 6 字段 / distribution 6 维枚举 / recent limit 1-100 / heatmap 稠密），无猜测
 - 计划原文 API 层列 5 函数，实际按后端 7 端点补全 hourly / recent（避免下游 UI 阶段再补契约层）
@@ -550,14 +550,14 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 **目标：** 已完成（v0.20.0，2026-09-01；v0.36.0 重构状态层）— `/dashboard` 路由页面容器 + 筛选状态管理 + 图表 grid 布局（含用户验收修正：All time 默认、面板对齐插件端、IDE 维度筛选）。
 - [x] 筛选栏：日期范围预设（**All time 为默认视图**（用户验收修正：对齐插件端，原计划为近一年）——无 URL 参数即 All time，查询侧显式解析 `2000-01-01 → 今天`，不依赖后端本年默认）+ 本月 / 近 90 天 / 近一年 / 自定义（选 Custom 显示日期输入、URL 不变直至输入范围）+ **设备筛选**（`GET /api/v1/devices`）+ **IDE 筛选**（后端 v0.60.0 已交付：`ideName` 精确匹配 + `GET /api/v1/stats/ide-filters` 下拉数据源；与 deviceId **互斥**——同传 400 COMMON_003，前端 setter 层互清规避）；`timezoneOffset` 自动取浏览器值（不暴露给用户）已完成
 - [x] 筛选状态同步 URL SearchParams（`start` / `end` / `deviceId` / `ideName` 可分享、刷新保持；`router.replace` 无历史污染；preset 由范围派生而非存储，避免 stale label）已完成
-- [x] 图表 grid 布局（实际交付超出原计划，最终为 7 个图表面板 + 概览卡片行）：概览卡片（6 字段）→ 语言分布 / 项目分布（双列）→ 热力图 / 趋势（双列）→ 星期×小时 / 每小时均值（双列）→ 时间段（独占行）已完成
+- [x] 图表 grid 布局（实际交付超出原计划，最终为 **9 个图表面板** + 概览卡片行）：概览卡片（6 字段）→ 语言分布 / 项目分布（双列）→ 热力图 / 趋势（双列）→ **Long-term trend（独占整行）** → 星期×小时 / 每小时均值（双列）→ 时间段 / 近期会话（双列）。顺序即 `src/features/dashboard/views/DashboardHome.vue:186-201`，E2E 钉住成对行与整行卡片（`e2e/dashboard/heatmap-layout.spec.ts:19-32,74-90`）已完成
 - [x] **面板级窗口不进 URL（v0.36.0 重构）**：热力图年份、趋势月份这类「单个面板自己的窗口」改为 composable 内的本地 ref。规则：**每个面板都跟随的页面级状态（日期范围、来源筛选）才进 URL；单卡片自己的窗口不进**。若写入 `router.replace`，vue-router 的 `currentRoute` 是整体替换的 shallowRef，任何 query 变化都会让 `RouterView` 重渲染，整条布局链（AppLayout / ErrorBoundary / SidebarInset / SidebarProvider / SidebarMenuItem ×4 / TooltipProvider / DashboardHome）跟着重渲染 已完成
 | 类型 | 文件 | 状态 |
 |---|---|---|
 | Composable | `src/features/dashboard/composables/useDashboardFilters.ts`（URL 单一数据源 + All time + 互斥 setter + 面板级本地窗口） | ✅ 已完成 |
 | Component | `src/features/dashboard/components/DashboardFilters.vue`（预设 + 设备 + IDE 三 Select + 自定义日期） | ✅ 已完成 |
 | Component | `src/features/dashboard/components/ChartSection.vue`（三态骨架，全部面板复用） | ✅ 已完成 |
-| View | `src/features/dashboard/views/DashboardHome.vue`（7 面板容器 + 概览卡片） | ✅ 已完成 |
+| View | `src/features/dashboard/views/DashboardHome.vue`（9 面板容器 + 概览卡片） | ✅ 已完成 |
 **验收标准：**
 1. 已完成 筛选变化驱动图表刷新（queryKey 含范围参数 + 设备/IDE 筛选；`useStats` 全面升级 MaybeRefOrGetter 响应式参数——computed 变化即 re-key 驱动 refetch；真实后端实测 heatmap 请求携带 `start/end/ideName`）
 2. 已完成 URL 直接访问恢复筛选状态（`?start=&end=` 恢复 custom + 日期回填，`?ideName=` 恢复 IDE 选择，浏览器实测）；未登录跳转 `/auth/login?redirect=/dashboard`（既有 guard，E2E protected-routes.spec 覆盖）
@@ -682,7 +682,7 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 - [x] `src/features/dashboard/composables/__tests__/useRankedDistribution.test.ts`：归一 / 0.1% 折叠 / Others 聚合
 - [x] 组件测试（11 文件）：`SummaryCards` / `ChartSection` / `DashboardFilters` / `HeatmapChart` / `TrendChart` / `TrendMonthSelect` / `LanguageDistributionPanel` / `ProjectDistributionPanel` / `HourlyPanel` / `TimeOfDayPanel` / `WeekHourPanel`；另有纯逻辑模块测试 2 文件（`heatmap-window` / `week-hour-matrix`），另有 `RecentSessionsPanel` / `session-groups` 两文件随 D8 加入，合计 dashboard 相关 **15 文件**（`axis-scale` 为纯函数模块，由图表组件测试间接覆盖）
 **E2E 测试（Playwright）：**
-- [x] `e2e/dashboard/heatmap-layout.spec.ts`（4 用例）：**钉住容器查询的布局契约**——`TITLES` 必须是渲染顺序（y 单调性断言依赖它），2 列测试断言**四行**各自共行（v0.37.0 起为 8 面板，每行皆成对；原「第 7 张独占末行」断言已随 D8 更新为「Time of day 与 Recent sessions 配对」）。**改面板顺序必须同步更新它**
+- [x] `e2e/dashboard/heatmap-layout.spec.ts`（4 用例）：**钉住容器查询的布局契约**——`TITLES` 必须是渲染顺序（y 单调性断言依赖它），2 列测试断言成对行共行，并断言 **Long-term trend 独占整行**（`width > heatmap.width * 1.8`）；当前 9 面板：Language / Project、Heatmap / Trend、Long-term（整行）、Week-hour / Hourly、Time of day / Recent sessions。**改面板顺序必须同步更新它**（`e2e/dashboard/heatmap-layout.spec.ts:19-32,68-90`）
 - [x] `e2e/vue.spec.ts`：认证后访问冒烟
 - [x] 其余 14 spec：auth（4）/ api-keys（7）/ devices（3）
 **验收标准：**
@@ -714,7 +714,7 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 3. 已完成 脏数据防御：`startTime` 不可解析时**丢弃该行**而非产出 `Invalid Date NaN` 分组（Schema 是裸 `z.string()`，该值可达；补测试）
 4. 已完成 长项目名截断并保留全名：真机实测 `scrollWidth 241 > clientWidth 130`，`title` 保留完整名称
 5. 已完成 不出现任何时长合计：页脚只给「Latest 20 sessions across 3 days」+ `scroll for more`
-6. 已完成 卡片高度与配对：2621px 两列下 **321px**，与 Time of day 同行（8 面板后每行皆成对）
+6. 已完成 卡片高度与配对：2621px 两列下 **321px**；v0.37.0 时与 Time of day 同行（当时共 8 面板）。后加入的 **Long-term trend 独占整行**，因此当前 9 面板并非「每行皆成对」（`src/features/dashboard/views/DashboardHome.vue:193-199`、`e2e/dashboard/heatmap-layout.spec.ts:74-80`）
 **完成记录（v0.37.0，2026-09-12）：**
 - 真机核对（langtail，2621 两列）：20 行 / 3 组（`Sep 9`、`Aug 22`、`Aug 20`）；窄宽下 40 字符项目名实测截断且 `title` 保留全名
 - 实施中**自查出并修的自身缺陷**：日标题原设计为 `sticky top-0`，实测其文本落在滚动区 **2–20px**，正处外壳顶部 18px 渐隐带内——**刚钉住就被淡化**，恰好毁掉它存在的意义；改为随列表正常滚动（教训入 `dashboard-visualization/practices.md`）
@@ -738,7 +738,7 @@ ctt-web 是 code-time-tracker 的 Web 前端，基于 Vue 3 + Vite 构建，为�
 - **每小时均值 `HourlyPanel.vue`**（v0.25.0，v0.26.0 接入窗口）：24 柱图 + 共享 Y 轴 helper；架构修正——面板为纯图表组件，由父级持有 query 与 ChartSection（**自包装会导致图表初始化失败**）
 - **项目分布 `ProjectDistributionPanel.vue`**（v0.35.0）：与 Language 同形式（排名横条），复用共享实现
 - **容器查询响应式布局**（v0.29.0）：面板卡 ≥830px 才两列（`@container/page` + `@[1684px]/page:grid-cols-2`），Summary 行 ≥1430px 才六列；实测 1600/1920/2048/2621 → 面板 1/1/2/2 列。**容器查询的声明必须在祖先层**（cannot self-query）
-- **面板顺序重排**（v0.35.1）：按行分组——第 1 行 Language / Project、第 2 行 Heatmap / Trend、第 3 行 Week-hour / Hourly、第 4 行 Time-of-day / Recent sessions。**8 张面板后每行皆成对**（v0.36.0 时第 4 行曾是第 7 张独占，v0.37.0 补齐）。顺序在 `DashboardHome.vue` 模板中即为布局（单 grid，无 span 特例）
+- **面板顺序重排**（v0.35.1 → 现为 9 面板）：第 1 行 Language / Project、第 2 行 Heatmap / Trend、**第 2b 行 Long-term trend 独占整行（`@[1684px]/page:col-span-2`）**、第 3 行 Week-hour / Hourly、第 4 行 Time-of-day / Recent sessions。顺序在 `src/features/dashboard/views/DashboardHome.vue:186-201` 模板中即为布局（单 grid，仅 Long-term 有 span 特例）
 #### 风险与开放问题
 | 项 | 风险 | 缓解措施 |
 |---|---|---|
@@ -898,35 +898,34 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 
 ### 第五阶段：排行榜 ✅ 已完成（规划 v1，2026-08-31；契约基准已随 ctt-server 推进）
 
-> ⚠️ **本节下方的 L1–L5 实现说明是 v1 原稿**（写于 2026-08-31，基于 `useInfiniteQuery` 的**累加**模型）。
-> **实际交付与它有多处偏差**：分页改为**显式 offset（每页 20 行，切页替换而非累加）**、
-> composable 名为 `useLeaderboard`（非 `useLeaderboardInfinite`）、维度由 5 个增至 **7 个**、
-> L4 虚拟滚动**判定不适用**。**以本节末尾的交付清单与风险表为准**，原稿仅作历史留存。
-> **后端契约基准（ctt-server S2+S3 已交付）：** 单端点 `GET /api/v1/leaderboard?dimension=&period=&limit=&offset=`，JWT 认证（60 req/min）。响应 = `entries[]`（userId / displayName / score 秒 / rank）+ `currentUserRank`（未上榜为 null）。**竞赛排名**：并列分数共享同一 rank（下一名跳号）。**维度×周期合法组合后端强校验**（非法 → 400 COMMON_003）：TOTAL×\{ALL, WEEK, MONTH, YEAR\} ｜ STREAK / NIGHT_OWL / EARLY_BIRD×ALL ｜ GROWTH×WEEK。分页 limit ≤100（默认 50）、offset 从 0。score 均为秒（TOTAL 合并重叠时长 / STREAK 最长连续天数 / NIGHT_OWL UTC 22:00–05:00 窗口 / EARLY_BIRD UTC 06:00–09:00 窗口 / GROWTH 本周−上周净增长秒）。push 后即时重算，无长缓存需求。
+> ⚠️ **本节下方的 L1–L5 原稿已按 2026-12 代码校正**（原稿写于 2026-08-31，基于 `useInfiniteQuery` 的**累加**模型）。
+> 校正后的实际模型：**显式 offset 分页（每页 20 行，切页替换而非累加）**、composable 名为 `useLeaderboard`、
+> 服务端 **7 个**维度 / UI **6 个**（`GROWTH` 仅供 API）、L4 虚拟滚动**判定不适用**。**以本节末尾的交付清单与风险表为准**。
+> **后端契约基准（ctt-server S2+S3 已交付）：** 单端点 `GET /api/v1/leaderboard?dimension=&period=&limit=&offset=`，JWT 认证（60 req/min）。响应 = `entries[]`（userId / displayName / score / rank）+ `currentUserRank`（未上榜为 null）。**竞赛排名**：并列分数共享同一 rank（下一名跳号）。**维度×周期合法组合后端强校验**（非法 → 400 COMMON_003）：TOTAL / STREAK / NIGHT_OWL / EARLY_BIRD / ACTIVE_DAYS / LANGUAGE 支持全部 6 个周期（ALL / WEEK / MONTH / QUARTER / HALF_YEAR / YEAR），GROWTH 支持除 ALL 外的 5 个（`src/lib/schemas/leaderboard.schema.ts:41-54` ↔ ctt-server `LeaderboardDimension.supports()`）。分页 limit ≤100（默认 50）、offset 从 0。score 单位按维度：TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 为秒；STREAK / ACTIVE_DAYS 为天数（计数）；GROWTH 为可负的周期净增长秒（≤0 不上榜，`ranksOnlyPositiveScores()`）。push 后即时重算，无长缓存需求。
 > **基于后端实情的计划修正：**
-> - “Tab 切换本周/本月/总榜” — 原稿以周期为一级维度；实际排行有 **5 个维度 × 周期合法矩阵**，改为**维度 Tab（一级）+ 周期选择器（二级，仅 TOTAL 显示）**：STREAK / NIGHT_OWL / EARLY_BIRD 固定 ALL，GROWTH 固定 WEEK，UI 隐藏周期控件并标注固定值，从源头杜绝 400
+> - “Tab 切换本周/本月/总榜” — 原稿以周期为一级维度；实际排行有 **6 个 UI 维度 × 周期合法矩阵**（服务端 7 个，GROWTH 不上面板），改为**维度 Tab（一级）+ 周期选择器（二级）**：周期控件只在维度有 >1 个合法周期时渲染——TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 各 6 个，STREAK / ACTIVE_DAYS 去掉 WEEK 后各 5 个；非法组合由 `DIMENSION_PERIODS` 守卫（`src/features/leaderboard/composables/useLeaderboard.ts:178-217`、`src/features/leaderboard/views/LeaderboardView.vue:358`）
 > - `staleTime: 60s` 保留（后端 ZSet 读廉价、push 即时重算，60s 足够新鲜）
 > - 虚拟滚动数据源明确：后端单页上限 100 → **useInfiniteQuery offset 累加分页** + `@tanstack/vue-virtual`，而非一次性拉全量
 
 #### L1：API 契约层（Schema + API + Composables） ✅ 已完成
 **目标：** 排行榜类型安全数据层，对齐项目既有模式（Zod Schema → z.infer → apiFetch → TanStack Query）。
-- Schema 层（`lib/schemas/leaderboard.schema.ts`）：`LeaderboardEntrySchema`（userId / displayName / score 秒 / rank）/ `LeaderboardResponseSchema`（entries + currentUserRank nullable）；`LEADERBOARD_DIMENSIONS` / `LEADERBOARD_PERIODS` 常量 + **维度×周期合法组合矩阵**（与后端校验规则一一对应：TOTAL×\{ALL,WEEK,MONTH,YEAR\} / STREAK,NIGHT_OWL,EARLY_BIRD×ALL / GROWTH×WEEK）
-- API 层（`lib/api/leaderboard.ts`）：`getLeaderboard({dimension, period, limit, offset})` —— period 仅在合法组合时携带
-- Composables（`src/composables/`）：`useLeaderboardInfinite(dimension, period)` —— `useInfiniteQuery`，pageParam = offset、页大小 limit=100（后端上限），`maxPages` 防失控；staleTime 60s；queryKey `[leaderboard, dimension, period]`；非法组合直接 `enabled: false`（不发请求，矩阵常量守卫）
+- Schema 层（`lib/schemas/leaderboard.schema.ts`）：`LeaderboardEntrySchema`（userId / displayName / score / rank）/ `LeaderboardResponseSchema`（entries + currentUserRank nullable）；**维度×周期合法组合矩阵** `DIMENSION_PERIODS`（六个全周期维度 × 6 周期；GROWTH × 5 个非 ALL 周期——`src/lib/schemas/leaderboard.schema.ts:41-54`）；UI 另经 `UI_PERIODS` 去掉 STREAK / ACTIVE_DAYS 的 WEEK（`src/features/leaderboard/composables/useLeaderboard.ts:195-202`）
+- API 层（`lib/api/leaderboard.ts`）：`getLeaderboard({dimension, period, limit, offset})` —— period 已由 composable 收敛为该维度的合法值；LANGUAGE 必须携带 `language`
+- Composables（`src/features/leaderboard/composables/useLeaderboard.ts`）：`useLeaderboard(dimension, period, language, offset)` —— **显式 offset 分页**（`LEADERBOARD_PAGE_SIZE = 20`）；非法周期在请求前收敛到默认值，LANGUAGE 未选词表时请求为 `null`（query disabled）；staleTime 30s；queryKey 按 (dimension, period, language?, offset) 隔离
 **验收标准：**
 1. API 请求参数正确（query 含 dimension / period / limit / offset）；响应经 Schema 解包
-2. 非法维度×周期组合不发请求（客户端矩阵守卫，后端 400 COMMON_003 仅作兜底）
+2. 非法维度×周期组合不会发出：composable 把周期收敛到该维度的默认值（`DIMENSION_PERIODS` 守卫；后端 400 COMMON_003 仅作兜底）
 3. 429 RATE_LIMIT_001 走既有 `getRetryAfterSeconds` 读秒 toast；401 走全局拦截
 
 #### L2：LeaderboardView 框架 + 维度/周期导航 ✅ 已完成
-**目标：** `/leaderboard` 路由页面容器，维度 Tab + 周期选择器 + URL 状态同步。
-- 维度 Tab（一级）：总时长 TOTAL / 连续天数 STREAK / 夜猫子 NIGHT_OWL / 早起鸟 EARLY_BIRD / 本周增长 GROWTH（Tab 标题旁标注窗口口径，如夜猫子「UTC 22:00–05:00」）
-- 周期选择器（二级，仅 TOTAL 显示）：总榜 ALL / 本周 WEEK / 本月 MONTH / 本年 YEAR；STREAK / NIGHT_OWL / EARLY_BIRD 隐藏并显示「累计」固定标注；GROWTH 显示「本周」固定标注
-- URL SearchParams 同步（`dimension` / `period`，可分享、刷新恢复；非法值回退默认 TOTAL×ALL）
+**目标：** `/leaderboard` 路由页面容器，维度 Tab + 周期选择器（**没有 URL 状态同步**，见下）。
+- 维度 Tab（一级，6 个 UI 维度）：总时长 TOTAL / 连续天数 STREAK / 夜猫子 NIGHT_OWL / 早起鸟 EARLY_BIRD / 活跃天数 ACTIVE_DAYS / 按语言 LANGUAGE（词表非空时出现；`src/features/leaderboard/composables/useLeaderboard.ts:178-185`、`LeaderboardView.vue:91`）。GROWTH 仅服务端支持，页面不呈现（`useLeaderboard.ts:169-177`）
+- 周期选择器（二级）：维度有 >1 个合法周期时渲染（`LeaderboardView.vue:358`）——TOTAL / NIGHT_OWL / EARLY_BIRD / LANGUAGE 为 ALL / WEEK / MONTH / QUARTER / HALF_YEAR / YEAR；STREAK / ACTIVE_DAYS 去掉 WEEK 后为 ALL / MONTH / QUARTER / HALF_YEAR / YEAR（`useLeaderboard.ts:195-202`）
+- **URL SearchParams 同步：未实现** —— `LeaderboardView.vue` 不读写 `route.query`，`dimension` / `period` 只是组件内 ref；候选 issue：`feat(leaderboard): sync dimension and period to URL search params`
 - Tab 切换即换 queryKey，缓存隔离互不干扰
 **验收标准：**
-1. 五维度 Tab 均正常加载对应榜单；TOTAL 四周期切换正确
-2. URL 直接访问恢复 Tab 状态；未登录跳转 `/auth/login?redirect=/leaderboard`（既有 guard）
+1. 六个 UI 维度 Tab 均正常加载对应榜单；周期数量随维度为 5 或 6
+2. 待办 URL 直接访问/分享恢复 Tab 状态（未实现，见上）；未登录跳转 `/auth/login?redirect=/leaderboard`（既有 guard）
 3. loading（Skeleton 行）/ error（Retry）/ empty（空榜占位）三态
 
 #### L3：我的行高亮 + 「跳转到我的排名」 ✅ 已完成
@@ -958,14 +957,14 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 | 子任务 | 核心产出 | 状态 |
 |---|---|---|
 | L1：API 契约层 | `lib/schemas/leaderboard.schema.ts`（含维度×周期合法矩阵） • `lib/api/leaderboard.ts` • **`useLeaderboard`**（显式 offset 分页，**非** `useInfiniteQuery`；staleTime 30s） | ✅ 已完成（实现有偏差） |
-| L2：LeaderboardView 框架 | 维度 Tab **7 个**（规划为 5，后增 ACTIVE_DAYS 与 LANGUAGE）+ 周期选择器覆盖所有会重置的维度 + URL SearchParams 同步 + 语言分区选择器 | ✅ 已完成（超出规划） |
+| L2：LeaderboardView 框架 | 维度 Tab **6 个**（服务端 7 个，GROWTH 不上面板）+ 周期选择器仅在 >1 个合法周期时渲染 + 语言分区选择器；**无 URL SearchParams 同步**（记录为缺口） | ✅ 已完成（超出规划） |
 | L3：我的排名 | 行高亮（**按 `userId`**，兼容并列同 rank）+ 「Find me」跳转（**一次切到目标页偏移**，非逐页累加） | ✅ 已完成 |
 | L4：虚拟滚动 | `@tanstack/vue-virtual`（>100 行开启） | **不适用**（方案已变更，前提不存在） |
 | L5：测试覆盖 | Unit + Component + E2E（`e2e/leaderboard/` 27 用例） | ✅ 已完成 |
 #### 风险与开放问题
 | 项 | 风险 | 缓解措施 |
 |---|---|---|
-| 维度×周期矩阵 | 后端强校验非法组合（400 `COMMON_003`）；原稿「本周/本月/总榜」单维 Tab 覆盖不了 7 个维度 | ✅ **已落实**：前端矩阵常量守卫 + UI 只显示该维度的合法周期，后端校验仅作兜底 |
+| 维度×周期矩阵 | 后端强校验非法组合（400 `COMMON_003`）；原稿「本周/本月/总榜」单维 Tab 覆盖不了 6 个 UI 维度（7 个服务端维度） | ✅ **已落实**：前端矩阵常量守卫 + UI 只显示该维度的合法周期，后端校验仅作兜底 |
 | 分页上限 100/页 | 后端单页最多 100 条，无全量接口；前端每页取 **20** 条（`LEADERBOARD_PAGE_SIZE`），且**切页替换而非累加** | ✅ **已落实（按实际模型）**：显式 offset 分页（上一页/下一页）；「跳转到我的排名」一次切到目标页偏移，不逐页补拉 —— 因行数不累加，虚拟滚动不适用（见 L4） |
 | 竞赛排名并列 | 同 `rank` 多行，`rank` 无法唯一定位到行 | ✅ **已落实**：跳转与高亮**均按 `userId`** 精确匹配（L3 已交付，含并列场景的测试） |
 
@@ -978,13 +977,11 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 > **R4 通知偏好：🚫 不做（2026-10-30）** —— 周报会与身份类邮件（验证邮箱 / 重置密码 / 换邮箱）争抢 SMTP 免费额度，
 > 而后端只有按用户的限流、**没有全局配额保护** ⇒ 一旦超额，**账号找回会直接失败**；加上产品价值弱、
 > 维护成本（退订合规 / 退信 / 送达率）落在个人维护者身上，因此**主动关闭，而不是缓提** ✓（见 §R4 决定）。
-> **R5 两步验证：✅ 契约已对齐（2026-10-30）** —— 对方回复「方向接受、五项决策已定」，并指出我方文档 4 处需改：
-> ① 插件**只有 API key**（我方写成 deviceId + refresh 是**事实错误**）② 202 必须走统一信封 ③ `AUTH_026` 是「挑战/setup 失效」不是「需要 2FA」
-> ④ **`AUTH_025` 不会自动生效**（`getActiveUserRequired()` 接受 API key，全仓仅 `DELETE /users/me` 显式判 `authType`）。
-> 四处均已回源核实并改写 → `.omp/requirements/2026-10-30/two-factor-auth-requirement.md`；我方另提三条补充建议（DELETE 带 body → 改 POST；
-> 启用/关闭时吊销其他会话；**启用时必须再验证身份** —— 后者是安全必需：现有改密码/删号/换邮箱都要密码，
-> 2FA 启用若只凭会话，攻击者绑自己的验证器后**重置密码也解不开**），不阻塞定稿 ✓。**本轮双方都不实现**。
-> **R5 不依赖邮件**：恢复码在 `confirm` 的响应里一次返回 —— 所以上面的邮件决定不影响它 ✓。
+> **R5 两步验证：✅ 已交付（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01）** —— 安全页 `TwoFactorCard`
+> （TOTP 启用/确认/关闭 + 恢复码轮换，恢复码只在 `confirm` / `regenerate` 响应出现一次）、`PasskeyCard`、登录第二步页均已上线；
+> 插件只用 API key，不改（`src/features/settings/views/SecurityView.vue:22-23,94-95` · `src/lib/api/two-factor.ts` · `src/lib/schemas/two-factor.schema.ts`）。
+> 契约细节（`202` + `challengeToken`、`AUTH_026`–`AUTH_029`、2FA 端点显式要求 `WEB_SESSION`）仍以收发函为准：
+> `.omp/requirements/2026-10-30/two-factor-auth-requirement.md` ✓。**R5 不依赖邮件**：恢复码在 `confirm` 的响应里一次返回 ✓。
 
 > **本节的写法**：先盘点**已有的**（避免把已交付的工作当成新计划 ✗），再列**真正缺的**；每条事实都有来源，无法证实的标「待确认」。
 > **决策出处**：2026-10-18 用户授权「全部计划决策点由 AI 决策（保持专业）」⇒ 本节台账**全部已决**（含动路由的 IA 定稿）；
@@ -1001,7 +998,7 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 
 **本阶段明确不交付**：
 - 统计面板的功能与改进（用户已裁定：先放着 ✓）
-- 后端实现本身 —— R1–R3 **已投递并获答复**（三项全接受，最终契约见 §后端答复）；**R4 已否决**（见 §R4 决定）· R5 契约已对齐待其实现；后端代码不在本仓 ✓
+- 后端实现本身 —— R1–R3 **已投递并获答复**（三项全接受，最终契约见 §后端答复）；**R4 已否决**（见 §R4 决定）· R5 已实现并接入（v0.73.0 / v0.74.0）；后端代码不在本仓 ✓
 - 托管/运维/发布（归第七阶段）· 邮件模板本地化（后端侧产物，超本仓边界，记一笔 ✓）
 
 #### 已核实的事实（2026-10-17 · 两路只读调研）
@@ -1034,12 +1031,12 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 | base64 密码机制 | ✅ 已核实 | 前端 UTF-8 安全编码、后端**不解码**直接 bcrypt —— 已是文档化契约（`src/lib/utils/codec.ts:14`；后端全库无密码 decode 路径 ✓）|
 | **i18n 迁移节奏** | ✅ 已决（2026-10-18）| **分批**：先机制 + 守卫，再按 外壳 → 认证 → 设置 → 面板 → 落地页 → 其余 六批迁移（每批独立可验证；双语并存期可接受）✓ |
 | **默认语言** | ✅ 已决（2026-10-18）| **跟随浏览器**（zh\* → zh-CN，其余 en）；手动选择持久化并优先于浏览器 ✓ |
-| **设置板块信息架构** | ✅ 已决（2026-10-18）| **归拢为 `/settings/*` 四段**：Profile（账号与安全）· Devices（由顶级迁入 + `/devices` 重定向）· Preferences（主题 + 减少动效 + 语言）· API Keys（原地不动）；同轮修头像菜单指向与悬空常量 ✓ |
+| **设置板块信息架构** | ✅ 已决（2026-10-18）| **归拢为 `/settings/*` 五段**：Profile（资料）· Security（登录会话 + 数据导出 + 两步验证/Passkey）· Devices（由顶级迁入 + `/devices` 重定向）· Preferences（主题 + 减少动效 + 语言）· API Keys（原地不动）；同轮修头像菜单指向与悬空常量 ✓（`src/router/modules/settings.ts:17-52`） |
 | 改显示名 | ✅ 已决：**立即提需求 R1** | 设置页最基础能力；后端改动小（PATCH + 既有正则）；前端就绪设计随 S4 ✓ |
 | 会话管理（登录设备/凭证列表）| ✅ 已决：**立即提需求 R2** | 账号安全面标配；前端零新基建 ✓ |
 | 数据导出（我的数据）| ✅ 已决：**立即提需求 R3** | 隐私友好、后端成本低（JSON 导出）✓ |
 | 通知/邮件偏好 | ✅ 已决：**不做（R4，2026-10-30）** | 周报会挤占身份类邮件的 SMTP 免费额度，且后端无全局配额保护 ⇒ 超额即「账号找不回」；产品价值弱、维护成本高。**重开前提 = 先有配额保护与营销/身份分级**（成本清单见 `.omp/requirements/2026-10-30/notification-digest-decision.md`）✓ |
-| 2FA（TOTP）| ✅ 已决：**做，且契约已对齐（2026-10-30）** | 由需求文本推进到定稿：五项决策已定（OAuth 也要过 2FA · 不改插件 · AES-GCM + SHA-256 存储 · 关闭/轮换要 possession factor · 独立失败计数）；前端待其实现后再排子计划 ✓ |
+| 2FA（TOTP）| ✅ **已交付**（登录侧 v0.73.0 · 开启侧 v0.74.0，2026-11-01）| 安全页 `TwoFactorCard`（TOTP 启用/确认/关闭 + 恢复码轮换）+ `PasskeyCard` + 登录第二步页；OAuth 也要过 2FA、插件只用 API key（`src/features/settings/views/SecurityView.vue:22-23,94-95`、`src/lib/api/two-factor.ts`）✓ |
 | 头像上传 | ✅ 已决：**本阶段不做** | 哈希种子头像是有意设计（R30 已接受 ✓）；上传引入存储域 + 审核面；**触发条件 = 用户明确要求** ✓ |
 
 #### 目标信息架构（**已定稿** · 2026-10-18）
@@ -1047,9 +1044,10 @@ Web 端设备管理只做**展示与吊销**，不做设备注册入口——设
 ```mermaid
 flowchart TB
  accTitle: 设置板块信息架构（定稿）
- accDescr: 四段设置页归入 /settings 分组；设备从顶级迁入并保留旧路径重定向；头像菜单指向修正为资料页。
+ accDescr: 五段设置页归入 /settings 分组；设备从顶级迁入并保留旧路径重定向；头像菜单指向修正为资料页。
 
- profile["/settings/profile · 账号与安全<br/>（已有：邮箱/密码/OAuth/条款/删号）"]
+ profile["/settings/profile · 资料<br/>（邮箱/密码/OAuth/条款/删号）"]
+ security["/settings/security · 安全<br/>（登录会话 + 数据导出 + 两步验证/Passkey）"]
  devices["/settings/devices · 设备<br/>（由 /devices 迁入）"]
  prefs["/settings/preferences · 偏好<br/>（主题 + 减少动效 + 语言）"]
  apikeys["/settings/api-keys · API Keys<br/>（原地不动）"]
@@ -1062,19 +1060,19 @@ flowchart TB
 #### 子任务
 
 **S1：设置骨架与导航修正 ✅ 已完成（2026-10-19）**
-- 目标：把设置从"两页并列"整理为 `/settings/*` 四段分组；清掉已证实的悬空项与错指向。
-- 交付（实际）：`SettingsShell.vue`（四段导航 = Profile / Devices / Preferences / API Keys；桌面竖排、窄屏横滑；命名 `<nav>` + `aria-current`）·
-  路由 `/settings/{profile,devices,preferences,api-keys}`（pathless 壳层统一渲染）· `/settings` 与 `/devices` 双双重定向（旧路径保留 ✓）·
+- 目标：把设置从"两页并列"整理为 `/settings/*` 五段分组（S1 当时为四段；S4b 于 2026-10-28 新增 security 成第五段）；清掉已证实的悬空项与错指向。
+- 交付（实际）：`SettingsShell.vue`（设置导航 = Profile / Devices / Preferences / API Keys；桌面竖排、窄屏横滑；命名 `<nav>` + `aria-current`；security 段随 S4b 加入，现为五段）·
+  路由 `/settings/{profile,security,devices,preferences,api-keys}`（pathless 壳层统一渲染；`src/router/modules/settings.ts:17-52`）· `/settings` 与 `/devices` 双双重定向（旧路径保留 ✓）·
   `SETTINGS_DEVICES` 常量成为真路由、`DEVICES` / `DEVICES_LIST` 死常量删除 ✓ · 头像菜单 Settings → 设置组（父记录重定向到默认段）✓ ·
   **Preferences 页的主题段随本段落地**（复用 theme store；S5 余下：减少动效 + 语言）· AppSidebar 收敛为单个 Settings 入口
   （组内前缀高亮，`/settings-archive` 这类近似路径不误亮 ✓）· E2E 更新（`protected-routes` 的 `/devices` 断言、devices helper 路径）+
-  新增 `e2e/settings/navigation.spec.ts`（默认段 / 四段导航 / 旧路径重定向 / 头像菜单四例）。
+  新增 `e2e/settings/navigation.spec.ts`（默认段 / 导航段 / 旧路径重定向 / 头像菜单四例；当时四段，S4b 后补 security 断言）。
 - 验收：✅ 单测 **1563/1563**（新增 SettingsShell 3 + PreferencesView 4）· 受影响 E2E **51/51** · type-check / build / lint exit 0；
   `/settings`、`/devices` 重定向实测生效；`route-names` 无悬空常量。
 - **后续变更（2026-10-28 核实并更正）**：`SettingsShell.vue` **已不存在** —— 它先由 `feat(settings): add the section shell and move
-  devices into it` 引入，后由 `feat(settings): list sections in the app sidebar` **删除**：四段导航最终落在 **AppSidebar**（设置组标签下）✓，
+  devices into it` 引入，后由 `feat(settings): list sections in the app sidebar` **删除**：五段导航最终落在 **AppSidebar**（设置组标签下；S1 时四段，security 由 S4b 增）✓，
   页面自身不再带第二套分段导航（`e2e/settings/navigation.spec.ts` 把这条钉成契约 ✓）。本段「AppSidebar 收敛为单个 Settings 入口」
-  一句**与实际不符** —— 实际是侧栏里**列出四段** ✓ —— 此处更正 ✓。
+  一句**与实际不符** —— 实际是侧栏里**列出五段** ✓ —— 此处更正 ✓。
 - 审查轮修正（同轮）：组件命名改为 `SettingsShell`（仓库内 `*Layout` 只属于 `src/layouts/`）· 删除 PreferencesView 里多余的 computed ·
   README 的 "absolute child paths" 按代码实际更正为 **relative child paths** 并补上设置分组与 `/devices` 重定向说明 · 设备页补路径 ·
   OAuth 回调测试的示例路径换成真实路由 · **两处既有 E2E 缺陷**修复：热力图年度锚点的滚动竞态改为轮询断言（原为动画中途的一次性读取）、
@@ -1118,7 +1116,7 @@ sequenceDiagram
 |---|---|---|
 | B1 | 通用外壳 | ✅ `AppHeader` / 侧栏 / 页脚 / 通用对话框 / `ErrorBoundary` / 404 / 应用级加载与 toast |
 | B2 | 认证 | ✅ 注册 / 登录 / 忘记密码 / 重置 / 邮箱验证 / OAuth 回调与错误页 / 共享错误码表 |
-| B3 | 设置 | ✅ Profile / Devices / Preferences / API Keys 四页，含校验文案与 toast；OAuth bind/unbind 提示 |
+| B3 | 设置 | ✅ Profile / Security / Devices / Preferences / API Keys 五页，含校验文案与 toast；OAuth bind/unbind 提示 |
 | B4 | 统计面板 | ✅ dashboard 全部文案 + 九个面板标题 + 图表提示/坐标轴/图例/无障碍摘要 + 周几轴与小时单位 |
 | B5 | 落地页与营销 | ✅ 营销全页 + 示例数据说明 + 源码对话框 |
 | B6 | 其余 | ✅ 成就 / 排行榜 / 设备页 + **兜底扫描**：`components/ui` 默认文案、浏览器标签标题、store 与 API 层 toast |
@@ -1283,7 +1281,7 @@ stateDiagram-v2
 | R2 · ✅ 立即投递 | 无会话列表 | `GET /users/me/sessions`（设备/客户端/最近活动/创建时间）+ `DELETE /users/me/sessions/{id}`（吊销单个）；`logout-all` 语义不变 | 安全页"登录设备"卡；前端无需新基建 ✓ |
 | R3 · ✅ 立即投递 | 无数据导出 | `GET /users/me/export`（JSON，或异步任务 + 下载链接）| 数据与隐私页；合规向（GDPR 风格）✓ |
 | R4 · 🚫 **不做**（2026-10-30） | 零偏好域 | **不排期**：周报会与身份类邮件争抢免费额度，且无全局配额保护；重开前提 = 先做配额保护与营销/身份分级 | 决定与成本清单 → `.omp/requirements/2026-10-30/notification-digest-decision.md` ✓ |
-| R5 · ✅ **契约已对齐**（2026-10-30）· 待其实现 | 无 2FA | TOTP 启用/确认/关闭 + 恢复码轮换；登录第二步 **202 + 信封内 `challengeToken`**；错误码 `AUTH_026`–`AUTH_029`；**每个 2FA 端点必须显式要求 `WEB_SESSION`**（`AUTH_025` 不会自动生效） | 安全页两步验证卡 + 登录第二步页（独立子计划）；**插件不改**（只用 API key）；回函 → `.omp/requirements/2026-10-30/two-factor-auth-reply.md` ✓ |
+| R5 · ✅ **已实现**（v0.73.0 / v0.74.0，2026-11-01） | 无 2FA | TOTP 启用/确认/关闭 + 恢复码轮换；登录第二步 **202 + 信封内 `challengeToken`**；错误码 `AUTH_026`–`AUTH_029`；**每个 2FA 端点必须显式要求 `WEB_SESSION`**（`AUTH_025` 不会自动生效） | 安全页两步验证卡 + 登录第二步页均已上线；**插件不改**（只用 API key）；回函 → `.omp/requirements/2026-10-30/two-factor-auth-reply.md` ✓ |
 
 > **2026-10-30 回源复核 + 投递**：部署版本 **0.88.0** 的 `/v3/api-docs` 里**仍无** `GET/PATCH /users/me/preferences`，
 > 也没有任何 `2fa` / `mfa` / `totp` 路径。同日按 R1–R3 的方式写好了两份需求文本并投递（见上表两行的链接）：
@@ -1346,12 +1344,12 @@ stateDiagram-v2
 
 | 子任务 | 核心产出 | 状态 |
 |---|---|---|
-| S1 设置骨架与导航修正 | SettingsShell 四段 + `/devices` 重定向 + 菜单指向修正 | ✅ 已完成（2026-10-19）|
+| S1 设置骨架与导航修正 | SettingsShell 五段（S1 时四段，S4b 增 security）+ `/devices` 重定向 + 菜单指向修正 | ✅ 已完成（2026-10-19）|
 | S2 i18n 基建 | i18n 实例 + 词条包 + 切换器 + 格式统一 + check-i18n | ✅ 已完成（2026-10-20）|
 | S3 词条迁移 | 六批全部完成；914 键对齐；含模板文本/属性/常量表/图表轴/`document.title` 的兜底扫描 | ✅ 已完成（2026-10-27 · v0.67.1）|
-| S4 账号与安全整合 | 分组页 + 条款版本 + store 字段 + R1/R2/R3 接入设计 | 🟡 设计已定 · 接线等端点通知 |
+| S4 账号与安全整合 | `/settings/security` + 条款版本 + store 字段 + R1/R2/R3 接线 | ✅ 已完成（S4a v0.70.1 · S4b v0.71.0） |
 | S5 偏好页 | 主题 ✅ · 语言 ✅ · 减少动效 ✅（三态 + 根属性承载结论 + 首帧同步 + 落地页联动）| ✅ 已完成（2026-10-27 · v0.68.0）|
-| S6 设备与 API Keys 归属 | 路由迁入 ✅ · 旧路径重定向 ✅ · 两页互链 ⬜ | 🟡 部分 · **下一目标** |
+| S6 设备与 API Keys 归属 | 路由迁入 ✅ · 旧路径重定向 ✅ · 两页互链 ✅ | ✅ 已完成（v0.69.0） |
 | S7 后端跟进 | 契约最终版（v0.83.0 已实现，**线上已部署 0.87.1** ✓）· 接入设计并入 S4 | ✅ 已交付 · 2026-10-28 核实 |
 
 #### 风险与开放问题
@@ -1375,12 +1373,12 @@ stateDiagram-v2
 - [ ] 账号与安全：条款版本展示与 `/users/me` 一致；最后凭证不可解绑有提示（与 `AUTH_018` 对齐）
 - [ ] 外观：主题三档即时生效；减少动效开启后动画时长 ~0（`getAnimations()` 断言）
 - [x] 门禁：单测 1589 / E2E 161 / lint / type-check / build 全绿；`check:i18n` 已接入收尾检查（2026-10-27 ✓）
-- [x] 需求文本：R1–R3 已实现（2026-10-19 · v0.83.0 最终契约：导出 = 单一 JSON + `timezoneOffset` 必填；被踢 = `AUTH_003`；会话 `lastUsedAt` 可空）；**R4 已否决**（见 §R4 决定）· R5 需求已投递 —— 验收转为：部署后按契约接入（同名提交 / 删当前会话 / JSON 落盘三个边界）
+- [x] 需求文本：R1–R3 已实现（2026-10-19 · v0.83.0 最终契约：导出 = 单一 JSON + `timezoneOffset` 必填；被踢 = `AUTH_003`；会话 `lastUsedAt` 可空）；**R4 已否决**（见 §R4 决定）· **R5 已实现并接入**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0）
 
 #### 明确不做
 
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
-  通知/邮件偏好与 2FA（缓提，触发条件见台账）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
+  通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
 ### 第七阶段：工程质量与生产化 🚧 进行中（P7.1 / P7.4 已收口，2026-12-13）
 
@@ -1486,8 +1484,8 @@ stateDiagram-v2
 
 ### API Key 管理 ✅ 已完成
 
-> **归属说明**：这是第六阶段「个人设置」的子能力，因追加记录留在本段之后；阅读阶段边界时以第六阶段为准。
-> **实施状态：** ✅ 已完成（随第三阶段交付；ctt-server 端 API Key 端点已上线 v0.36.0 – v0.40.1）
+> **归属与时间线**：本模块前端交付为 **v0.11.0 – v0.15.2（2026-08）**，早于第三阶段（Dashboard，v0.19.0）与第六阶段（设置 IA，v0.69.0）；后端端点为 ctt-server **v0.36.0 – v0.40.1**。页面最终位于第六阶段的 `/settings/api-keys`。本节因沿革保留在第七阶段之后，**不是第七阶段或第八阶段的交付**——读阶段边界以第六阶段为准。
+> **实施状态：** ✅ 已完成（前端 v0.11.0 – v0.15.2；后端 ctt-server v0.36.0 – v0.40.1）
 > **本阶段目标：** 在「设置」板块新增 `/settings/api-keys` 子页面，为 JetBrains 插件用户提供 API Key 的创建 / 查看 / 吊销完整闭环，对接 ctt-server 的 `/api/v1/auth/api-keys` 端点。
 > **核心复用：** `lib/api/instance.ts`（JWT Bearer 自动注入 + 401 拦截）/ `lib/schemas/`（Zod 运行时校验）/ `vee-validate`（表单校验）/ TanStack Query v5（Server State + 30s staleTime）/ `shadcn-vue`（Dialog / Table / Badge / Skeleton 组件）/ Sonner toast。
 > **后端能力（已就绪）：** CRUD 端点（REST + Swagger）/ SHA-256 哈希存储（raw key 仅创建时返回一次）/ 认证管线 `Bearer cttak_xxx_xxx` / Scope 权限 `READ` · `WRITE` · `SYNC` · `ADMIN` / 全生命周期审计事件 / 限流（创建 10/小时/用户，认证 10 次失败/60 秒/IP）/ 集成测试覆盖率 93.5% / 83.5%。
@@ -2024,7 +2022,7 @@ flowchart LR
 
 **目标：** 用**具体事实**建立可信度，并正面回答"我的数据去哪了"。
 
-- [x] 能力清单：7 维度 × 合法周期 = **24 榜** / 67 徽章 **14 阶梯** / 多设备同步 / 设备与 API Key 管理
+- [x] 能力清单：6 个 UI 维度（服务端 7）× 合法周期 = **34 个 UI 维度×周期组合（服务端 41）** / 67 徽章 **14 阶梯** / 多设备同步 / 设备与 API Key 管理
   - **形状照抄参照物的做法**：Plausible 每条价值点都是「一句功能 + 一个**具体后果**」——「No training necessary」「Loads fast and won't affect your **Core Web Vitals**」「代码公开可审计」「**数据不出欧洲**」。ctt 对应写法示例："单文件同步、无中间层" / "数据存在**你自己的**服务端" / "JetBrains 插件采集，**不占用你的编辑器进程**"（示例只示范句式，最终文案在实施时定）
 - [x] 「怎么工作」三步：插件采集 → 同步到你的服务端 → Web 看板（三步横向，窄屏纵向）
 - [x] 数据归属声明：可自部署 / 数据在你自己那里

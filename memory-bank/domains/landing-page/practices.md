@@ -56,9 +56,10 @@ design against** — re-derive only if a source changes.
   joined them in P5, below) — and all
   three carry the page's fade language, the phone's 600ms state fade extended to desktop (one `[data-reveal-band]`
   marker, looked up inside the view root; the footer deliberately stays plain — the page's last block needs no
-  entrance; asserted); every figure is the product's own: 24 boards = the leaderboard contract's seven rankings ×
-  the periods each supports, 67 badges × 14 ladders = the achievements contract, convergence = the sync engine,
-  devices/keys = dashboard pages — `LandingCapabilities.vue` · `LandingHowItWorks.vue` + `leaderboard.schema.ts`
+  entrance; asserted); every figure is the product's own: 34 boards = the leaderboard page's six UI rankings'
+  offered periods (34 UI-legal dimension/period pairs; 41 server-legal, GROWTH API-only) — `leaderboard.schema.ts` ·
+  `useLeaderboard.ts` · 67 badges × 14 ladders = the achievements contract, convergence = the sync engine,
+  devices/keys = dashboard pages — `LandingCapabilities.vue` · `LandingHowItWorks.vue`
 - The `#source` anchor lives on the open-source band (`scroll-mt-16`): the no-JavaScript destination of both source
   entries; the footer keeps its ecosystem list as the catalogue — `LandingOpenSource.vue` + `MarketingLayout.vue`
 - The deploy snippet is the server README's quick start verbatim; the copy action sits in a bar row inside the
