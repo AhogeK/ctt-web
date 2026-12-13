@@ -1077,6 +1077,7 @@ Serve these as HTTP response headers from whatever origin serves `dist/`:
 | `X-Frame-Options` | `DENY` (for clients that never learned `frame-ancestors`) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` — the OAuth callback carries tokens for a moment, so never leak the full URL to a third party |
+| `Permissions-Policy` | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` — nothing in the interface asks for these, so injected code cannot |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (HTTPS deployments only) |
 
 A reverse proxy that serves `dist/` should add them itself; nginx:
@@ -1086,6 +1087,7 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self' https:
 add_header X-Frame-Options "DENY" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()" always;
 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 ```
 

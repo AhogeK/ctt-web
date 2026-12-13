@@ -6,7 +6,7 @@
  * and handles route rendering through Vue Router.
  * Initializes theme to follow system preference on mount.
  */
-import { ref, onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, ref, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
@@ -15,10 +15,17 @@ import { Toaster } from '@/components/ui/sonner'
 import { useThemeStore } from '@/stores/theme'
 import { useMotionStore } from '@/stores/motion'
 import { useAuthStore } from '@/stores/auth'
-import { TERMS_EXPIRED_EVENT, resolveTermsQueue, rejectTermsQueue } from '@/lib/api/instance'
-import TermsDialog from '@/features/auth/components/TermsDialog.vue'
+import { TERMS_EXPIRED_EVENT, isTermsAcceptancePending, resolveTermsQueue, rejectTermsQueue } from '@/lib/api/instance'
 import { RouteNames } from '@/router/route-names'
 import { resolvePostAuthTarget } from '@/router/post-auth-redirect'
+import { recoverFailedTermsDialogChunk } from '@/lib/utils/terms-dialog-recovery'
+
+// Loaded on demand: the dialog only appears after the API reports expired terms, so
+// keeping it out of the entry graph keeps the whole auth feature out of the initial payload.
+const TermsDialog = defineAsyncComponent({
+  loader: () => import('@/features/auth/components/TermsDialog.vue'),
+  onError: recoverFailedTermsDialogChunk,
+})
 
 const router = useRouter()
 const { t } = useI18n()
@@ -66,6 +73,13 @@ onMounted(() => {
   useMotionStore()
   globalThis.addEventListener(TERMS_EXPIRED_EVENT, handleTermsExpired)
   globalThis.addEventListener('chunk-load-failed', handleChunkLoadFailed)
+
+  // `initializeAuth()` refreshes the token before this component mounts, so a consent requirement
+  // it raised had no listener to reach. The gate still knows about it; recover it once the route
+  // has settled, which is when `handleTermsExpired` can tell a sign-in from an ordinary page.
+  void router.isReady().then(() => {
+    if (isTermsAcceptancePending()) handleTermsExpired()
+  })
 })
 
 onUnmounted(() => {

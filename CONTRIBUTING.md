@@ -97,7 +97,10 @@ git config commit.template .gitmessage
 
 - [ ] `pnpm lint` passes
 - [ ] `pnpm type-check` passes
+- [ ] `pnpm build-only` passes
 - [ ] Tests added/updated for new features
+- [ ] The end-to-end spec for the flow you touched passes:
+      `pnpm test:e2e --project=chromium e2e/<area>/<spec>.spec.ts`
 - [ ] No `any` types introduced
 - [ ] No API data stored in Pinia
 - [ ] Error states handled in all queries

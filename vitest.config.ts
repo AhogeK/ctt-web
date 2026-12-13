@@ -10,7 +10,7 @@ export default mergeConfig(
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
-      exclude: [...configDefaults.exclude, 'e2e/**', '.agents/**', '.claude/**'],
+      exclude: [...configDefaults.exclude, 'e2e/**', '.agents/**', '.claude/**', '.worktrees/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
     },
     resolve: {

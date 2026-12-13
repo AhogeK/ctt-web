@@ -1,0 +1,105 @@
+name: CI
+
+# The full gate runs where it decides a merge: a pull request against master, a push to master,
+# and on demand.
+#
+# develop deliberately runs only the fast local gate, and that gate is manual: "Before submitting"
+# in CONTRIBUTING.md is the checklist, and nothing enforces it — the git hooks only format staged
+# files on commit (`lint-staged`) and lint the message. The expensive part here is the Chromium
+# end-to-end run plus the production build, roughly ten minutes on a hosted runner; spending that
+# on every develop commit buys no safety the author has not already gained by running the same
+# commands by hand, and a red run nobody waits for is noise rather than a gate.
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# A newer commit on the same ref makes the older run irrelevant: cancel it instead of paying for
+# both and then reporting the stale one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Nothing here writes to the repository, pushes a branch or comments on a pull request, so the
+# token needs no more than read access to the checkout.
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: lint, types, unit, build, e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm first: setup-node's pnpm cache needs pnpm installed to locate the store, and
+      # `pnpm/action-setup` reads the exact version from `packageManager` in package.json when no
+      # `version` input is given, so CI and a developer machine cannot drift apart.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # `pnpm lint` and `pnpm format` both rewrite files (`--fix` / `--write`): a gate that fixes
+      # what it checks can never fail on it. These are the read-only forms.
+      - name: Lint
+        run: pnpm exec vp lint .
+
+      - name: Format check
+        run: pnpm exec vp fmt --check src/
+
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Locale check
+        run: pnpm check:i18n
+
+      - name: Unit tests
+        run: pnpm test:unit --run
+
+      # The end-to-end suite runs against the production build, so it exercises what ships.
+      - name: Build
+        run: pnpm build-only
+
+      # `--audit-level=high` blocks a HIGH or CRITICAL advisory and lets a moderate one through: a
+      # gate that fails every pull request on a moderate advisory is a gate somebody turns off.
+      # `--ignore-registry-errors` keeps a registry outage (`ERR_PNPM_AUDIT_BAD_RESPONSE`, retried
+      # for roughly 140 s before it exits 1) from failing the gate: it names no vulnerability,
+      # whereas a HIGH or CRITICAL advisory still exits 1. The unfiltered `pnpm audit --prod` in
+      # docs/security.md §6 is what the release record is written from, because this output drops
+      # moderates. Dev dependencies are excluded because none of them ships.
+      - name: Dependency audit
+        run: pnpm audit --prod --audit-level=high --ignore-registry-errors
+
+      # This must stay after the build: the scan covers tracked files plus `dist/` and fails closed
+      # when `dist/` is missing, so it cannot report a clean run over half the surface.
+      - name: Secret scan
+        run: node scripts/scan-secrets.mjs
+
+      # Fails when a storage key the source writes is missing from either privacy notice, when a
+      # listed key has no writer, or when the two languages disagree.
+      - name: Privacy notice parity
+        run: node scripts/check-privacy-parity.mjs
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm exec playwright test --project=chromium
+
+      # Only on failure: the report is the evidence for what broke, and a green run has none.
+      - name: Upload end-to-end report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
