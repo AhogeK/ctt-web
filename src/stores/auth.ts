@@ -222,6 +222,15 @@ export const useAuthStore = defineStore('auth', () => {
   const displayName = ref<string | null>(null)
   const email = ref<string | null>(null)
   const emailVerified = ref(false)
+  /**
+   * How much of the account this tab currently knows.
+   *
+   * `idle` and `loading` mean the profile request has not answered yet, which is different from
+   * "the account has no display name": rendering both as a dash tells a reader their name is
+   * missing when it is merely on its way. `failed` is kept apart so a later mount can retry and
+   * the page can say the value is unavailable rather than invent one.
+   */
+  const profileStatus = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   const emailChangePending = ref(false)
   const hasPassword = ref(false)
   const createdAt = ref<string | null>(null)
@@ -322,6 +331,7 @@ export const useAuthStore = defineStore('auth', () => {
     userId.value = null
     tokenExpiry.value = null
     // Reset profile fields so AppHeader and other consumers don't display stale data after logout
+    profileStatus.value = 'idle'
     displayName.value = null
     email.value = null
     emailVerified.value = false
@@ -359,11 +369,13 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     activeProfileFetchPromise = (async () => {
+      profileStatus.value = 'loading'
       try {
         const profile = await fetchCurrentUser()
         applyProfile(profile)
         return profile
       } catch (error) {
+        profileStatus.value = 'failed'
         console.warn('[auth] Failed to fetch user profile:', error)
         return null
       } finally {
@@ -384,6 +396,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @param profile - the profile as the server returned it
    */
   function applyProfile(profile: UserProfile): void {
+    profileStatus.value = 'ready'
     displayName.value = profile.displayName
     email.value = profile.email
     emailVerified.value = profile.emailVerified
@@ -707,6 +720,7 @@ export const useAuthStore = defineStore('auth', () => {
     displayName,
     email,
     emailVerified,
+    profileStatus,
     emailChangePending,
     hasPassword,
     createdAt,

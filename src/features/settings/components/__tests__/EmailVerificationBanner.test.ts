@@ -10,7 +10,7 @@ import EmailVerificationBanner from '../EmailVerificationBanner.vue'
 const mockResend = vi.hoisted(() => vi.fn<(email: string) => void>())
 let countdownValue = 0
 let isPendingValue = false
-let emailVerifiedValue = false
+let emailVerifiedValue: boolean | null = false
 let emailValue: string | null = 'user@example.com'
 
 // ==========================================
@@ -25,19 +25,12 @@ vi.mock('@/features/auth/composables/useResendVerification', () => ({
   })),
 }))
 
-vi.mock('pinia', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('pinia')>()
-  return {
-    ...actual,
-    storeToRefs: vi.fn<() => unknown>(() => ({
-      emailVerified: ref(emailVerifiedValue),
-      email: ref(emailValue),
-    })),
-  }
-})
-
-vi.mock('@/stores/auth', () => ({
-  useAuthStore: vi.fn<() => unknown>(() => ({})),
+vi.mock('@/features/settings/composables/useEmailVerification', () => ({
+  useEmailVerification: vi.fn<() => unknown>(() => ({
+    email: ref(emailValue),
+    emailVerified: ref(emailVerifiedValue),
+    isPending: ref(false),
+  })),
 }))
 
 vi.mock('@/components/ui/button', () => ({
@@ -86,6 +79,15 @@ describe('EmailVerificationBanner', () => {
 
     it('does not render when emailVerified is true', () => {
       emailVerifiedValue = true
+      const wrapper = mount(EmailVerificationBanner)
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    })
+
+    it('does not render while the verification state is unknown', () => {
+      // A profile that has not answered is not evidence of an unverified address: warning here
+      // is what put "Email not verified" above a "Verified" badge.
+      emailVerifiedValue = null
       const wrapper = mount(EmailVerificationBanner)
 
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
