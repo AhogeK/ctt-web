@@ -16,6 +16,8 @@
  * printable credentials inside a binary file (font, image, archive) instead of skipping it.
  *
  * Allowlisted fixtures are deliberate and narrow; see ALLOWED_ENV_FILES and ALLOWED_LITERALS below.
+ * A deployment's own Sentry DSN is the one value allowed from `dist/`: it is a public client key
+ * that must be in the bundle by design. The allowlist matches that exact environment value only.
  * The repository's test fixtures — the RFC 4648 TOTP secret `JBSWY3DPEHPK3PXP` and
  * `SecurePass1!` — match no rule (a base32 TOTP seed and a password literal are not credential
  * shapes an attacker can use), so they need no entry. Adding one would only widen the blind spot.
@@ -125,6 +127,17 @@ function isAllowedLiteral(rule, match) {
   return ALLOWED_LITERALS.some(([allowedRule, literal]) => allowedRule === rule && literal === match)
 }
 
+/**
+ * The DSN a deployment injected is public and has to ship in `dist/`. A different DSN, or the same
+ * value anywhere outside `dist/`, is still a finding: the allowlist is one exact value in one place,
+ * not a relaxation of the project-identifying rule.
+ */
+const configuredDsn = process.env.VITE_SENTRY_DSN?.trim()
+
+function isAllowedConfiguredDsn(rule, literal, path) {
+  return rule === 'sentry-dsn' && configuredDsn && literal === configuredDsn && path.split('/')[0] === 'dist'
+}
+
 /** Tracked paths, repository-relative. */
 function trackedFiles() {
   const out = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'buffer' })
@@ -203,6 +216,7 @@ for (const path of files) {
     while ((match = rule.pattern.exec(text))) {
       const literal = match[0]
       if (isAllowedLiteral(rule.id, literal)) continue
+      if (isAllowedConfiguredDsn(rule.id, literal, path)) continue
       if (rule.reject?.(match[1] ?? literal)) continue
       // Never echo the secret back into a build log: rules with a `display` already redact it, and
       // the rest are truncated. The location is enough to find and rotate the value.

@@ -32,12 +32,20 @@ const release = commitSha ? `${packageVersion}+${commitSha}` : packageVersion
 const isCi = process.env.CI === 'true' || process.env.CI === '1'
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim()
 
-// Source maps name internal files, so they are uploaded only from CI with the org token. A local
-// build never uploads, and a CI run without the secret builds exactly as before.
+// Source maps name internal files, so they are uploaded only from CI, only on a push to master,
+// and only with the org token. A local build never uploads, a pull request never uploads unmerged
+// code, and a CI run without the secret builds exactly as before.
+const sourceMapUploadAllowed = process.env.SENTRY_UPLOAD_SOURCE_MAPS === 'true'
 const uploadSourceMaps =
-  isCi && Boolean(sentryAuthToken) && Boolean(process.env.SENTRY_ORG) && Boolean(process.env.SENTRY_PROJECT)
+  isCi &&
+  sourceMapUploadAllowed &&
+  Boolean(sentryAuthToken) &&
+  Boolean(process.env.SENTRY_ORG) &&
+  Boolean(process.env.SENTRY_PROJECT)
 if (isCi && !uploadSourceMaps) {
-  console.info('[observability] Sentry source map upload is not configured; the build continues without it.')
+  console.info(
+    '[observability] Sentry source map upload is skipped (requires a push to master and SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT).',
+  )
 }
 if (!isCi && sentryAuthToken) {
   console.info('[observability] Source map upload runs only in CI; this local build uploads nothing.')

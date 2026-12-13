@@ -32,12 +32,13 @@ jobs:
     name: lint, types, unit, build, e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Source map upload needs all three. Secrets are absent on forks and on a repository that has
-    # not configured them, in which case the build skips the upload and still runs the gate.
+    # Source maps are written only for a push to master: a same-repository pull request must not
+    # upload unmerged code into the production Sentry project. This value carries no secret.
     env:
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      SENTRY_UPLOAD_SOURCE_MAPS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+      # Public client key, not a secret. The build embeds it and the secret scan must recognise the
+      # same value; both steps inherit this job-level variable.
+      VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,17 +54,6 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
-
-      # The upload itself happens inside the build through `@sentry/vite-plugin`; this step only
-      # records which branch of that decision the run took. The plugin is constructed when the
-      # token, org and project exist, and the build continues unchanged when they do not.
-      - name: Source map upload availability
-        run: |
-          if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
-            echo "Sentry source map upload is configured for this run."
-          else
-            echo "Sentry source map upload is not configured; the build skips it."
-          fi
 
       # `pnpm lint` and `pnpm format` both rewrite files (`--fix` / `--write`): a gate that fixes
       # what it checks can never fail on it. These are the read-only forms.
@@ -86,6 +76,13 @@ jobs:
       # bundle budget reads `dist/`, so it runs immediately after the build and fails this step when
       # the initial JavaScript is over its 200 kB gzip budget — a warning nobody reads is not a gate.
       - name: Build
+        # The token, org and project are scoped to this step: only this process needs to upload.
+        # The plugin is constructed when all three exist and the job is a push to master; without
+        # them the build continues unchanged, as the Vite config reports.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: pnpm build-only && pnpm check:bundle
 
       # `--audit-level=high` blocks a HIGH or CRITICAL advisory and lets a moderate one through: a

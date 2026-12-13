@@ -84,6 +84,17 @@ describe('scrubEvent', () => {
     expect(json).toContain('retry=1')
   })
 
+  it('removes an email address used as an object key', () => {
+    const event: Event = {
+      extra: { 'jane.doe+test@example.com': { attempts: 3 } },
+    }
+
+    const json = serialized(event)
+
+    expect(json).not.toContain('jane.doe')
+    expect(json).toContain(`"${REDACTED}":{"attempts":3}`)
+  })
+
   it('keeps a non-secret API error code so the failure stays diagnosable', () => {
     const event: Event = {
       tags: { code: 'AUTH_003' },

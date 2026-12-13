@@ -15,7 +15,17 @@ import type { Event } from '@sentry/vue'
  * @returns A copy that carries no session material
  */
 export function scrubEvent<T extends Event>(event: T): T {
-  return scrubValue(event, 'event') as T
+  return scrubPayload(event)
+}
+
+/**
+ * Scrubs any payload with the same rules, including the span JSON `beforeSendSpan` receives.
+ *
+ * @param payload - A Sentry event, span or context object
+ * @returns A copy that carries no session material
+ */
+export function scrubPayload<T>(payload: T): T {
+  return scrubValue(payload, 'event') as T
 }
 
 /** Text substituted for every value that must not leave the browser. */
@@ -81,18 +91,21 @@ function scrubValue(value: unknown, mode: ScrubMode): unknown {
 
   const out: Record<string, unknown> = {}
   for (const [childKey, childValue] of Object.entries(value)) {
-    if (isSecretKey(childKey, mode)) {
-      out[childKey] = REDACTED
+    // A key can itself be an address: `{ 'jane@example.com': { attempts: 3 } }` is a real shape
+    // in error context objects, and only the value path would miss it.
+    const key = childKey.replace(EMAIL, REDACTED)
+    if (isSecretKey(key, mode)) {
+      out[key] = REDACTED
       continue
     }
     // A request's cookie jar has no safe subset: the names alone reveal which sessions exist.
-    if (childKey === 'cookies') {
-      out[childKey] = REDACTED
+    if (key === 'cookies') {
+      out[key] = REDACTED
       continue
     }
 
-    const childMode = nextMode(childKey, mode)
-    out[childKey] = scrubValue(childValue, childMode)
+    const childMode = nextMode(key, mode)
+    out[key] = scrubValue(childValue, childMode)
   }
   return out
 }

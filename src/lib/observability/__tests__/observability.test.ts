@@ -62,6 +62,29 @@ describe('observability with a DSN', () => {
     expect(JSON.stringify(scrubbed)).toContain('"code":"AUTH_003"')
   })
 
+  it('scrubs spans through beforeSendSpan', async () => {
+    vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1')
+    vi.stubEnv('VITE_APP_VERSION', '1.2.3')
+    vi.stubEnv('VITE_COMMIT_SHA', 'abc1234')
+    const { installObservability } = await import('../index')
+
+    await installObservability()
+
+    const options = sdk.init.mock.calls[0]?.[0] as {
+      beforeSendSpan: (span: Record<string, unknown>) => Record<string, unknown>
+    }
+    const span = options.beforeSendSpan({
+      description: 'POST /auth/2fa?challengeToken=challenge-value',
+      data: {
+        'url.query': 'challengeToken=challenge-value&code=123456',
+        body: '{"challengeToken":"challenge-value","code":"123456"}',
+      },
+    })
+
+    expect(JSON.stringify(span)).not.toContain('challenge-value')
+    expect(JSON.stringify(span)).not.toContain('123456')
+  })
+
   it('delivers a thrown error with its release once the SDK is ready', async () => {
     vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1')
     vi.stubEnv('VITE_APP_VERSION', '1.2.3')

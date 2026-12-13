@@ -1,6 +1,6 @@
 import type * as SentryModule from '@sentry/vue'
 import { buildRelease } from './release'
-import { scrubEvent } from './scrub'
+import { scrubEvent, scrubPayload } from './scrub'
 
 /**
  * Error reporting, off unless a deployment configures it.
@@ -54,6 +54,8 @@ export function createSentryOptions(
       urlQueryParams: false,
     },
     beforeSend: scrubEvent,
+    // Spans carry their own URLs and attributes and never pass through `beforeSend`.
+    beforeSendSpan: scrubPayload,
     // Keep the `onerror` branch: `main.ts` listens to `unhandledrejection` and Vue errors, but an
     // exception thrown from a timer or a listener never reaches either. Disable only the
     // rejection branch so a failure the app already reported is not sent twice.
