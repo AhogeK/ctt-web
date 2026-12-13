@@ -271,6 +271,45 @@ void test('a HEAD that is not the requested commit is refused', (t) => {
   assert.ok(!existsSync(join(fixture.deploy, 'current')))
 })
 
+const usageFlag = /--[a-z][a-z-]*/g
+
+void test('rollback usage advertises only options the parser accepts', () => {
+  const help = run(rollbackScript, ['--help'])
+  assert.equal(help.status, 0, help.stderr)
+  const flags = [...new Set(help.stdout.match(usageFlag) ?? [])]
+  assert.ok(flags.includes('--root'), help.stdout)
+  assert.ok(flags.includes('--previous'), help.stdout)
+
+  for (const flag of flags) {
+    // An accepted option either consumes the following `--help` as its value or reaches it as the
+    // next option, and every path stops before touching a deployment root. A rejected option hits
+    // the parser's `--*` branch, so "unknown option" is exactly the usage/parser disagreement.
+    const probe = run(rollbackScript, [flag, '--help'])
+    assert.doesNotMatch(
+      probe.stderr,
+      /unknown option/,
+      `${flag} is advertised in --help but rejected by the parser`,
+    )
+  }
+})
+
+void test('rollback rejects the release-only --repo flag without touching current', (t) => {
+  const fixture = createFixture(t)
+  assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
+  commitVersion(fixture, '1.0.1', 'second release')
+  assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
+  const before = current(fixture)
+
+  const result = run(
+    rollbackScript,
+    ['--repo', fixture.repo, '--root', fixture.deploy, '--previous'],
+    fixture.env,
+  )
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /unknown option: --repo/)
+  assert.equal(current(fixture), before)
+})
+
 void test('rollback to a missing release exits non-zero with a clear message', (t) => {
   const fixture = createFixture(t)
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
