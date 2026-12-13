@@ -97,6 +97,8 @@ renaming or removing a domain, update the table below in the same change.
   atomic commits, verification, resource ownership — `ai-workflow/meta.md`
 - [`achievements`](./achievements/meta.md) — The trophy cabinet at `/achievements`: badge → `(family, window)`
   grouping, tier ladders, resetting windows, rank paint, progress semantics — `achievements/meta.md`
+- [`release`](./release/meta.md) — How the built SPA reaches users: access-host topology, release tree and
+  `current`, nginx vhost, `add_header` inheritance, rollback flip, cutover drill — `release/meta.md`
 
 ## File set inside every domain (AGENTS.md §1.1 — build it filled, never as a stub)
 
@@ -147,6 +149,7 @@ proposes the edit.
 | `achievements` | The achievements/trophy model, rungs, history fields |
 | `ai-workflow` | How the agent works in this repo — commits, verification, knowledge upkeep |
 | `landing-page` | The public marketing surface: measured visual baseline, component archetypes, responsive rules |
+| `release` | Who serves the built SPA, how a release is flipped or rolled back, where the headers live |
 
 ## Domain inventory conventions
 

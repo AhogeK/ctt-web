@@ -87,6 +87,12 @@ domains:
     - memory-bank/domains/i18n/principles.md
     - memory-bank/domains/i18n/references.md
     - memory-bank/domains/i18n/scenarios.md
+  release:
+    - memory-bank/domains/release/meta.md
+    - memory-bank/domains/release/practices.md
+    - memory-bank/domains/release/principles.md
+    - memory-bank/domains/release/references.md
+    - memory-bank/domains/release/scenarios.md
 entries:
   - id: 'rules'
     path: 'AGENTS.md'
@@ -216,3 +222,13 @@ entries:
       - '参照物的证据分级'
     read_when: '改落地页视觉/交互'
     source_of_truth: '实测计算样式与源码（截图是最弱证据）'
+
+  - id: 'domain.release'
+    path: 'memory-bank/domains/release/'
+    answers:
+      - '生产由谁发布、接入主机与 release 根目录在哪'
+      - '翻转/回滚怎么做，为什么不 reload'
+      - '安全头为什么必须在每个 location 重复整组'
+      - '切流演练证据（时间戳、瞬时 TLS 失败）'
+    read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建'
+    source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'

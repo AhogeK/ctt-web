@@ -1,3 +1,10 @@
+- **生产切流：前端自发布（2026-12-13 · P7.7 · v0.78.3）**：SPA 改由前端发布，根在**接入主机** `dogyun-hk`
+  （VM81171）`/var/www/ctt.ahogek.com/current` → `releases/0.78.3-725cb9696062`，vhost
+  `/etc/nginx/conf.d/ctt-server.conf`，`open_file_cache off`。**家庭边缘 Caddy 只代理 `/ctt-server/*`**，
+  在那里配静态 `root` 是死配置（白跑一轮侦察的坑）；`add_header` 不与父块合并 ⇒ 六个安全头在**六个 location**
+  各自重复整组。回滚 = 翻符号链接、不 reload。演练 15:52–15:53Z 连翻四次，每次以 `release.json` + entry 200
+  验证；15:54Z 一次瞬时 `TLS unexpected eof`，重试即净。细节 → `domains/release/`（新建五件套），
+  vhost 备份 `ctt-server.conf.bak-1797175775` ✓。
 - **条款一次化与资料页单一来源（2026-12-13 · v0.78.2–0.78.3）**：生产上一次 GitHub 登录弹了两次条款窗、
   写了两次 `TERMS_ACCEPTED`。两处缺陷：`setAuthFromTermsAcceptance` 用 `useStorage` 写 token（watcher tick 才落盘），
   而接受后的重放在**同一 tick 同步**发出 ⇒ 重放带旧 token 再吃 `403 AUTH_019` ⇒ 弹窗重开；且任何 403 都被当成新需求。
