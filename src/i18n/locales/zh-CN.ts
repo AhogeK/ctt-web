@@ -196,6 +196,7 @@ const zhCN: Messages = {
       common003: '输入有误，请检查后重试。',
       device001: '该设备已注册到其他用户。',
       ratelimit001: '请求过于频繁，请稍后再试。',
+      ratelimit002: '今日邮件发送额度已用尽，UTC 次日零点后恢复。',
       ratelimitexceeded: '请求过于频繁，请稍后再试。',
       leaderboard001: '排行榜暂时不可用，请稍后再试。',
       leaderboard002: '你不在该排行榜上。',
