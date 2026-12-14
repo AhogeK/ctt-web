@@ -15,15 +15,15 @@
 | API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                                        | ctt-server (backend), behind the Caddy edge; only `/ctt-server/*` is tunneled there            |
 | Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                 | release owner (build on `local-home-ubuntu`, flip on the access host)                          |
 | Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers                        | nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host (`dogyun-hk`, VM81171)      |
-| Build host                      | `local-home-ubuntu`: checkout, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web-staging` | ctt-web release owner                                                                          |
+| Build host                      | `local-home-ubuntu`: temporary clone, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web` | ctt-web release owner                                                                          |
 | Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                              | this repository's build — changing it requires a new build                                     |
 
 The access host terminates TLS for ctt.ahogek.com and serves the release itself; the backend is not
-in that path. It has no checkout and no Node/pnpm: releases are built on `local-home-ubuntu` and
-copied to `/var/www/ctt.ahogek.com/releases/` (see [release.md](release.md) §3). `current` is a
-symlink and the only mutable state — the release directories beside it are immutable — and
-`open_file_cache` is off in the vhost, so a release or rollback is visible on the next request
-instead of after a cache timeout.
+in that path. It has no checkout and no Node/pnpm: releases are built from a temporary clone on
+`local-home-ubuntu` and copied to `/var/www/ctt.ahogek.com/releases/` (see
+[release.md](release.md) §3). `current` is a symlink and the only mutable state — the release
+directories beside it are immutable — and `open_file_cache` is off in the vhost, so a release or
+rollback is visible on the next request instead of after a cache timeout.
 
 The frontend and the API share one origin. The production build bakes the API base into the bundle,
 so the browser requests `/ctt-server/api/v1/...` directly; nginx tunnels `/ctt-server` to the Caddy
@@ -48,14 +48,14 @@ that is the bytes production actually serves. Check both.
 
 ```json
 {
-  "version": "0.79.0",
-  "commit": "b44a0cba1bddbd2b5ae966d59405605a1ab7c5fc",
-  "shortCommit": "b44a0cba1bdd",
-  "ref": "b44a0cb",
-  "release": "0.79.0-b44a0cba1bdd",
-  "createdAt": "2026-12-13T17:35:35.040Z",
-  "entry": "/assets/index-ryJTK0AG.js",
-  "indexSha256": "908385c12d67745db36f7963808b0c23ef482a276827dc4f91dfed3d453ec4c1"
+  "version": "0.79.1",
+  "commit": "27bab0f216eacfa24a541129f5dce6ba09f643cc",
+  "shortCommit": "27bab0f216ea",
+  "ref": "27bab0f216eacfa24a541129f5dce6ba09f643cc",
+  "release": "0.79.1-27bab0f216ea",
+  "createdAt": "2026-12-14T16:26:45.346Z",
+  "entry": "/assets/index-BUEKeF2U.js",
+  "indexSha256": "52b7b02b687190fa4dbc56db89ea1076fddccc239dbdbc027b79fd973659f664"
 }
 ```
 
@@ -132,8 +132,8 @@ node -e 'const { readFileSync } = require("node:fs"); const { createHash } = req
 curl -fsS "${BASE:-https://ctt.ahogek.com}/" | shasum -a 256
 ```
 
-Both lines must print `908385c12d67745db36f7963808b0c23ef482a276827dc4f91dfed3d453ec4c1` for the
-live `0.79.0-b44a0cba1bdd` release; the served value must also equal `indexSha256` in `release.json`.
+Both lines must print `52b7b02b687190fa4dbc56db89ea1076fddccc239dbdbc027b79fd973659f664` for the
+live `0.79.1-27bab0f216ea` release; the served value must also equal `indexSha256` in `release.json`.
 
 `VITE_OPERATOR_CONTACT` is read at build time and changes strings in the bundle, so a deployment
 that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixed by
