@@ -29,7 +29,7 @@ changes, change both.
 From `index.html` — the directives a response header must repeat:
 
 ```text
-default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';
+default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';
 ```
 
 `style-src 'unsafe-inline'` is required by the component library's runtime styles and is the only
@@ -62,9 +62,11 @@ Notes that change the value, not just its spelling:
   moment; a permissive policy would leak the full URL to the next origin.
 - **`Permissions-Policy`** disables every capability the app does not use, including inside the
   hCaptcha iframe. A feature that is never requested cannot be requested by injected code.
-- **`connect-src`** is `'self'`. A deployment whose `VITE_API_BASE_URL` is an absolute URL on another
-  origin must add that origin to `connect-src` **in both the meta tag and the header**, or every API
-  request fails the policy.
+- **`connect-src`** is `'self'`, plus the hCaptcha origins and the Sentry ingest origin
+  (`https://o4512601085640704.ingest.us.sentry.io`) that the deployed `VITE_SENTRY_DSN` reports to. A
+  deployment whose `VITE_API_BASE_URL` is an absolute URL on another origin must add that origin to
+  `connect-src` **in both the meta tag and the header**, or every API request fails the policy; the
+  same holds for a different Sentry DSN's origin.
 
 ### 2.1 The API route's open gap
 
@@ -110,7 +112,7 @@ server {
 
     # `always` sends the headers on error responses too. Without it nginx drops them on 4xx/5xx,
     # which are exactly the responses a framing or sniffing attempt lands on.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
     add_header X-Frame-Options "DENY" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -134,7 +136,7 @@ Caddy:
 
 ```caddyfile
 header {
-    Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     X-Frame-Options "DENY"
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options "nosniff"
@@ -148,7 +150,7 @@ Static hosts that read a `_headers` file (Netlify, Cloudflare Pages) use the sam
 
 ```text
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
@@ -176,7 +178,7 @@ the 2026-12-13 cutover. Header-name case follows the protocol version (HTTP/2 lo
 which is why every command greps case-insensitively:
 
 ```text
-content-security-policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+content-security-policy: default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
 strict-transport-security: max-age=31536000; includeSubDomains
 x-content-type-options: nosniff
 x-frame-options: DENY
@@ -334,8 +336,11 @@ the rule exists to catch a client key from another project, and the allowlist ca
 1. Build with `VITE_SENTRY_DSN` set to the project's DSN. Nothing else is required; the initialiser
    reads it after the app mounts and imports the SDK dynamically, so it cannot delay first paint.
 2. Add the DSN's origin to `connect-src` in **both** the `index.html` meta tag and the origin
-   response header from section 2. The policy is `'self'` by default and a report to another origin
-   is blocked otherwise. A self-hosted Sentry therefore changes `docs/security.md` section 2 as well.
+   response header from section 2 — this deployment's value is
+   `https://o4512601085640704.ingest.us.sentry.io`, already present in both. The policy is `'self'`
+   by default and a report to another origin is blocked otherwise, so a different DSN's origin
+   changes `docs/security.md` section 2 as well. A missing origin fails silently in the browser:
+   the report is refused by the policy, and the SDK's own transport error is the only trace.
 3. Name the processor in the privacy notice's third-party section before production enables it. The
    DSN turns on a third-party error processor; `dataCollection` and the scrubber limit what it
    receives, not whether it receives anything.
