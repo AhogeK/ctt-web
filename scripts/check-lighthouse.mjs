@@ -4,15 +4,20 @@
  * schemes), then the assertions.
  *
  * LHCI 0.17 takes one settings object per `collect` invocation, so the profiles run as separate
- * collections into the same `.lighthouseci/` directory, and one `assert` pass checks them together.
- * `--additive` keeps earlier profiles' runs; the directory is cleared once, up front.
+ * collections into the same `.lighthouseci/` directory. Each profile's runs then move into
+ * `.lighthouseci/<profile>/` and are asserted there, because `lhci assert` aggregates runs by final
+ * URL only: with three runs per URL, four profiles' LHRs of `/` in one directory would share a
+ * single median, and the desktop profiles would outvote the mobile ones. See `lighthouserc.cjs` for
+ * why TBT asserts on the median and everything else on the worst run.
+ *
+ * The directory is cleared once, up front.
  *
  * Build first — the server serves `dist/`:
  *
  *     pnpm build-only
  *     pnpm test:lighthouse
  */
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -24,14 +29,23 @@ const config = require(join(root, 'lighthouserc.cjs'))
 const lhci = require.resolve('@lhci/cli/src/cli.js')
 const configPath = 'lighthouserc.cjs'
 const resultsDir = join(root, '.lighthouseci')
+/** One run writes `lhr-<id>.json` and `lhr-<id>.html`; both belong to the same profile. */
+const REPORT_FILE = /^lhr-.*\.(?:json|html)$/
+const LHR_FILE = /^lhr-.*\.json$/
 
+/** Runs one LHCI command and returns its exit status; the caller decides whether that is fatal. */
 function run(args, env = {}) {
   const result = spawnSync(process.execPath, [lhci, ...args], {
     cwd: root,
     env: { ...process.env, ...env },
     stdio: 'inherit',
   })
-  if (result.status !== 0) process.exit(result.status ?? 1)
+  return result.status ?? 1
+}
+
+/** Names of the report files currently in `.lighthouseci/`, before any split. */
+function collectedFiles() {
+  return existsSync(resultsDir) ? readdirSync(resultsDir).filter((file) => REPORT_FILE.test(file)) : []
 }
 
 if (!existsSync(join(root, 'dist/index.html'))) {
@@ -41,19 +55,32 @@ if (!existsSync(join(root, 'dist/index.html'))) {
 
 rmSync(resultsDir, { recursive: true, force: true })
 
-for (const profile of config.profiles) {
-  process.stdout.write(`\nCollecting ${profile.name} (${profile.viewport}, ${profile.scheme})\n`)
-  run(['collect', `--config=${configPath}`, '--additive'], { LH_PROFILE: profile.name })
-}
+/** The LHRs each profile produced, oldest run first, plus the directory they were moved into. */
+const collected = []
 
-/**
- * Print what was collected, in collection order, so the numbers can be quoted — including when the
- * assertions below fail, which is exactly when they are needed.
- */
-const lhrs = readdirSync(resultsDir)
-  .filter((file) => /^lhr-.*\.json$/.test(file))
-  .map((file) => JSON.parse(readFileSync(join(resultsDir, file), 'utf8')))
-  .sort((a, b) => a.fetchTime.localeCompare(b.fetchTime))
+for (const profile of config.profiles) {
+  const before = new Set(collectedFiles())
+  process.stdout.write(`\nCollecting ${profile.name} (${profile.viewport}, ${profile.scheme})\n`)
+  const status = run(['collect', `--config=${configPath}`, '--additive'], { LH_PROFILE: profile.name })
+  if (status !== 0) process.exit(status)
+
+  // New files only: LHCI names every run's report `lhr-<id>.json` / `.html`, so this also works
+  // when a previous profile's files are still present. The HTML moves with the JSON, so each
+  // profile directory is a complete report set and the uploaded artifact has one layout.
+  const files = collectedFiles().filter((file) => !before.has(file))
+  const dir = join(resultsDir, profile.name)
+  mkdirSync(dir, { recursive: true })
+  for (const file of files) renameSync(join(resultsDir, file), join(dir, file))
+
+  collected.push({
+    profile,
+    dir,
+    lhrs: files
+      .filter((file) => LHR_FILE.test(file))
+      .map((file) => JSON.parse(readFileSync(join(dir, file), 'utf8')))
+      .sort((a, b) => a.fetchTime.localeCompare(b.fetchTime)),
+  })
+}
 
 /** Path an LHR was requested at or finally displayed at, without the fixture server's origin. */
 const pathOf = (url) => new URL(url).pathname
@@ -61,22 +88,49 @@ const auditedPath = (lhr) => pathOf(lhr.requestedUrl)
 const displayedPath = (lhr) => pathOf(lhr.finalDisplayedUrl)
 
 const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`
+const audit = (lhr, id) => lhr.audits[id]?.numericValue ?? 0
+const accessibilityScore = (lhr) => (lhr.categories.accessibility?.score ?? 0) * 100
+
+/** Same rule as LHCI's `median`: the middle value, averaging the two middles on an even count. */
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor((sorted.length - 1) / 2)
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle] + sorted[middle + 1]) / 2
+}
+
+/**
+ * Print what was collected, one line per run and one `gate` line per profile and URL — the numbers
+ * the assertions will decide on, computed the way the assertions compute them. Printed even when
+ * they fail, which is exactly when they are needed.
+ */
 process.stdout.write('\nMeasured (LCP / CLS / TBT / accessibility score):\n')
-for (const [index, lhr] of lhrs.entries()) {
-  const profile = config.profiles[Math.floor(index / config.urls.length)]
-  const audit = (id) => lhr.audits[id]?.numericValue
-  const score = lhr.categories.accessibility?.score
-  const requested = auditedPath(lhr)
-  const landed = displayedPath(lhr)
-  // The landing path is part of the row on purpose: a score that passes on `/auth/login` says
-  // nothing about the guarded page that was supposed to render there.
-  const path =
-    requested === landed ? `audited ${requested}` : `audited ${requested} → landed ${landed}`
-  process.stdout.write(
-    `  ${(profile?.name ?? 'unknown').padEnd(13)}  ${path}\n` +
-      `    LCP ${seconds(audit('largest-contentful-paint') ?? 0)}  CLS ${(audit('cumulative-layout-shift') ?? 0).toFixed(3)}` +
-      `  TBT ${Math.round(audit('total-blocking-time') ?? 0)} ms  a11y ${Math.round((score ?? 0) * 100)}\n`,
-  )
+for (const { profile, lhrs } of collected) {
+  for (const url of config.urls) {
+    const requested = pathOf(url)
+    const runs = lhrs.filter((lhr) => auditedPath(lhr) === requested)
+    if (runs.length === 0) continue
+
+    const landed = displayedPath(runs[0])
+    const path = landed === requested ? `audited ${requested}` : `audited ${requested} → landed ${landed}`
+    process.stdout.write(`  ${profile.name.padEnd(13)}  ${path}\n`)
+
+    for (const lhr of runs) {
+      process.stdout.write(
+        `    LCP ${seconds(audit(lhr, 'largest-contentful-paint'))}  CLS ${audit(lhr, 'cumulative-layout-shift').toFixed(3)}` +
+          `  TBT ${Math.round(audit(lhr, 'total-blocking-time'))} ms  a11y ${Math.round(accessibilityScore(lhr))}\n`,
+      )
+    }
+
+    // TBT asserts on the median of these runs; everything else on the worst one.
+    const lcp = runs.map((lhr) => audit(lhr, 'largest-contentful-paint'))
+    const cls = runs.map((lhr) => audit(lhr, 'cumulative-layout-shift'))
+    const tbt = runs.map((lhr) => audit(lhr, 'total-blocking-time'))
+    const a11y = runs.map(accessibilityScore)
+    process.stdout.write(
+      `    gate: TBT median ${Math.round(median(tbt))} ms · LCP max ${seconds(Math.max(...lcp))}` +
+        ` · CLS max ${Math.max(...cls).toFixed(3)} · a11y min ${Math.round(Math.min(...a11y))}\n`,
+    )
+  }
 }
 
 /*
@@ -87,7 +141,7 @@ for (const [index, lhr] of lhrs.entries()) {
  * report a healthy dashboard while nothing rendered it. The requested path is what the gate promises
  * to cover, so any mismatch fails closed.
  */
-const redirected = lhrs.filter((lhr) => auditedPath(lhr) !== displayedPath(lhr))
+const redirected = collected.flatMap(({ lhrs }) => lhrs).filter((lhr) => auditedPath(lhr) !== displayedPath(lhr))
 if (redirected.length > 0) {
   console.error('\nA page did not stay on the audited path — the session seed or a route guard is broken:')
   for (const lhr of redirected) {
@@ -96,4 +150,9 @@ if (redirected.length > 0) {
   process.exit(1)
 }
 
-run(['assert', `--config=${configPath}`])
+let failed = false
+for (const { profile, dir } of collected) {
+  process.stdout.write(`\nAsserting ${profile.name}\n`)
+  if (run(['assert', `--config=${configPath}`, `--lhr=${dir}`]) !== 0) failed = true
+}
+if (failed) process.exit(1)

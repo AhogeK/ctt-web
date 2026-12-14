@@ -77,12 +77,22 @@ script-weight regressions, and the 4× CPU slowdown of the mobile field model is
 shared runner has. Slow-device numbers belong to field data (CrUX, PageSpeed Insights), not to this
 gate. The 390×844 profile keeps `formFactor: mobile`, so mobile-only audits still apply.
 
+Each page is audited **three times per profile** (48 audits in total). A hosted runner is shared
+hardware: one cold run of a commit that otherwise passed measured **350 ms** TBT on `/`, and a
+single audit per profile turned that contention into a red gate with no code change behind it.
+Three runs make every assertion decide on a sample instead of one noisy audit, at roughly three
+times the collection time.
+
 Run a single profile while iterating:
 
 ```bash
 LH_PROFILE=mobile-dark pnpm exec lhci collect --config=lighthouserc.cjs
 pnpm exec lhci assert --config=lighthouserc.cjs
 ```
+
+`lhci assert` without `--lhr` reads `.lighthouseci/` itself, which is what a single-profile collect
+fills. After a full gate run the LHRs live in `.lighthouseci/<profile>/`; assert one of them with
+`--lhr=.lighthouseci/<profile>`.
 
 Profiles: `mobile-light`, `mobile-dark`, `desktop-light`, `desktop-dark`. The colour scheme is
 seeded as the app's stored preference (`vueuse-color-scheme`), not as a browser flag, so the result
@@ -106,14 +116,27 @@ and does **not** change the product target, which remains field INP < 200 ms. Co
 with field data (CrUX / PageSpeed Insights) or the Performance panel while interacting with the
 throttled page. LCP and CLS are lab-measured directly.
 
-Assertions use `aggregationMethod: 'pessimistic'`: every profile must pass, so a desktop pass cannot
-hide a phone failure.
+Aggregation is chosen per audit:
+
+| Assertion               | Aggregation                        | Why                                                                                                     |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| TBT                     | `median` of the three runs         | Long tasks are whatever the host scheduled next to the browser; the median absorbs one contention spike |
+| LCP, CLS, accessibility | `pessimistic` (worst of the three) | These numbers are stable on this build, so every run must pass and a lucky run cannot hide a regression |
+
+A real regression moves all three runs, so the median still fails it. And because `lhci assert`
+aggregates runs by final URL only, `scripts/check-lighthouse.mjs` gives each profile its own
+`.lighthouseci/<profile>/` directory and asserts it separately: four profiles' runs of `/` in one
+directory would share one median, and the desktop profiles (TBT 0 ms) would outvote the mobile ones,
+turning a mobile regression into a green gate.
 
 ### Reading the report
 
-Each run writes its LHR JSON (and HTML) to `.lighthouseci/`, which CI uploads as the
-`lighthouse-report` artifact even when the assertion step fails. Locally, open a report with
-`pnpm exec lhci open` or read the run's JSON.
+Each run writes its LHR JSON and HTML report to `.lighthouseci/<profile>/`, which CI uploads as the
+`lighthouse-report` artifact even when the assertion step fails. `pnpm test:lighthouse` prints one
+line per run plus a `gate` line per page and profile showing exactly the numbers the assertions
+decide on (median TBT, maximum LCP and CLS, minimum accessibility score). To read a report locally,
+open one of the `lhr-*.html` files in that directory, or read its JSON. `pnpm exec lhci open` reads
+only the top level of `.lighthouseci/`, which holds no report after the split.
 
 - **LCP** names the element that painted last. A slow LCP on this app usually means a font or the
   largest landing section, not the JS entry (the budget check covers that).

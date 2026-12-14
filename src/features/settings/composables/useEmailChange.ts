@@ -8,7 +8,7 @@ import {
   cancelEmailChange,
   resendEmailChangeVerification,
 } from '@/lib/api/email'
-import { extractErrorCode, mapApiErrorCode } from '@/lib/utils/api-error'
+import { DAILY_MAIL_QUOTA_CODE, extractErrorCode, mapApiErrorCode } from '@/lib/utils/api-error'
 import { userKeys } from '@/lib/query-keys'
 
 /**
@@ -87,7 +87,9 @@ export function useEmailChange() {
     },
     onError: (error: unknown) => {
       const code = extractErrorCode(error)
-      if (code === EMAIL_CHANGE_ERROR_CODES.ALREADY_PENDING) {
+      if (code === DAILY_MAIL_QUOTA_CODE) {
+        toast.error(getErrorMessage(error))
+      } else if (code === EMAIL_CHANGE_ERROR_CODES.ALREADY_PENDING) {
         toast.error(getErrorMessage(error), {
           description: t('settings.toasts.emailChangePendingBody'),
         })
@@ -166,6 +168,11 @@ export function useEmailChange() {
       })
     },
     onError: (error: unknown) => {
+      if (extractErrorCode(error) === DAILY_MAIL_QUOTA_CODE) {
+        // Resending cannot help until the daily budget resets, so state that instead of a failure.
+        toast.error(getErrorMessage(error))
+        return
+      }
       toast.error(t('settings.toasts.verificationResendFailed'), {
         description: getErrorMessage(error),
       })

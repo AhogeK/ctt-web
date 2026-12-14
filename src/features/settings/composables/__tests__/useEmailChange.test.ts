@@ -10,10 +10,14 @@ vi.mock('@/lib/api/email', () => ({
   resendEmailChangeVerification: vi.fn<() => Promise<unknown>>(),
 }))
 
-vi.mock('@/lib/utils/api-error', () => ({
-  extractErrorCode: vi.fn<() => string | undefined>(),
-  mapApiErrorCode: vi.fn<() => string>(),
-}))
+vi.mock('@/lib/utils/api-error', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/utils/api-error')>()
+  return {
+    ...actual,
+    extractErrorCode: vi.fn<() => string | undefined>(),
+    mapApiErrorCode: vi.fn<() => string>(),
+  }
+})
 
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -218,6 +222,21 @@ describe('useEmailChange', () => {
         description: 'An unexpected error occurred. Please try again later.',
       })
     })
+
+    it('shows the daily-limit message for RATE_LIMIT_002', async () => {
+      const error = new Error('Too Many Requests')
+      vi.mocked(emailApi.requestEmailChange).mockRejectedValueOnce(error)
+      mockExtractErrorCode.mockReturnValue('RATE_LIMIT_002')
+      mockMapApiErrorCode.mockReturnValue('The daily email limit has been reached.')
+
+      const { requestMutation } = useEmailChange()
+
+      await expect(requestMutation.mutateAsync({ newEmail: 'new@test.com', password: 'pass123' })).rejects.toThrow(
+        'Too Many Requests',
+      )
+
+      expect(mockToast.error).toHaveBeenCalledWith('The daily email limit has been reached.')
+    })
   })
 
   describe('confirm mutation', () => {
@@ -416,6 +435,19 @@ describe('useEmailChange', () => {
       expect(mockToast.error).toHaveBeenCalledWith('Failed to resend verification email', {
         description: 'An unexpected error occurred. Please try again later.',
       })
+    })
+
+    it('shows the daily-limit message for RATE_LIMIT_002', async () => {
+      const error = new Error('Too Many Requests')
+      vi.mocked(emailApi.resendEmailChangeVerification).mockRejectedValueOnce(error)
+      mockExtractErrorCode.mockReturnValue('RATE_LIMIT_002')
+      mockMapApiErrorCode.mockReturnValue('The daily email limit has been reached.')
+
+      const { resendMutation } = useEmailChange()
+
+      await expect(resendMutation.mutateAsync(undefined)).rejects.toThrow('Too Many Requests')
+
+      expect(mockToast.error).toHaveBeenCalledWith('The daily email limit has been reached.')
     })
   })
 
