@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { isLocalHostname } from '../index'
 
 const sdk = vi.hoisted(() => ({
   loaded: vi.fn<() => void>(),
@@ -8,8 +9,8 @@ const sdk = vi.hoisted(() => ({
 
 /**
  * The module factory is the import detector: it runs only if the module under test actually
- * imports `@sentry/vue`. Every test in this file asserts it stays untouched, so a single import
- * anywhere in the file fails the suite.
+ * imports `@sentry/vue`. The first test that installs observability is the witness that no import
+ * happened; the remaining install cases back it with `init` assertions.
  */
 vi.mock('@sentry/vue', () => {
   sdk.loaded()
@@ -26,11 +27,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.resetModules()
   vi.restoreAllMocks()
+  sdk.loaded.mockClear()
   sdk.init.mockClear()
   sdk.captureException.mockClear()
 })
 
 const dsn = 'https://public@example.invalid/1'
+
+describe('isLocalHostname', () => {
+  it.each(['localhost', 'LOCALHOST', ' 127.0.0.1 ', '[::1]', '::1', '0.0.0.0'])('treats %s as local', (hostname) => {
+    expect(isLocalHostname(hostname)).toBe(true)
+  })
+
+  it.each(['ctt.ahogek.com', 'foo.localhost', '192.168.1.10', ''])('treats %s as not local', (hostname) => {
+    expect(isLocalHostname(hostname)).toBe(false)
+  })
+
+  it('treats a missing hostname as not local', () => {
+    expect(isLocalHostname(undefined)).toBe(false)
+  })
+})
 
 describe('observability on a local host', () => {
   it('never imports the SDK even though a DSN is configured', async () => {
