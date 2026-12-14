@@ -1083,7 +1083,7 @@ Serve these as HTTP response headers from whatever origin serves `dist/`:
 A reverse proxy that serves `dist/` should add them itself; nginx:
 
 ```nginx
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
 add_header X-Frame-Options "DENY" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -1100,9 +1100,10 @@ the check runs after the page has loaded.
 
 Two consequences worth knowing before changing configuration:
 
-- **A cross-origin API base needs the CSP edited.** `connect-src` is `'self'`, so setting
-  `VITE_API_BASE_URL` to an absolute URL on another origin makes every request fail with a CSP
-  violation. Add that origin to `connect-src` in both the meta tag and the header.
+- **A cross-origin API base needs the CSP edited.** `connect-src` is `'self'` plus hCaptcha and the
+  Sentry ingest origin, so setting `VITE_API_BASE_URL` to an absolute URL on another origin makes
+  every request fail with a CSP violation. Add that origin to `connect-src` in both the meta tag and
+  the header; a Sentry DSN whose origin is not listed there is refused the same way.
 - **CSP still earns its place.** The refresh token is an httpOnly cookie — unreachable from script —
   but the access token in `localStorage` and the rendered DOM are not: an injected script can read
   one and act as the reader until it expires, and can rewrite the page. Keep `script-src` free of
