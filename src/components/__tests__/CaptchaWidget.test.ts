@@ -224,6 +224,7 @@ describe('CaptchaWidget', () => {
     finishLoad(retry)
     await flushPromises()
     expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('keeps the widget unmounted when both loader attempts fail', async () => {
@@ -242,6 +243,23 @@ describe('CaptchaWidget', () => {
     expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
     expect(scriptTags()).toHaveLength(0)
     expect(wrapper.emitted('error')).toHaveLength(1)
+
+    // The widget owns its recovery: the message and retry stay inside it, so
+    // no form needs to listen for the error event to offer a way forward.
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('The verification widget could not load.')
+    await alert.find('button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    const recovered = document.getElementById(SCRIPT_ID) as HTMLScriptElement
+    expect(new URL(recovered.src).searchParams.get('hl')).toBe('zh')
+    expect(scriptTags()).toHaveLength(1)
+
+    finishLoad(recovered)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
   })
 
   it('replaces an API left by an earlier route before mounting', async () => {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha'
+import { Button } from '@/components/ui/button'
 import { getLoadedHcaptchaLanguage, reloadHcaptchaApi, resolveHcaptchaLanguage } from '@/lib/hcaptcha'
 
 /**
@@ -48,6 +50,7 @@ const emit = defineEmits<{
 const modelValue = defineModel<string | null>()
 
 const hcaptchaRef = ref<InstanceType<typeof VueHcaptcha> | null>(null)
+const { t } = useI18n()
 
 /** The `hl` value the widget should render in. */
 const hcaptchaLanguage = computed(() => resolveHcaptchaLanguage(props.language))
@@ -61,6 +64,9 @@ const loadedLanguage = getLoadedHcaptchaLanguage()
 
 /** Whether the widget may render — false while the API reloads for a new language. */
 const apiReady = ref(loadedLanguage === null || loadedLanguage === hcaptchaLanguage.value)
+
+/** Whether both loader attempts failed, so the widget offers its own retry. */
+const loadFailed = ref(false)
 
 onMounted(() => {
   if (!apiReady.value) void switchLanguage(hcaptchaLanguage.value)
@@ -76,6 +82,7 @@ onMounted(() => {
  * replacement would call `render` before the new script defines the API.
  */
 async function switchLanguage(language: string): Promise<void> {
+  loadFailed.value = false
   apiReady.value = false
   modelValue.value = null
   await nextTick()
@@ -88,6 +95,7 @@ async function switchLanguage(language: string): Promise<void> {
       emit('error', firstError)
       // Keep the widget unmounted: remounting now would let the library render
       // against an undefined API and leave no captcha for the form to submit.
+      loadFailed.value = true
       return
     }
   }
@@ -97,6 +105,11 @@ async function switchLanguage(language: string): Promise<void> {
 watch(hcaptchaLanguage, (language) => {
   void switchLanguage(language)
 })
+
+/** Retries the current language through the loader after a double failure. */
+function retryLoad(): void {
+  void switchLanguage(hcaptchaLanguage.value)
+}
 
 function onVerify(token: string) {
   modelValue.value = token
@@ -129,8 +142,14 @@ defineExpose({
 
 <template>
   <div class="flex justify-center">
+    <div v-if="loadFailed" class="flex flex-col items-center gap-2 text-center" role="alert">
+      <p class="text-sm text-destructive">{{ t('auth.common.captchaLoadFailed') }}</p>
+      <Button type="button" variant="outline" size="sm" @click="retryLoad">
+        {{ t('auth.common.tryAgain') }}
+      </Button>
+    </div>
     <VueHcaptcha
-      v-if="apiReady && !modelValue"
+      v-else-if="apiReady && !modelValue"
       ref="hcaptchaRef"
       :key="`${theme}-${hcaptchaLanguage}`"
       :sitekey="sitekey"

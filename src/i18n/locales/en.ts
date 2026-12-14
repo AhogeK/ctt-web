@@ -292,6 +292,7 @@ const en = {
       passwordPlaceholder: 'Enter your password',
       confirmPassword: 'Confirm Password',
       captchaRequired: 'Please complete the captcha verification',
+      captchaLoadFailed: 'The verification widget could not load.',
       or: 'or',
       close: 'Close',
       backToSignIn: 'Back to sign in',

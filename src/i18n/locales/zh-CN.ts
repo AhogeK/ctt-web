@@ -291,6 +291,7 @@ const zhCN: Messages = {
       passwordPlaceholder: '请输入密码',
       confirmPassword: '确认密码',
       captchaRequired: '请先完成人机验证',
+      captchaLoadFailed: '人机验证组件加载失败。',
       or: '或',
       close: '关闭',
       backToSignIn: '返回登录',
