@@ -12,8 +12,19 @@ vi.mock('@sentry/vue', () => {
   return { init: sdk.init, captureException: sdk.captureException }
 })
 
+/**
+ * Swaps the hostname the module under test sees.
+ *
+ * jsdom serves every test from `http://localhost:3000`, so a test about a deployed host must
+ * replace the location rather than rely on the environment's default.
+ */
+function stubHostname(hostname: string): void {
+  vi.stubGlobal('location', { hostname })
+}
+
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.resetModules()
   vi.restoreAllMocks()
   sdk.loaded.mockClear()
@@ -40,6 +51,7 @@ describe('observability with a DSN', () => {
   it('initialises with a release and a scrubber', async () => {
     const dsn = 'https://public@example.invalid/1'
     vi.stubEnv('VITE_SENTRY_DSN', dsn)
+    stubHostname('ctt.ahogek.com')
     vi.stubEnv('VITE_APP_VERSION', '1.2.3')
     vi.stubEnv('VITE_COMMIT_SHA', 'abc1234')
     const { installObservability } = await import('../index')
@@ -64,6 +76,7 @@ describe('observability with a DSN', () => {
 
   it('scrubs spans through beforeSendSpan', async () => {
     vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1')
+    stubHostname('ctt.ahogek.com')
     vi.stubEnv('VITE_APP_VERSION', '1.2.3')
     vi.stubEnv('VITE_COMMIT_SHA', 'abc1234')
     const { installObservability } = await import('../index')
@@ -87,6 +100,7 @@ describe('observability with a DSN', () => {
 
   it('delivers a thrown error with its release once the SDK is ready', async () => {
     vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.invalid/1')
+    stubHostname('ctt.ahogek.com')
     vi.stubEnv('VITE_APP_VERSION', '1.2.3')
     vi.stubEnv('VITE_COMMIT_SHA', 'abc1234')
     const { installObservability, reportError } = await import('../index')
@@ -101,5 +115,18 @@ describe('observability with a DSN', () => {
     expect(sdk.captureException).toHaveBeenCalledWith(failure, {
       tags: { route: '/dashboard', source: 'vue' },
     })
+  })
+})
+
+describe('observability on a production host', () => {
+  it('initialises with a DSN because a deployed host is not local', async () => {
+    const dsn = 'https://public@example.invalid/1'
+    vi.stubEnv('VITE_SENTRY_DSN', dsn)
+    stubHostname('ctt.ahogek.com')
+    const { installObservability } = await import('../index')
+
+    await installObservability()
+
+    expect(sdk.init).toHaveBeenCalledWith(expect.objectContaining({ dsn }))
   })
 })

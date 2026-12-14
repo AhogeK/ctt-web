@@ -13,6 +13,35 @@ import { scrubEvent, scrubPayload } from './scrub'
  * and never reaches the bundle.
  */
 
+/**
+ * Hostnames that mean the page is served from the machine that built it.
+ *
+ * A production bundle still runs on `localhost` during a local preview or an end-to-end run, and
+ * with a DSN in the environment that build would report into the deployed project: localhost
+ * noise in its issues and its quota spent. The check is about locality, not about a particular
+ * deployment, so every real origin — production included — keeps reporting.
+ */
+const LOCAL_HOSTNAMES: Record<string, true> = {
+  localhost: true,
+  '127.0.0.1': true,
+  '::1': true,
+  '0.0.0.0': true,
+}
+
+/**
+ * Whether an origin is the local machine rather than a deployment.
+ *
+ * @param hostname - `location.hostname`; IPv6 literals arrive bracketed (`[::1]`)
+ * @returns True when reporting must stay off because the page is served locally
+ */
+export function isLocalHostname(hostname: string | undefined): boolean {
+  const normalised = (hostname ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+  return LOCAL_HOSTNAMES[normalised] === true
+}
+
 type State = 'idle' | 'loading' | 'ready' | 'disabled'
 
 /** A failure seen before the SDK finished loading. */
@@ -81,7 +110,9 @@ export function createSentryOptions(
  */
 export async function installObservability(): Promise<void> {
   const dsn = (import.meta.env.VITE_SENTRY_DSN ?? '').trim()
-  if (!dsn) {
+  // A configured DSN is not enough: a preview or end-to-end build serving the production bundle
+  // from the local machine must not load the SDK or reach the deployed project's issues.
+  if (!dsn || isLocalHostname(globalThis.location?.hostname)) {
     state = 'disabled'
     pending.length = 0
     return
