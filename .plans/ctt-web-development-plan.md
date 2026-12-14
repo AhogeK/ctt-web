@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 增强项待做） | 生产 0.79.3 · Sentry 已验收；Renovate 已核（#55 关闭 / #56 合入）；安全头归后端，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-16 随 0.80.0 交付，Sonar 待 owner） | 生产 0.80.0 · Sentry/PWA 已验收；Renovate 已核（#55 关闭 / #56 合入）；安全头归后端，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1380,11 +1380,11 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口）
+### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-16 交付）
 
-> **现状**：生产静态产物由前端发布流程持有（`current` = `0.79.3-4e2de7d00564`，
-> `0.79.2`、`0.79.1`、`0.79.0` 与 `0.78.3` 留作回滚），后端只保留 `/ctt-server/*` API 路由；
-> 前端仓库版本 `0.79.3`。
+> **现状**：生产静态产物由前端发布流程持有（`current` = `0.80.0-f8c72b5f9eb8`，
+> `0.79.3`、`0.79.2`、`0.79.1`、`0.79.0` 与 `0.78.3` 留作回滚），后端只保留 `/ctt-server/*` API 路由；
+> 前端仓库版本 `0.80.0`。
 > 本阶段把**发布权、验收、回滚**收回前端，并把「能上线」变成可重复的证据，而不是一次手工拷贝。
 >
 > **依赖**：ctt-server 生产可用；ctt-web#2 是生产认证验收单；本阶段**不修改** ctt-server。
@@ -1507,10 +1507,23 @@ stateDiagram-v2
 - **证据**：`master` = `2368599`（`#37` 同步；agent-only 路径 0）；门禁 `49135700591` 是同一棵树的 PR run（绿，9m56s），不是合并后另跑的一次；`memory-bank/domains/release/*`、`index.yaml`、`progress.md`、`activeContext.md` 与 runbook 同步。
 - **残差**：API 响应头交接（P7.5）与 #2 生产验收不属于文档范围，见 §7.10。
 
-#### 7.9 首发后的增强项 ⬜（不阻塞 P7.1–P7.8）
+#### 7.9 首发后的增强项 ⬜（PWA 已交付；Sonar 待 owner）
 
-- [ ] PWA：`vite-plugin-pwa`，Service Worker 只缓存静态资源，更新策略与登出/清缓存路径明确；不缓存认证响应。
-- [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，覆盖不了的明说。
+- [x] PWA（2026-12-16 · 随 `0.80.0` 上线）：`vite-plugin-pwa` + Workbox，`registerType: 'prompt'`（`autoUpdate` 会在
+  部署瞬间整页刷新，丢半写的 API Key、打开的对话框与滚动位置）+ 每小时检查一次更新；预缓存只有构建产物
+  （`js/css/html/svg/png/ico/woff/woff2/webmanifest`，忽略 `.map`），`runtimeCaching: []`，`skipWaiting`/`clientsClaim`
+  关闭；导航兜底 `/index.html`，denylist 为 `/ctt-server`、`/api`、`/release.json`；跨源请求（Sentry、hCaptcha）不经过 worker。
+  策略集中在 `src/lib/pwa/pwa-policy.ts`，`vite.config.ts` 与单测读同一份 ⇒ 测试断言的是构建真正下发的策略。
+  线上证据：SW `active`/`controller` 均为 true、`/manifest.webmanifest` 200；登出不需要清缓存（无任何运行时缓存）。
+- **发布侧（PWA 带来的新约束）**：vhost 增两个精确 location（`= /sw.js`、`= /manifest.webmanifest`）下发
+  `Cache-Control: no-cache`，各自重复六个安全头（`add_header` 不继承）；宿主 `mime.types` 无 `webmanifest` ⇒
+  在 location 内用 `default_type application/manifest+json` 修，未编辑共享映射。
+- **kill switch 边界**：`VITE_PWA_SELF_DESTROY=1` 必须前缀 `scripts/release.sh`（脚本自己跑 `pnpm build` 门，
+  只前缀 `pnpm build-only` 会把 stub 建进随后被覆盖的目录），且必须来自 `current` 未服务的 commit；发布后核对
+  `sw.js` 是 ~608 B 的 stub（`grep -c 'registration.unregister()'` = 1），多 KB 的 Workbox worker 说明开关没生效。
+  `VITE_DISABLE_PWA=1` 不是这个开关：已安装的 worker 不会再被访问，会一直留着缓存。
+- [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，
+  覆盖不了的明说。**外部阻塞：需 owner 注册 SonarQube Cloud 项目并给出 token**，前端侧无自助路径。
 - [x] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
   （2026-12-15：配置已随 #51 合入 master，`app/renovate` 开出 #55/#56，但无 check、无合并，生效待核。）
   （2026-12-16 复核：生效已确认。#56（@tsconfig/node24 → 24.0.6 patch）2026-12-14T17:10:46Z 合入 develop
@@ -1522,10 +1535,13 @@ stateDiagram-v2
 
 #### 7.10 发布就绪状态（2026-12-16）
 
-- **线上**：`current` = `0.79.3-4e2de7d00564`（entry `/assets/index-ClK0yU9j.js`，`indexSha256 1b9f9eb4…1969a845`）；
-  2026-12-15 落盘并切流（146 个文件），`/release.json` 的 version / commit / entry / hash 与线上 `curl` 一致；
+- **线上**：`current` = `0.80.0-f8c72b5f9eb8`（entry `/assets/index-C_khcvCd.js`，`indexSha256 c2ba9d13…`）；
+  `/release.json` 的 version / commit / entry / hash 与线上 `curl` 一致；回滚目标 `0.79.3-4e2de7d00564` 及更早的
   `0.79.2`、`0.79.1`、`0.79.0`、`0.78.3` 留在盘上，回滚只切 symlink（P7.2 / P7.7 已演练）。
-- **2026-12-15 发布记录（0.79.3）**：0.79.3 是当前线上版本，也是 P7.6 的生产验收版本；master 同步 PR #58（`4e2de7d`）通过
+- **2026-12-16 发布记录（0.80.0）**：内容为 PWA（§7.9 第一项）、Sentry localhost 守卫（#60）、日额度 429 文案（#61）、
+  Lighthouse 门稳定化（#65）、依赖五笔（#62/#63/#66/#67/#68）与 master 同步（#69）。PWA 的两个新 location 与
+  manifest MIME 修都在同一次 vhost 改动里；实测 SW `active`/`controller` 为 true、manifest 200、六头齐全。
+- **2026-12-15 发布记录（0.79.3）**：0.79.3 是 P7.6 的生产验收版本（0.80.0 的回滚目标）；master 同步 PR #58（`4e2de7d`）通过
   `check-master-clean` 与完整 gate 后，由 build host 以仓库变量 `VITE_SENTRY_DSN` 重建并 `tar` 传输；entry hash 三处一致。
   版本内含 CSP `connect-src` 补齐 Sentry ingest origin（`3d79d66`）与版本号（`9f7cb1b`）；0.79.2 只升版本号。
 - **0.79.1（2026-12-14）**：第三版，首版走 clone + `tar`（145 个文件）；#2 于 2026-12-14T14:32Z 关闭
@@ -1535,7 +1551,7 @@ stateDiagram-v2
   （#30）、首页能力文案 24 → 34（#34）与 `rollback.sh` 用法修正（#39）；P7.7 的四次翻转都在 0.78.3 上完成，零窗口。
 - **master 与 develop**：产品路径（`src`、`public`、`scripts`、`.github`、依赖与文档）逐字节一致；
   `origin/master` 不含任何 agent 文件（#46 清掉 701 个），每笔同步的 `check-master-clean` 守卫均绿
-  （#52 / #53 / #58；master `4e2de7d` 即 0.79.3 的同步落点）。
+  （#52 / #53 / #58 / #69；master `f8c72b5` 即 0.80.0 的同步落点）。
 - **Renovate（已生效，2026-12-16 核实）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56。
   历史观察（2026-12-15）：两条分支当时都没有 check、也没有合并，没有任何 renovate 改动进入 develop，故未写成「已生效」。
   复核：#56 于 2026-12-14T17:10:46Z 由 owner 合入 develop（`946730f`，`chore(deps)`），是 renovate 的第一笔落地；
@@ -1545,12 +1561,18 @@ stateDiagram-v2
   分支（#55 关闭后未清理），不影响其他 PR。
 - **需 owner**：P7.6 已无阻塞（#8 关闭；DSN、上传 token、CSP 均已就位并端到端验证）；
   API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
-- **待观察（2026-12-15，已被下条查明取代）**：Sentry 事件 `JAVASCRIPT-VUE-1`（对象被当作异常上报，含
-  `statusCode` / `statusMessage`）当时判断为真实应用事件、非合成错误；未排查，若复现再立项。
-- **已知问题（修复中，2026-12-16）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
-  `release=0.79.3+4b6ddef` 的本地 preview 事件，不是生产用户（该 release 即本机构建，非线上版本串）。
-  根因：本地/测试构建带 DSN 时会把事件写进生产 Sentry 项目，污染信号。修复 lane 进行中——localhost /
-  127.0.0.1 不初始化 SDK；未合入前不写成已修复。
+  P7.9 的 Sonar 也是 owner 侧：需注册 SonarQube Cloud 项目并提供 token，否则该项保持未做。
+- **已修复（2026-12-16，随 0.80.0 上线）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
+  `release=0.79.3+4b6ddef` 的本地 preview 事件，不是生产用户。根因：本地/测试构建带 DSN 时会把事件写进生产
+  Sentry 项目。#60 让 localhost / 127.0.0.1 / ::1 / 0.0.0.0 完全不加载 SDK，preview 与 e2e 不再污染生产信号。
+- **事故 1（清单）：14 个已合 PR 带着未勾项合并（2026-12-16）**：合并前没人跑清单检查，14 个 PR 的 `- [ ]` 原样
+  进了 develop。已加 AGENTS 硬规则——合并前 `grep -c '^- \[ \]'` 必须为 0——并把 14 个 PR 的勾选回填。
+  同源一条：#57 合并后 master run 实际因 Lighthouse TBT 350 ms 红，而 PR run 是绿的；PR 绿不是合并后的证据
+  （#65 的三次中位数正是从此而来）。
+- **事故 2（供应链接口）：Renovate 推送了刚发布 32 分钟的包（2026-12-16）**：`eslint-plugin-playwright` 2.12.3
+  发布 32 分钟即进 PR，违反 pnpm 12 内置的 `minimumReleaseAge`（**是 pnpm 内置策略，不是 `pnpm-workspace.yaml`
+  里的数字规则**），develop 的 frozen install 直接失败。已回退 2.12.2（#68）。教训：Renovate 不认识这条内置门槛，
+  新包 PR 合入前必须过 frozen install，「只开小 PR」不等于安全。
 
 ### API Key 管理 ✅ 已完成
 
