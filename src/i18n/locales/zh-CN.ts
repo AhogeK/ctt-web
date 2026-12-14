@@ -75,6 +75,11 @@ const zhCN: Messages = {
     accountSuspended: '账号已停用，请联系支持。',
     sessionSuspicious: '安全提醒：检测到异常活动，请重新登录。',
   },
+  pwa: {
+    updateAvailable: '新版本已就绪',
+    updateAvailableBody: '刷新即可切换到新版本；在你刷新之前，当前页面保持原样。',
+    reload: '刷新',
+  },
   oauth: {
     bind: {
       auth006: '账号尚未激活，请先完成邮箱验证。',
@@ -196,6 +201,7 @@ const zhCN: Messages = {
       common003: '输入有误，请检查后重试。',
       device001: '该设备已注册到其他用户。',
       ratelimit001: '请求过于频繁，请稍后再试。',
+      ratelimit002: '今日邮件发送额度已用尽，UTC 次日零点后恢复。',
       ratelimitexceeded: '请求过于频繁，请稍后再试。',
       leaderboard001: '排行榜暂时不可用，请稍后再试。',
       leaderboard002: '你不在该排行榜上。',

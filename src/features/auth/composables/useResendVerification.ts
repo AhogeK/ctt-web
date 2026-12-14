@@ -2,7 +2,7 @@ import { ref, onUnmounted } from 'vue'
 import { i18n } from '@/i18n'
 import { toast } from 'vue-sonner'
 import { resendVerification } from '@/lib/api/auth'
-import { isApiError } from '@/lib/utils/api-error'
+import { DAILY_MAIL_QUOTA_CODE, extractErrorCode, isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
 
 /**
  * Composable for resending email verification with cooldown countdown.
@@ -57,13 +57,18 @@ export function useResendVerification() {
       startCountdown(60)
     } catch (error: unknown) {
       if (isApiError(error)) {
-        if (error.statusCode === 429) {
+        const code = extractErrorCode(error)
+        if (code === DAILY_MAIL_QUOTA_CODE) {
+          // The daily mail budget is spent until UTC midnight, so a countdown would promise a
+          // recovery the server cannot honour. Say what happened and leave the button enabled.
+          toast.error(mapApiErrorCode(code))
+        } else if (error.statusCode === 429) {
           const retryAfter = 60
           toast.error(t('auth.errors.tooManyRequests'), {
             description: t('auth.errors.waitSeconds', { seconds: retryAfter }),
           })
           startCountdown(retryAfter)
-        } else if (error.statusCode === 409 && (error.data as { code?: string })?.code === 'USER_007') {
+        } else if (error.statusCode === 409 && code === 'USER_007') {
           // The server knows whether that address is already verified; an unauthenticated caller
           // must not learn it. Answer as if something was sent, so the reply is identical for both.
           toast.success(t('auth.errors.verificationEmailSent'), {

@@ -105,10 +105,14 @@ vi.mock('@/composables/usePublicConfig', () => ({
   })),
 }))
 
-vi.mock('@/lib/utils/api-error', () => ({
-  isApiError: mockIsApiError,
-  mapApiErrorCode: mockMapApiErrorCode,
-}))
+vi.mock('@/lib/utils/api-error', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/utils/api-error')>()
+  return {
+    ...actual,
+    isApiError: mockIsApiError,
+    mapApiErrorCode: mockMapApiErrorCode,
+  }
+})
 
 vi.mock('@/router/route-names', () => ({
   RouteNames: {
@@ -247,6 +251,42 @@ describe('RegisterView - hCaptcha integration', () => {
       mutationOnError!(new Error('test error'))
 
       expect(mockCaptchaReset).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('429 rate limit errors', () => {
+    it('keeps the 60-second countdown for RATE_LIMIT_001', () => {
+      mockIsApiError.mockReturnValue(true)
+      mockMapApiErrorCode.mockReturnValue('Too many requests')
+      countdownState.value = 60
+
+      mount(RegisterView, {
+        global: { stubs: { RegisterForm: createRegisterFormStub() } },
+      })
+      expect(mutationOnError).toBeDefined()
+
+      mutationOnError!(createApiError(429, 'RATE_LIMIT_001'))
+
+      expect(mockStart).toHaveBeenCalledOnce()
+      expect(mockToastError).toHaveBeenCalledWith('Too many requests', {
+        description: 'Please wait 60 seconds before trying again',
+      })
+    })
+
+    it('shows the daily-limit message without starting a countdown for RATE_LIMIT_002', () => {
+      mockIsApiError.mockReturnValue(true)
+      mockMapApiErrorCode.mockReturnValue('The daily email limit has been reached.')
+
+      mount(RegisterView, {
+        global: { stubs: { RegisterForm: createRegisterFormStub() } },
+      })
+      expect(mutationOnError).toBeDefined()
+
+      mutationOnError!(createApiError(429, 'RATE_LIMIT_002'))
+
+      expect(mockStart).not.toHaveBeenCalled()
+      expect(mockMapApiErrorCode).toHaveBeenCalledWith('RATE_LIMIT_002')
+      expect(mockToastError).toHaveBeenCalledWith('The daily email limit has been reached.')
     })
   })
 

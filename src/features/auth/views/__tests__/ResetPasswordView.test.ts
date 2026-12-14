@@ -100,10 +100,14 @@ const mockMapApiErrorCode = vi.hoisted(() =>
   }),
 )
 
-vi.mock('@/lib/utils/api-error', () => ({
-  isApiError: mockIsApiError,
-  mapApiErrorCode: mockMapApiErrorCode,
-}))
+vi.mock('@/lib/utils/api-error', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/utils/api-error')>()
+  return {
+    ...actual,
+    isApiError: mockIsApiError,
+    mapApiErrorCode: mockMapApiErrorCode,
+  }
+})
 
 vi.mock('@/router/route-names', () => ({
   RouteNames: {
@@ -307,6 +311,19 @@ describe('ResetPasswordView', () => {
       expect(mockToastError).toHaveBeenCalledWith('Too many requests', {
         description: 'Try again in 60s',
       })
+    })
+
+    it('shows the daily-limit message without starting a cooldown for RATE_LIMIT_002', () => {
+      routeQueryState.value = { token: 'valid-token' }
+      mockIsApiError.mockReturnValue(true)
+      mockMapApiErrorCode.mockReturnValue('The daily email limit has been reached.')
+      mount(ResetPasswordView)
+      expect(mutationOnError).toBeDefined()
+      const error = createApiError(429, 'RATE_LIMIT_002')
+      mutationOnError!(error)
+      expect(mockStart).not.toHaveBeenCalled()
+      expect(mockMapApiErrorCode).toHaveBeenCalledWith('RATE_LIMIT_002')
+      expect(mockToastError).toHaveBeenCalledWith('The daily email limit has been reached.')
     })
   })
 

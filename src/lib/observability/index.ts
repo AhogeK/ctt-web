@@ -6,12 +6,42 @@ import { scrubEvent, scrubPayload } from './scrub'
  * Error reporting, off unless a deployment configures it.
  *
  * The SDK is imported dynamically and only after the app has mounted, so neither a slow download
- * nor a blocked one can move the first paint. An empty `VITE_SENTRY_DSN` stops before the import:
- * local development and previews send nothing and load nothing.
+ * nor a blocked one can move the first paint. Reporting needs two conditions: a configured
+ * `VITE_SENTRY_DSN` and an origin that is not the local machine. Either one missing stops before
+ * the import: local development and previews send nothing and load nothing.
  *
  * A DSN is a public client key; the auth token used to upload source maps is a separate secret
  * and never reaches the bundle.
  */
+
+/**
+ * Hostnames that mean the page is served from the machine that built it.
+ *
+ * A production bundle still runs on `localhost` during a local preview or an end-to-end run, and
+ * with a DSN in the environment that build would report into the deployed project: localhost
+ * noise in its issues and its quota spent. The check is about locality, not about a particular
+ * deployment, so every real origin — production included — keeps reporting.
+ */
+const LOCAL_HOSTNAMES: Record<string, true> = {
+  localhost: true,
+  '127.0.0.1': true,
+  '::1': true,
+  '0.0.0.0': true,
+}
+
+/**
+ * Whether an origin is the local machine rather than a deployment.
+ *
+ * @param hostname - `location.hostname`; IPv6 literals arrive bracketed (`[::1]`)
+ * @returns True when reporting must stay off because the page is served locally
+ */
+export function isLocalHostname(hostname: string | undefined): boolean {
+  const normalised = (hostname ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+  return LOCAL_HOSTNAMES[normalised] === true
+}
 
 type State = 'idle' | 'loading' | 'ready' | 'disabled'
 
@@ -81,7 +111,9 @@ export function createSentryOptions(
  */
 export async function installObservability(): Promise<void> {
   const dsn = (import.meta.env.VITE_SENTRY_DSN ?? '').trim()
-  if (!dsn) {
+  // A configured DSN is not enough: a preview or end-to-end build serving the production bundle
+  // from the local machine must not load the SDK or reach the deployed project's issues.
+  if (!dsn || isLocalHostname(globalThis.location?.hostname)) {
     state = 'disabled'
     pending.length = 0
     return
@@ -90,8 +122,8 @@ export async function installObservability(): Promise<void> {
 
   state = 'loading'
   try {
-    // Static import would make the SDK part of the first-paint payload; the DSN check above is
-    // what keeps it from loading when reporting is not configured.
+    // Static import would make the SDK part of the first-paint payload; the checks above — a
+    // configured DSN and a deployed origin — are what keep it from loading otherwise.
     const sentry = await import('@sentry/vue')
     sentry.init(createSentryOptions(dsn, sentry))
     sdk = sentry

@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { useMutation } from '@tanstack/vue-query'
 import { RouteNames } from '@/router/route-names'
-import { isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
+import { DAILY_MAIL_QUOTA_CODE, isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
 import { confirmPasswordReset } from '@/lib/api/auth'
 import { ResetPasswordFormSchema, type ResetPasswordForm } from '@/lib/schemas/auth.schema'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -52,6 +52,9 @@ const mutation = useMutation({
       router.push({ name: RouteNames.FORGOT_PASSWORD })
     } else if (error.statusCode === 409 && data?.code === 'PASSWORD_SAME_AS_OLD') {
       form.setFieldError('newPassword', mapApiErrorCode('PASSWORD_SAME_AS_OLD'))
+    } else if (data?.code === DAILY_MAIL_QUOTA_CODE) {
+      // The daily mail budget resets at UTC midnight; no countdown can describe that wait.
+      toast.error(mapApiErrorCode(DAILY_MAIL_QUOTA_CODE))
     } else if (error.statusCode === 429) {
       start()
       toast.error(t('auth.reset.tooMany'), {

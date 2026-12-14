@@ -4,9 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
+import { VitePWA } from 'vite-plugin-pwa'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
+
+import { PWA_MANIFEST, PWA_REGISTER_TYPE, createWorkboxOptions } from './src/lib/pwa/pwa-policy'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 const packageVersion = JSON.parse(fs.readFileSync(`${rootDir}package.json`, 'utf8')).version as string
@@ -238,6 +241,23 @@ export default defineConfig({
       },
     }),
     vueDevTools(),
+    // Offline support, and nothing more: the worker precaches this build's own files and refuses
+    // every other request (see src/lib/pwa/pwa-policy.ts for what that means and why). The app
+    // registers the worker itself, so the plugin injects no script into index.html.
+    VitePWA({
+      registerType: PWA_REGISTER_TYPE,
+      injectRegister: false,
+      manifest: PWA_MANIFEST,
+      workbox: createWorkboxOptions(),
+      // Emergency switch, documented in docs/operations.md §2.4. A build with
+      // `VITE_PWA_SELF_DESTROY=1` emits a `sw.js` that unregisters itself and deletes its caches on
+      // the next start — the only way to take a worker away from a browser that already installed
+      // one. `VITE_DISABLE_PWA` alone cannot: it stops registration, and nothing re-visits `sw.js`.
+      selfDestroying: process.env.VITE_PWA_SELF_DESTROY === '1',
+      // A development server serves modules it translates on demand; there is no built worker, and
+      // a stale one would make `pnpm dev` lie about which code is running.
+      devOptions: { enabled: false },
+    }),
     // `ANALYZE=1 pnpm build-only` writes dist/stats.html; a normal build never constructs the
     // plugin, so the report costs neither time nor an extra file.
     ...(process.env.ANALYZE === '1'
