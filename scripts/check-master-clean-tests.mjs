@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -94,6 +94,22 @@ void test('the default ref is origin/master', (t) => {
   assert.equal(result.status, 1)
   assert.match(result.stderr, /origin\/master carries agent-only paths/)
   assert.match(result.stderr, /- \.claude$/m)
+})
+
+void test('an absolute path through a symlink still runs the check', (t) => {
+  const repo = createRepo(t, { agentPaths: ['skills'] })
+  const linkRoot = mkdtempSync(join(tmpdir(), 'ctt-master-clean-link-'))
+  t.after(() => rmSync(linkRoot, { recursive: true, force: true }))
+
+  const linkedRepo = join(linkRoot, 'repo')
+  symlinkSync(dirname(dirname(script)), linkedRepo, 'dir')
+
+  const result = spawnSync(process.execPath, [join(linkedRepo, 'scripts', 'check-master-clean.mjs'), 'HEAD'], {
+    cwd: repo,
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(result.stderr, /- skills$/m)
 })
 
 void test('an unreadable ref exits 2 instead of passing', (t) => {

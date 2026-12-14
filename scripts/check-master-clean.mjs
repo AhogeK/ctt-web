@@ -15,6 +15,7 @@
  * The ref must already exist locally — CI checks out the commit it wants, so `HEAD` is enough there.
  */
 import { execFileSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /** Top-level paths that belong to the agent workflow, never to the published branch. */
@@ -71,4 +72,6 @@ function main() {
   process.exitCode = 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+// Node leaves an absolute `argv[1]` verbatim, so a path through a symlink never equals the module
+// URL. Compare real paths: otherwise the guard skips `main()` and exits 0 without reading a tree.
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main()
