@@ -72,8 +72,11 @@
 
 - **原子化**：代码 → 版本号（独立提交，晚于代码）→ 文档；可跳过中途版本，只提最终描述。
 - AI 内容单独提交，不与代码同 commit；记忆与其描述的事同轮更新。
-- **AI 内容禁入 master**：`memory-bank/`、`AGENTS.md`、`.omp/`、`.plans/`、`DESIGN.md`；
-  非 AI 内容才进 master：`src/`、`e2e/`、`package.json`、`README.md`、`docs/`。
+- **AI 内容禁入 master**：`memory-bank/`、`AGENTS.md`、`DESIGN.md`、`.plans/`、`.omp/`、`.agents/`、
+  `skills/`、`.claude/`、`.opencode/`、`SKILL_GRAPH.md`、`skills-lock.json`；
+  非 AI 内容才进 master：`src/`、`e2e/`、`scripts/`、`package.json`、`README.md`、`docs/`。
+- 同步前后各跑一次 `node scripts/check-master-clean.mjs`（默认 `origin/master`，命中任一 AI 路径即退出 1）；
+  master PR 的 CI 同跑此检查，过滤不能只靠人眼。
 - develop 优先；master 只**逐个 cherry-pick 本轮新建的非 AI SHA**；严禁整分支合并，严禁 pick 旧提交。
 - 提交前做秘密扫描（key/token/密码/`.env` 快照）；秘密不进任何远端。
 - 提交命令不接管道；每笔后用 `git show --name-only HEAD` 核对；多笔提交用路径限定；
