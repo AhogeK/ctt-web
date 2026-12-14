@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 ✅ · P7.5 前端侧 ✅ · P7.6 代码已上线、验收待 owner · P7.3 ⬜） | 生产 `0.79.0-b44a0cba1bdd` 已切流（`0.78.3` 留作回滚）；无未合并 PR；API 路由安全头待 ctt-server；#2 验收与 #8 的 DSN 待 owner，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | 🚧 进行中（P7.1–P7.5 · P7.7 · P7.8 ✅；P7.3 ✅；P7.6 缺 DSN） | 生产 0.79.1；Renovate 待核；安全头归后端，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1380,9 +1380,11 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 🚧 进行中（P7.1 / P7.2 / P7.4 / P7.7 / P7.8 已收口；P7.5 前端侧收口、API 路由待后端；P7.6 代码已随 0.79.0 上线、验收待 owner；P7.3 待 #2 验收，2026-12-14）
+### 第七阶段：工程质量与生产化 🚧 进行中（P7.1–P7.8 已交付；仅 P7.6 生产验收缺 DSN，2026-12-15）
 
-> **现状**：生产静态产物由前端发布流程持有（`current` = `0.79.0-b44a0cba1bdd`，`0.78.3-725cb9696062` 留作回滚），后端只保留 `/ctt-server/*` API 路由；前端仓库版本 `0.79.0`。
+> **现状**：生产静态产物由前端发布流程持有（`current` = `0.79.1-27bab0f216ea`，
+> `0.79.0-b44a0cba1bdd` 与 `0.78.3-725cb9696062` 留作回滚），后端只保留 `/ctt-server/*` API 路由；
+> 前端仓库版本 `0.79.1`。
 > 本阶段把**发布权、验收、回滚**收回前端，并把「能上线」变成可重复的证据，而不是一次手工拷贝。
 >
 > **依赖**：ctt-server 生产可用；ctt-web#2 是生产认证验收单；本阶段**不修改** ctt-server。
@@ -1428,12 +1430,16 @@ stateDiagram-v2
 - **安全头**：同一份 vhost diff 在六个 `add_header` location 内联补上 CSP（含 `frame-ancestors 'none'`）、XFO、nosniff、Referrer-Policy、Permissions-Policy，404 与 SPA 兜底也带全；备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）。
 - **审计后的收尾**：移除生产根里的 `…-drill` 目录（否则 `--previous` 会选它），把部署根从 `501:staff`（host 上无此 uid）改为 `root:root`，验证 `--previous` 在只有一个 release 时给出明确错误而非误翻。
 
-#### 7.3 P7.3 生产认证验收 ⬜（ctt-web#2）
+#### 7.3 P7.3 生产认证验收 ☑（2026-12-14，#2 关闭）
 
 - **目标**：用户能在生产完成 GitHub OAuth、hCaptcha、Passkey/TOTP 全链路，失败有可读反馈。
 - **实施**：按线上 `/v3/api-docs` 逐条核对回调与挑战端点；用测试账号走 OAuth 回跳、Cookie 刷新、hCaptcha、通行密钥注册/登录/第二步；录制最小证据；不在仓库写真实 sitekey/secret。
 - **验收**：四项链路各有一条生产证据；刷新令牌只存在 httpOnly Cookie；未登录/过期/重放路径有明确错误码映射；issue #2 的验收清单逐项勾选并有链接。
 - **证据**：issue #2 评论、脱敏截图/录像、网络请求摘要（不含 token/cookie 值）。
+- **落地（#2，2026-12-14T14:32Z 关闭）**：owner 在真实浏览器会话跑完四项，全部 PASS —— GitHub OAuth 回跳直达看板、
+  Passkey 注册后 Touch ID 免密登录、TOTP 登记 + 第二步、恢复码；无 refresh token 落入 URL 片段，未登录/过期有错误码。
+- **两条 follow-up 复验（2026-12-14T16:33Z）**：关闭 2FA 后邮箱 + 密码直接进看板，无挑战页；
+  captcha 跟随界面语言（首载 `hl=en`，切到简体中文后 `hl=zh`）。即 #48 修复随 0.79.1 上线、#45 关闭。
 
 #### 7.4 P7.4 性能与可访问性 ☑（2026-12-13）
 
@@ -1458,13 +1464,15 @@ stateDiagram-v2
 - **生产头证据（`#33`，2026-12-13 15:19–16:12Z）**：`/`、SPA 兜底、hashed JS/CSS/SVG、`/theme.js` 与 404 的响应头由 nginx vhost 的六处 `add_header` 内联下发，实测含 CSP（含 `frame-ancestors 'none'`）、`X-Frame-Options: DENY`、`nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 与 `Permissions-Policy`；文档仍保留 meta CSP 兜底，页面只有两个带 `src` 的 `<script>`，无 inline 例外。备份 `.bak-1797175775`（切换前，回退会丢五头）与 `.good-1797179319`（含头）留在宿主上。
 - **残差（ctt-server 侧，不在本仓）**：`/ctt-server/*` 仍缺 `Permissions-Policy`，另有 `Referrer-Policy: no-referrer`、契约外 `X-XSS-Protection`、API CSP 的 `img-src` / `connect-src` 少 hCaptcha 裸域、`HEAD` + `Origin` → `403` 四处；#33 复验后四项不变且无新回归。五处分歧与最小修复见 `.omp/requirements/2026-12-14/api-response-header-drift.md`，归 ctt-server owner。HSTS 只在明文 301 上验证过，同属该交接。
 
-#### 7.6 P7.6 可观测性 🚧（代码已随 0.79.0 上线；生产验收待 owner 提供 DSN）
+#### 7.6 P7.6 可观测性 🚧（代码已随 0.79.1 上线；生产验收只缺 #8 的 DSN）
 
 - **目标**：生产错误能回答「哪个版本、哪个页面、什么错误」，且不采集个人数据。
 - **实施**：Sentry（或等价服务）通过 `VITE_SENTRY_DSN` 注入；`release` 使用 `package.json` 版本 + commit；上传 source map；对邮箱、token、cookie 做 scrub；未配置 DSN 时保持 no-op，不阻塞本地/预览。
 - **验收**：合成错误在生产可见并带 release；错误事件不含 token/cookie/邮箱；关闭 DSN 时页面无报错；包体增量在 P7.4 预算内。
 - **证据**：一条脱敏错误事件、release 字段、包体对比。
-- **上线（`#30`，随 `0.79.0` 发布）**：opt-in 错误上报已在生产静态产物内，未配置 DSN 时 no-op；真实 `VITE_SENTRY_DSN` 与 source-map 上传 token 由 owner 提供（#8），因此「生产错误事件可见」这条验收仍缺证据。
+- **上线（`#30`，`0.79.0` 首发、`0.79.1` 仍在线上）**：opt-in 错误上报已在生产静态产物内，未配置 DSN 时 no-op；
+  缺的是 owner 提供的真实 `VITE_SENTRY_DSN` 与 source-map 上传 token（#8），不是代码；
+  补上 DSN 即可做「合成错误带 release 可见」的生产验收。
 
 #### 7.7 P7.7 发布与回滚演练 ☑（2026-12-13，带残差）
 
@@ -1489,13 +1497,28 @@ stateDiagram-v2
 - [ ] PWA：`vite-plugin-pwa`，Service Worker 只缓存静态资源，更新策略与登出/清缓存路径明确；不缓存认证响应。
 - [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，覆盖不了的明说。
 - [ ] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
+  （2026-12-15：配置已随 #51 合入 master，`app/renovate` 开出 #55/#56，但无 check、无合并，生效待核。）
 
-#### 7.10 发布就绪状态（2026-12-14）
+#### 7.10 发布就绪状态（2026-12-15）
 
-- **线上**：`current` = `0.79.0-b44a0cba1bdd`（entry `/assets/index-ryJTK0AG.js`，`indexSha256 908385c1…`；17:35:35Z 落盘、17:36:11Z 翻链，未 reload，下一请求即新），上一版 `0.78.3-725cb9696062` 留在盘上可回滚；入口 sha256 与 `/release.json` 三方一致，六件套实测（`#33`），四次翻转都零窗口（P7.7）。
-- **已合并、已上线**：`0.79.0` 内含的可观测性 opt-in（`#30`）、首页能力文案 24 → 34（`#34`）与 `rollback.sh` 用法修正（`#39`）都在生产；`master` = `2a3e28d`（`#43` 文档同步），门禁 #43 绿、agent-only 路径 0。没有「已合并未发布」的项。
-- **未合并**：无；无 open PR。
-- **需 owner**：其一，ctt-web#2 的四条生产认证链路（GitHub OAuth、hCaptcha、Passkey/TOTP）待验收；其二，`#8` 的真实 `VITE_SENTRY_DSN` 与 source-map 上传 token，补上才能做 P7.6 的生产验收；其三，API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
+- **线上**：`current` = `0.79.1-27bab0f216ea`（entry `/assets/index-BUEKeF2U.js`，`indexSha256 52b7b02b…f664`）；
+  2026-12-14T16:26:45Z 落盘并切流，`/release.json` 的 version / commit / entry / hash 与线上一致；
+  `0.79.0-b44a0cba1bdd`、`0.78.3-725cb9696062` 留在盘上，回滚只切 symlink（P7.2 / P7.7 已演练）。
+- **2026-12-15 发布记录**：0.79.1 是第三版，也是首版走 clone + `tar` 传输的发布（145 个文件）；
+  #2 于 2026-12-14T14:32Z 关闭（OAuth / Passkey / TOTP / 恢复码四项生产 PASS），#45 于 16:30Z 关闭；
+  两条 follow-up（关 2FA 后单步登录、captcha 语言）在 0.79.1 上复验通过。
+- **0.79.1 内容**：captcha 语言（#48）、品牌全称（#49）、依赖升级（#50；audit 12 → 4，0 high/critical）、
+  Renovate 配置（#51）、master 守卫（#47）。
+- **历史（保留）**：0.79.0 于 2026-12-13T17:35:35Z 落盘、17:36:11Z 翻链，首次由前端切流，内含 opt-in 可观测性
+  （#30）、首页能力文案 24 → 34（#34）与 `rollback.sh` 用法修正（#39）；P7.7 的四次翻转都在 0.78.3 上完成，零窗口。
+- **master 与 develop**：产品路径（`src`、`public`、`scripts`、`.github`、依赖与文档）逐字节一致；
+  `origin/master` 不含任何 agent 文件（#46 清掉 701 个），每笔同步的 `check-master-clean` 守卫均绿
+  （#52 / #53；#54 的 run 在写稿时仍在跑）。
+- **Renovate（未生效，待核）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56；
+  两条分支都没有 check、也没有合并，截至 2026-12-15 没有任何 renovate 改动进入 develop，不写成「已生效」。
+- **未合并**：#55 / #56（Renovate 依赖 PR）；无其他 open PR。
+- **需 owner**：`#8` 的真实 `VITE_SENTRY_DSN` 与 source-map 上传 token（补上即可收口 P7.6）；
+  API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
 
 ### API Key 管理 ✅ 已完成
 
