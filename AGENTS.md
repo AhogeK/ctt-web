@@ -94,6 +94,11 @@
   Summary / Verification / Residual risk / Checklist；链接 issue；计划/issue 编号只放链接与
   Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
 - 合并到 `develop`：与风险匹配的本地门通过、checklist 勾选、finding 清零；不要求套件 CI。
+- **合并前 checklist 必须清零（硬规则）**：合并任何 PR 前，正文每一项都是 `[x]`，或该条已删掉、
+  改写为“不适用/已由 X 完成”；不得留下一个永远勾不上的项（例如 develop PR 上的“master gate green”）。
+  合并前用 `gh pr view N --json body | grep -c '^- \[ \]'` 核对为 0 才执行 merge。
+  已经带未勾项合并的 PR，事后必须补勾并附证据（CI run 链接、实测输出），或改写说明；不改数据直接重合并
+  视为事故。
 - 合并到 `master`：master PR 的 CI 本次 run 绿；不得用「之前跑过」代替本次证据。
 - 高风险 PR（认证、契约、安全、生产发布）至少两路独立评审；作者不得在未获授权时自行合并。
 - **Git 授权优先**：创建/推送/合并 PR 仍受 §2.1 授权约束；任务指令本身不等于 Git 授权。
