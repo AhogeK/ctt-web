@@ -45,6 +45,13 @@ describe('i18n catalogues', () => {
     }
   })
 
+  it('does not abbreviate the product name', () => {
+    // `CTT` is an internal shorthand, never product copy: the auth card, dialogs and every other
+    // sentence name the product in full. Scanning the catalogues keeps a reworded string honest.
+    const abbreviated = [...enLeaves, ...zhLeaves].filter((leaf) => /\bCTT\b/.test(leaf.value))
+    expect(abbreviated).toEqual([])
+  })
+
   it('names every leaf with a lowercase dot path', () => {
     const malformed = enLeaves.filter((leaf) => !/^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/.test(leaf.path))
     expect(malformed).toEqual([])

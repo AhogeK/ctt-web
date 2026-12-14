@@ -188,6 +188,16 @@ describe('ForgotPasswordView', () => {
     resetMocks()
   })
 
+  describe('brand mark', () => {
+    it('shows the product name in full instead of the CTT shorthand', () => {
+      const wrapper = mount(ForgotPasswordView)
+
+      const marks = wrapper.findAll('span').filter((node) => node.text() === 'Code Time Tracker')
+      expect(marks).toHaveLength(1)
+      expect(wrapper.text()).not.toMatch(/\bCTT\b/)
+    })
+  })
+
   describe('Form submission', () => {
     it('calls mutation.mutate with correct email payload', () => {
       mount(ForgotPasswordView)
