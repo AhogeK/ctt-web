@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
     "Dependency updates for ctt-web, shaped like ctt-server: everything targets develop, in at most three concurrent pull requests.",
-    "One creation window a week (Monday 00:00-05:59 in Renovate's own timezone, which is UTC for the hosted app): a trickle of branches across the week costs more review attention than one batch a person can take in a sitting.",
+    "No creation window: a fresh install should produce feedback immediately, and a security-relevant bump should not wait for the next Monday. The three-PR cap and the grouping rules keep the trickle manageable.",
     "AGENTS.md section 4.7 is the contract this file encodes: TypeScript stays at exactly 6.0.3, the vite-plus cluster moves as one, and pnpm-workspace.yaml is edited by hand only."
   ],
   "extends": ["config:recommended", ":disableDependencyDashboard", ":semanticCommits"],
@@ -10,7 +10,6 @@
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
   "prConcurrentLimit": 3,
-  "schedule": ["* 0-5 * * 1"],
   "packageRules": [
     {
       "description": "TypeScript is pinned to exactly 6.0.3, with no range, by AGENTS.md section 4.7: 7.x removes the programmatic APIs (findConfigFile, sys) that vue-tsc 3.x and @vue/compiler-sfc still call, so an automated bump fails type-check and build. Renovate cannot know when vue-tsc declares a typescript ^7 peer, so it must not open this pull request at all, not even a 6.x patch; the pin moves by hand once `pnpm view vue-tsc@latest peerDependencies` reports ^7 support and the user confirms.",
