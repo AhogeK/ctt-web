@@ -80,22 +80,13 @@ valid-looking nonsense (a `[, EMAIL]` sparse array; `{…}` rewritten as `[…]`
 `.sisyphus/.test-account-<prefix>` is the account registry. **Pick an existing prefix** — a new one
 registers a real server account that needs seeding, and there is no delete-account endpoint.
 
-- `langtail` — Canonical. 33 languages incl. a sub-0.1% tail, 13 projects (one dominated, one 39-char name, one
-  1-second entry).
-- `lang` — 10 languages
-- `repro` — Error/edge repro seeding
-- `tdd` — Local unit-test work
-- `proj` — Stray — created in error; empty now (its API key was purged). Safe to reuse, do not add more.
+- `langtail` — canonical: 33 languages (a sub-0.1% tail), 13 projects. `lang` — 10 languages.
+- `repro` — error/edge repro seeding; `tdd` — local unit-test work.
+- `proj` — stray, created in error, empty (key purged): safe to reuse, do not add more.
 
-Seeding writes need a SYNC-scoped API key on that account:
-
-```bash
-curl -s -X POST $API/v1/auth/api-keys -H "Authorization: Bearer $JWT" \
-  -d '{"name":"…","scopes":["READ","SYNC"],"expiresAt":null}'      # → data.rawKey
-```
-
-Devices require a **UUID** `deviceId` (`COMMON_001` otherwise). Purge when done:
-`DELETE /auth/api-keys/{id}` (revoke) then `DELETE /auth/api-keys/{id}/delete`.
+Seeding writes need a SYNC-scoped API key on that account (`POST /v1/auth/api-keys`, body
+`{"scopes":["READ","SYNC"],"expiresAt":null}` → `data.rawKey`); devices need a UUID `deviceId`
+(`COMMON_001` otherwise). Purge when done: `DELETE /auth/api-keys/{id}` then `.../{id}/delete`.
 
 ## Proving a lint rule is actually enabled
 
@@ -166,13 +157,10 @@ before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物�
   else's process: `lsof -t -iTCP:<port> | xargs kill` · `pkill -f <name>` · `killall`. Ownership unclear ⇒
   leave it and report it; a "cleaned up" claim must list the killed PIDs (2026-09-26: the user's own dev
   server died to the port form above, after the report claimed only my PIDs were touched).
-- Browsers: contract in `skill://user-chrome-tabs` (`target`-less relay hijacks the tab). Report format
-- **`browser.open` (eval) defaults to the relay on this machine = the user's real Chrome** ✗ (2026-10-02: a
-  local self-check opened a tab in the user's browser, next to their own `localhost:5173` review tab). Local
-  checks use the test runner's browser or the chrome-devtools MCP profile; never the eval `browser` without
-  an explicit `app`. Relay tabs are invisible to `sweep.sh` (S14), and a tab whose URL matches one the user
-  may also have open is **ambiguous — leave it, report it** ✗. The bridge (`browser-relay --port 9224`) is
-  this session's: prove it via the `ppid` chain, then kill it (both PIDs) and confirm the port is free.
+- Browsers: contract in `skill://user-chrome-tabs`; **`browser.open` (eval) defaults to the relay = the
+  user's real Chrome** ✗ ⇒ local checks use the test runner or chrome-devtools MCP, never eval `browser`
+  without an explicit `app`. Relay tabs are invisible to `sweep.sh` (S14); an ambiguous tab → leave and
+  report. The bridge (`browser-relay --port 9224`) is this session's: prove via `ppid`, kill both PIDs.
 
 ## 测试与工具的两处坑（2026-10-02 ✗✓）
 
@@ -185,15 +173,25 @@ before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物�
 ## 自查截图与"给用户看的材料"（2026-10-02 ✗✓）
 
 - **截图 = 我自己的核对手段** ✗：给用户看的材料是**用户自己去看** ✓ —— 我只给"从哪进 / 看哪里 / 什么算不对"的指引，不拿自查截图当判据 ✓（用户明说 ✓）。
-- **截图必须等入场动画落定** ✗：入场动画在跑时停在自己的首帧（透明 ✗）⇒ 抢拍会得到"只剩标题"的假象 ✓（实例：一次自查因此误判为回归 ✗，探针实测各元素不透明度均为 1、页面完好 ✓）；做法：
-  等**最后一件**入场（延迟最大的那件 ✓）不透明度为 1 ✓，再等两个 `requestAnimationFrame` 后拍 ✓。
+- **截图必须等入场动画落定** ✗：入场动画在跑时停在自己的首帧（透明）⇒ 抢拍得到"只剩标题"的假象 ✓（一次自查因此误判为回归 ✗）；做法：
+  等**最后一件**入场不透明度为 1 ✓，再等两个 `requestAnimationFrame` 后拍 ✓。
 
 ## 提交被拦下后的三坑（2026-09-30 踩中两次 ✗）
 
-- **`git add` 分区留在索引** ✗：pre-commit 失败只回滚**工作树** ✓，暂存区不回滚 ✗ ⇒ 重提时上一轮的
-  `package.json`/`README.md`/`memory-bank/` 一起进同一 commit ✗（实例：应有的 4 笔被 1 个 12 文件提交吞掉 ✗）。
-  做法：先 `git diff --cached --name-only` 核对 ✓、提交用**路径限定** `git commit -- <paths>` ✓。
-- **"内容一致"必须逐文件核验** ✗：中间态下一条 `git diff --name-only A B` 的空结果会**假通过** ✓
-  （实例：master 少了 `package.json`/`README.md` 却报 ✓ ✗）。做法：逐路径打印 一致/差异 ✓ + 另核关键值（版本两边各打印 ✓）。
-- **`git restore --staged --worktree <paths>` 在 cherry-pick 冲突态会按被 pick 版本还原** ✗ ⇒ 会撤过头 ✓。
-  做法：只撤索引用 `git restore --staged <paths>` ✓ 或直接路径限定提交 ✓。
+- **`git add` 分区留在索引** ✗：pre-commit 失败只回滚**工作树** ⇒ 上一轮文件混进同一 commit ✗（4 笔被吞成 1 笔）。
+  做法：`git diff --cached --name-only` 核对 ✓、提交用**路径限定** `git commit -- <paths>` ✓。
+- **"内容一致"必须逐文件核验** ✗：中间态下 `git diff --name-only A B` 的空结果会**假通过** ✓ ⇒ 逐路径打印
+  一致/差异 + 另核关键值（版本两边各打印 ✓）。
+- **`git restore --staged --worktree <paths>` 在 cherry-pick 冲突态会按被 pick 版本还原** ✗ ⇒ 只撤索引用
+  `git restore --staged <paths>` ✓ 或直接路径限定提交 ✓。
+
+## Merge and dependency gates（2026-12-16 ✗✓）
+
+- **A checklist is a gate, not a note.** Fourteen PRs merged with unchecked `- [ ]` because nobody ran the
+  list; AGENTS now requires `grep -c '^- \[ \]'` to print `0` before a merge (the fourteen were back-filled).
+- **A green PR run is not the post-merge run.** #57's master run failed on Lighthouse TBT (350 ms) while its
+  PR run passed: the merge environment measures differently. Evidence about a PR is not evidence about
+  `master`, and the Lighthouse gate now takes the median of three runs for exactly this.
+- **`minimumReleaseAge` is pnpm's own policy, not a workspace number.** Renovate proposed
+  `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen install failed;
+  it went back to 2.12.2 (#68). A dependency PR is safe only once `--frozen-lockfile` passes at its commit.

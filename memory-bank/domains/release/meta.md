@@ -6,9 +6,11 @@
 is switched and rolled back, and who owns the security headers on the document path.
 
 Owned facts: access-host topology, release-tree layout (`releases/<version>-<short-sha>` + `current`),
-where production repeats the security header set, the cutover drill record, and the browser-side
-observability path — Sentry ingest allowance in the document CSP, release identity and source-map upload.
-Header values and the `add_header` inheritance rule live in `docs/security.md` §2–§3.
+where production repeats the security header set, the cutover drill record, the browser-side
+observability path (Sentry ingest allowance in the document CSP, release identity and source-map upload),
+and the service worker's release semantics — what an installed browser keeps, why a rollback does not
+reach it, and how the self-destruct kill switch is published. Header values and the `add_header`
+inheritance rule live in `docs/security.md` §2–§3.
 
 Not this domain: the backend API (`backend-contract`), the build and bundle budget (CI gates), local
 `pnpm dev`, and the release procedure itself — that is `docs/release.md`, this domain only points at it.
@@ -29,16 +31,20 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-15** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.79.3-4e2de7d00564` (commit `4e2de7d…`, entry `/assets/index-ClK0yU9j.js`), the six headers are
-live on `/` and both the header and meta `connect-src` carry the Sentry ingest origin. Backups
-`ctt-server.conf.bak-1797175775` (pre-cutover) and `ctt-server.conf.bak-1797270556` (before the
-Sentry CSP edit) remain on the host. The vhost lives on the host, not in this repo — re-read it there
-(R24) before trusting a config claim after an ops change.
+Checked **2026-12-16** against `https://ctt.ahogek.com/`: `release.json` reads
+`0.80.0-f8c72b5f9eb8` (commit `f8c72b5…`, entry `/assets/index-C_khcvCd.js`), the six headers are
+live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
+`/manifest.webmanifest` answer 200 with the headers repeated. The service worker is `active` with a
+controller. Backups `ctt-server.conf.bak-1797175775` (pre-cutover) and
+`ctt-server.conf.bak-1797270556` (before the Sentry CSP edit) remain on the host; the PWA locations
+were added in the 2026-12-16 vhost edit. The vhost lives on the host, not in this repo — re-read it
+there (R24) before trusting a config claim after an ops change.
 
 ## Doc currency
 
 `docs/release.md`, `docs/operations.md`, `docs/security.md` and `README.md` were corrected for the
 post-cutover state by #36 (2026-12-13), then for the `0.79.1` publish on 2026-12-14: the live
-version, the real staging root (`/srv/ctt-web`) and the clone-and-`tar` transport. Re-read the doc
-on the host question (R24) before trusting a config claim after an ops change.
+version, the real staging root (`/srv/ctt-web`) and the clone-and-`tar` transport. `docs/operations.md`
+§2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
+this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
+a config claim after an ops change.

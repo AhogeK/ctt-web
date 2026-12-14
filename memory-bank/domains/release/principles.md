@@ -37,3 +37,11 @@ is a design defect of that location, not a browser cache.
 `docs/release.md` owns gates, staging, lock and rollback commands. This domain records the topology,
 the invariants and the traps; if the two disagree about a command, the doc is the procedure and the
 domain is stale — unless the drift is about who owns production, which is P1.
+
+## P7. An installed worker holds the release it precached
+
+`current` decides what the network serves; a service worker decides what an installed browser
+serves. Both are real, and for anyone whose browser installed the worker a rollback is honestly
+"publish forward". The only lever that reaches that browser is a `sw.js` that unregisters itself,
+served from a commit `current` does not already serve — so the kill switch is a release, not a
+config toggle.

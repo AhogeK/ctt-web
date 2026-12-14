@@ -41,7 +41,28 @@
 This is S2's failure mode, not a new bug: a `location` that declares any `add_header` lost the
 inherited set. Re-add all six there, then verify that route alone before re-checking the rest.
 
-## S6. Errors are captured but Sentry stays empty
+## S7. A rollback did not reach a browser
+
+1. Is the browser served by an installed worker? DevTools → Application → Service Workers: an
+   `active` worker with a controller means yes, and the flip is invisible there (P7).
+2. Confirm the target release predates the worker (`test -f <release>/sw.js` on the access host). If
+   it does, the ordinary update path cannot deliver it — stop flipping.
+3. Publish forward, or publish a `VITE_PWA_SELF_DESTROY=1` release from a commit `current` does not
+   serve, verify `sw.js` is the ~608 B stub, then transport and flip. Script and checks:
+   `docs/operations.md` §2.4, §8 here.
+4. The one-browser case (DevTools → Unregister → Clear site data) fixes only that person; do not
+   report it as a release fix.
+
+## S8. The manifest loads but install is unavailable
+
+1. `curl -sI $BASE/manifest.webmanifest` — a `content-type` that is not
+   `application/manifest+json` is the defect, not a stale browser.
+2. The host's shared `mime.types` has no `webmanifest` mapping. Fix it inside the location with
+   `default_type application/manifest+json`; do not edit the shared map.
+3. Re-check the six headers on that route — it declares `add_header`, so it lost the inherited set
+   (P5).
+
+## S9. Errors are captured but Sentry stays empty
 
 1. Check `connect-src` on **both** surfaces — the `index.html` meta tag and the live HTTP header.
    The SDK can capture an error while the browser blocks the ingest request; the console shows nothing.

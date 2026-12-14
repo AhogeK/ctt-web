@@ -21,6 +21,10 @@ and stages there, then a workstation streams the directory with `tar` over two `
   rollback a flip (P4) — do not add the directive.
 - Six security headers across **six locations**: `/`, `/assets/`, the SPA fallback and the error
   pages. Read §3 before touching one.
+- Since `0.80.0` two exact locations — `= /sw.js` and `= /manifest.webmanifest` — carry
+  `Cache-Control: no-cache` **and the same six headers**. The host's shared `mime.types` has no
+  `webmanifest` entry; the manifest's type is fixed inside its location with
+  `default_type application/manifest+json`, so the shared map stays untouched (§8).
 - Pre-cutover backup — `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775`.
 
 ## 3. `add_header` inheritance — the trap
@@ -92,3 +96,36 @@ this way inside two minutes.
   the browser console (no error), which is why the synthetic-error acceptance includes the CSP check.
 - **Billing:** Developer plan (free), no payment method on file; overage drops events instead of billing.
   An event cap is not a spend risk.
+- **A local or preview build must not load the SDK.** Since `0.80.0` (`#60`) initialization is skipped on
+  `localhost`, `127.0.0.1`, `::1` and `0.0.0.0`. A preview build carrying the production DSN had been
+  writing into the production project (`JAVASCRIPT-VUE-1`, `release=0.79.3+4b6ddef`, `localhost:4173`):
+  a test event reads exactly like a user's, so the guard belongs in code, not in a habit.
+
+## 8. Service worker and the PWA release
+
+The build ships `/sw.js`, which precaches its own release and answers navigations from a cached
+`index.html`. No runtime cache; `/ctt-server/**`, `/api/**` and `/release.json` are denied, so a
+signed-in response is never replayed from disk. The policy is `src/lib/pwa/pwa-policy.ts` (the build
+and the tests read the same module); the operator-facing contract is `docs/operations.md` §2.4.
+
+- **An installed browser serves its precache, not `current`.** Update is `prompt` plus an hourly
+  check: a deploy changes nothing in that browser until the person accepts the reload.
+- **A rollback does not reach an installed browser.** The older release has no `sw.js`, so nginx
+  answers the worker's update request with `index.html` as `text/html`; the browser rejects it on the
+  MIME type, no worker installs, and the old one keeps serving the newer release from its cache. Only
+  browsers that never installed a worker follow the flip.
+- **Two ways out.** Publish forward (workers pick it up through the normal prompt path), or publish a
+  kill-switch build: `VITE_PWA_SELF_DESTROY=1` emits a ~608 B `sw.js` whose `activate` handler calls
+  `registration.unregister()` and deletes every cache.
+- **The kill switch must prefix `scripts/release.sh`**, or be exported before it — that script runs
+  its own `pnpm build` gate, so prefixing `pnpm build-only` only writes a stub into a directory the
+  script then overwrites and the published worker stays the Workbox one. The release therefore has to
+  come from a commit `current` does **not** already serve (a re-publish of the served commit is
+  refused as `release ... already exists`). Verify the staged release before transporting it:
+  `wc -c sw.js` (~608) and `grep -c 'registration.unregister()' sw.js` (= 1); a multi-kilobyte file
+  containing `precacheAndRoute` means the flag did not apply.
+- **`VITE_DISABLE_PWA=1` is not this switch.** It only stops the new build from registering; an
+  installed worker is never visited again and keeps its caches.
+- **The two new locations repeat the six headers** (§2, §3). Verify `sw.js` and the manifest with
+  `curl -sI`: `cache-control: no-cache` on both, `content-type: application/manifest+json` on the
+  manifest, and the six headers present on both routes.

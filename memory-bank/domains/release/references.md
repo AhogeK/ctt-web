@@ -27,13 +27,14 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.79.3-4e2de7d00564`, commit `4e2de7d…`,
-  entry `/assets/index-ClK0yU9j.js`, `indexSha256 1b9f9eb4…1969a845`; flipped with no reload on
-  2026-12-15, 146 files.
-- Five directories are real: `releases/0.79.3-4e2de7d00564` (served), `0.79.2`, `0.79.1-27bab0f216ea`,
-  `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them:
-  `release.sh --keep 5` keeps five newest releases, and the served directory is never pruned even
-  when it falls outside that window.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.0-f8c72b5f9eb8`, commit `f8c72b5…`,
+  entry `/assets/index-C_khcvCd.js`, `indexSha256 c2ba9d13…`; flipped with no reload on 2026-12-16.
+- Six directories are real: `releases/0.80.0-f8c72b5f9eb8` (served), `0.79.3-4e2de7d00564`,
+  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets,
+  newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases, and the served
+  directory is never pruned even when it falls outside that window.
+- Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
+  `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
   `/assets/*`, the SPA fallback, the error pages. Values and the rule: `docs/security.md` §2–§3.
 - `open_file_cache` unset (nginx default `off`) — a symlink flip is served on the next request, no reload.

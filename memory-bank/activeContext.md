@@ -1,3 +1,13 @@
+- **生产发布 0.80.0 · PWA 上线（2026-12-16）**：`current` = `0.80.0-f8c72b5f9eb8`，entry
+  `/assets/index-C_khcvCd.js`、`indexSha256 c2ba9d13…`；回滚目标 `0.79.3-4e2de7d00564` 在盘。内容：PWA（P7.9 ☑）、
+  Sentry localhost 守卫（#60）、日额度 429 文案（#61）、Lighthouse 门稳定化（#65）、依赖五笔、master 同步（#69）。
+  **PWA 边界**：`prompt` 更新、预缓存只含构建产物、无 runtime cache、denylist `/ctt-server` `/api` `/release.json`；
+  已安装浏览器不会随回退降级（旧 release 无 `sw.js`），只能前滚或发 `VITE_PWA_SELF_DESTROY=1`（必须前缀
+  `release.sh`、来自 current 未服务的 commit，发布后核对 `sw.js` ~608 B）；vhost 两个精确 location 各重复六头，
+  宿主 `mime.types` 无 `webmanifest` ⇒ location 内 `default_type application/manifest+json`。
+  **两条事故**：14 个 PR 带未勾项合并（AGENTS 已加合并前 `grep -c '^- \[ \]'` = 0）；Renovate 塞了发布 32 分钟的
+  `eslint-plugin-playwright` 2.12.3，撞 pnpm 12 **内置** `minimumReleaseAge` ⇒ frozen install 红，回退 2.12.2（#68）。
+  细节 → `domains/release/`、`domains/ai-workflow/`。
 - **生产发布 0.79.3 + Sentry 端到端验收（2026-12-15）**：`0.79.3-4e2de7d00564`（commit `4e2de7d00564…`）
   落盘并翻链，entry `/assets/index-ClK0yU9j.js`、`indexSha256 1b9f9eb4…1969a845`、146 文件，**未 reload**；
   `0.79.2`/`0.79.1`/`0.79.0`/`0.78.3` 留作回滚。release 身份 `<version>+<shortsha>`（本次 `0.79.3+4e2de7d`）。
@@ -5,7 +15,7 @@
   **CSP 教训**：首个带 DSN 的构建 SDK 捕获到错误却投递被拦——`connect-src` 缺 ingest origin；修复必须取
   **两处 CSP 的交集**（`index.html` meta + vhost 六个 location），只改 HTTP 头不够。vhost 备份
   `ctt-server.conf.bak-1797270556`；`VITE_SENTRY_DSN` 是仓库变量、`SENTRY_AUTH_TOKEN`（`org:ci`）是 secret；
-  Developer 免费计划、无支付方式，超额丢弃事件不扣费。残差：真实事件 `JAVASCRIPT-VUE-1`（对象当异常）待观察。
+  Developer 免费计划、无支付方式，超额丢弃事件不扣费。残差 `JAVASCRIPT-VUE-1` 已查明为本地 preview 事件，#60 修复。
 - **生产发布 0.79.1（2026-12-14）**：`0.79.1-27bab0f216ea`（commit `27bab0f216ea…`）16:26:45Z 落盘并翻链，
   entry `/assets/index-BUEKeF2U.js`、`indexSha256 52b7b02b…`、145 文件，**未 reload**；回滚目标
   `0.79.0-b44a0cba1bdd` / `0.78.3-725cb9696062`。首次走 build host 临时 clone + `tar` 两跳；staging root

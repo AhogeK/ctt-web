@@ -32,27 +32,15 @@
   几何用 `getBoundingClientRect` 反算（jsdom `getBBox()` 全 0）。chromium 75/75。
 
 ## 第六阶段 S4b：账号与安全的界面（2026-10-28 · 随 v0.71.0 发布）
-- **新页 `/settings/security`**（侧栏「安全」· 路由名 `settings-security`）：登录会话卡 + 数据导出卡 —— 账号范围内的资源，
-  与外观页分开 ✓。
-- **两条撤销路径**：顶栏登出走 `logoutAll`（吊销**全部**）；安全页只吊销**点的那一条**，再走共用收尾 `signOutLocally()`
-  （清令牌/资料/缓存 → 提示 → 跳登录）✓ —— 原计划写「删除当前会话 = 走登出流程」，实做更精确，已记账 ✓。
-- **列表首版被当场退回（同日）**：14 条会话全是同一客户端 ⇒ 三行一条 + 每行一个「撤销」占满整页 ✗。回源：服务端只返回未撤销
-  且未过期的会话（上限 100、最近使用倒序）⇒ 14 条 = 14 次仍有效的登录（登出再登入算新的一次；清 Cookie 未登出则列到到期）。
-  改法：当前会话单独一行 + 其余按客户端归组，组内才逐条撤销；实测 14 条折叠 = **2 行 / 97px**（旧版约 810px），窄屏 390 溢出 0 ✓。
-- **行内信息**：WEB 标题由 UA **经词条**派生（原文只作 tooltip）；PLUGIN 用 `deviceName`，IDE 名接在种类行（同机多 IDE 是不同会话）·
-  顺序与 `current` 标记原样渲染（不重排）· 导出 blob 原样落盘、文件名取 `Content-Disposition`、429 用导出自己的额度文案 ✓。
-- **条款版本**：`GET /users/me` 优先，**只在为空时**才取 `publicConfig.termsVersion` 兜底 ✓。
-- **顺带修**：`UpdateProfileRequestSchema` 硬编码英文文案 ⇒ 词条包惰性求值 + 复用注册文案；`AUTH_020` / `AUTH_022` 补映射 ✓。
-- **测试**：单测 **1654** · `mountWithQuery` 辅助（真 QueryClient、关重试、每例新实例）· 关键断言已证能红 ·
-  E2E **175**（含「九条会话 < 260px」高度护栏 + navigation 覆盖新节）· type-check / build / lint 零输出 / `check:i18n` 991 键 ✓。
-- **两轴审查 14 条全部成立并已修**：最重的是 **blob 请求读不到错误码** ⇒ 导出 429 文案从未生效 ✗（改按 `statusCode` 分支，
-  401 交拦截器）；另有未识别 UA 合并成一组、`AUTH_020` 文案过窄、凭证互斥说明缺失、按钮样式三处重复、`architecture.md` 清单陈旧；
-  自查出撤销失败后列表不重算 ⇒ `onSettled` ✓。
-- **批量撤销（2026-10-30 · 随 v0.72.0）**：后端 0.88.0 的 `POST /users/me/sessions/revoke`（去重后 ≤100 · 部分成功
-  `{revoked, skipped}` · skipped 不区分原因 · 锁按 UUID 升序 · 10 次/时按账号）已接：折叠行「全部撤销」→ 确认 → 只报计数；
-  429 按服务端 `Retry-After` 禁用（固定窗口 ⇒ 头即剩余秒数），并记住截止时间 ✓。
-- **工具链陷阱（复发一次）**：`playwright.config` 的 `webServer` 只跑 `preview`、**不重建** ⇒ 直接 `playwright test` 拿旧 `dist` ✗
-  ⇒ 一律走 `pnpm test:e2e`（内含 build-only）✓。
+- **新页 `/settings/security`**（路由名 `settings-security`）：登录会话卡 + 数据导出卡。两条撤销路径：顶栏登出走
+  `logoutAll`（吊销全部），安全页只吊销点的那一条再走共用收尾 `signOutLocally()` ✓。
+- **会话列表**：服务端只返回未撤销且未过期的会话（上限 100、最近倒序）⇒ 首版 14 条三行一条被当场退回，改为当前会话
+  单列 + 其余按客户端归组；折叠后 **2 行 / 97px**（旧版约 810px）。导出 blob 按 `statusCode` 分支（429 用额度文案）。
+- **批量撤销（2026-10-30 · v0.72.0）**：后端 0.88.0 `POST /users/me/sessions/revoke`（≤100、部分成功、锁按 UUID
+  升序、10 次/时），折叠行「全部撤销」只报计数；429 按 `Retry-After` 禁用并记住截止时间 ✓。
+- **测试**：单测 1654 · E2E 175 · 两轴审查 14 条全部成立并已修（最重：blob 请求读不到错误码 ⇒ 429 文案从未生效）。
+- **工具链陷阱**：`playwright.config` 的 `webServer` 只跑 `preview`、不重建 ⇒ 一律走 `pnpm test:e2e` ✓。
+- 原文 → `archives/2026-12-14-activeContext-trim.md`。
 
 ## 门禁：Sonar 等价规则进门禁（2026-10-28 · v0.70.1）
 - IDE 的 SonarLint 报 `typescript:S7760` ⇒ 查得 `S7760` 属**闭源** SonarTypeScript，开源工具链没有实现 ✗，
@@ -190,7 +178,19 @@
   source map 只在 master push 由 `SENTRY_AUTH_TOKEN`（`org:ci`）上传；#8 关闭，P7.6 ☑。
 - **CSP 缺口**：`connect-src` 缺 ingest origin ⇒ SDK 捕获但投递被拦；修复取两处 CSP 交集（meta + vhost 六 location），
   只改头不够。备份 `ctt-server.conf.bak-1797270556`。**计费**：Developer 免费、无卡，超额丢弃不扣费。
-- **待观察**：`JAVASCRIPT-VUE-1`（对象当异常，含 `statusCode`/`statusMessage`）为真实事件，未排查。
+- **已修复（0.80.0）**：`JAVASCRIPT-VUE-1` 是本地 preview 事件（`localhost:4173`），#60 已让 localhost 不加载 SDK。
+
+## 发布 0.80.0 · PWA 与门禁稳定化（2026-12-16）
+
+- **0.80.0-f8c72b5f9eb8**：entry `/assets/index-C_khcvCd.js`、`indexSha256 c2ba9d13…`；回滚目标
+  `0.79.3-4e2de7d00564` 在盘。内容：PWA（P7.9 ☑）· #60 · #61 · #65 · 依赖五笔 · master 同步 #69（`f8c72b5`）。
+- **PWA 边界**：预缓存只含构建产物、无 runtime cache、denylist `/ctt-server` `/api` `/release.json`；vhost 两个
+  精确 location 各重复六头，manifest MIME 用 location 内 `default_type` 修（共享映射未动）。**回退 caveat**：
+  已安装浏览器不回退到无 `sw.js` 的旧 release，只能前滚或 kill switch（`release.sh` 前缀 + 未服务的 commit，核对 stub）。
+- **门**：#65 起 3 次取 TBT median、按 profile 分目录逐个 assert；master 门 ~9 → ~15–17 分钟。
+- **教训**：14 个已合 PR 带 `- [ ]` 合并（AGENTS 加合并前 `grep -c '^- \[ \]'` 必须 0）· Renovate 推了发布 32 分钟的
+  `eslint-plugin-playwright` 2.12.3，违反 pnpm 12 **内置** `minimumReleaseAge`（不是 workspace 规则）⇒
+  develop frozen install 红，回退 2.12.2（#68）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
