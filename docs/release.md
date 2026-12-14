@@ -345,9 +345,23 @@ worker is still running from the newer release; it asks for `/sw.js`, gets the S
 (`index.html` as `200 text/html`) because the older release has no such file, and refuses it on the
 MIME type — so it keeps serving the newer release from its precache. Curl checks all pass while
 affected browsers still show the release you rolled back from. Choose the recovery deliberately:
-publish forward, publish a build with `VITE_PWA_SELF_DESTROY=1` (a `sw.js` that unregisters itself and
-deletes its caches), or clear site data per browser. The ladder is in
+publish forward, publish a kill-switch build, or clear site data per browser. The ladder is in
 [operations.md](operations.md) §2.4.
+
+The kill-switch publish has two traps that only show up on this path. The variable must prefix the
+release script, because `release.sh` runs its own `pnpm build` gate — prefixing `pnpm build-only`
+alone never reaches the published worker:
+
+```sh
+VITE_PWA_SELF_DESTROY=1 RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 <a-commit-current-does-not-serve>
+```
+
+The commit must also be one `current` does not already serve, and the checkout must be clean at it as
+always (the script refuses both): the directory is named `<version>-<sha>` and immutable, so
+re-publishing the served commit exits with `release ... already exists`. Before §3.4 flips production,
+confirm the staged `sw.js` is the self-destroying stub (about 608 bytes, containing
+`registration.unregister()`); a multi-kilobyte worker with `precacheAndRoute` means the flag did not
+apply.
 
 Verify the flip:
 

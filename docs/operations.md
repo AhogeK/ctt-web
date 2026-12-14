@@ -183,13 +183,35 @@ Recovery, in order of preference:
 
 1. **Publish forward.** Build and serve a release containing the fix. Its `sw.js` installs the
    normal way, and installed browsers get the prompt on their next navigation or hourly check.
-2. **Publish a build with the kill switch.** `VITE_PWA_SELF_DESTROY=1 pnpm build-only` (then the
-   usual publish) emits a `sw.js` that calls `registration.unregister()` and deletes every cache on
-   its next start. The release can otherwise be identical to what `current` serves. Installed
-   browsers drop the worker at their next update check and load from the network afterwards. Use it
-   when the worker itself is what has to go.
+2. **Publish a build with the kill switch.** The flag must prefix `scripts/release.sh` (or be
+   exported before it), because that script runs its own `pnpm build` gate — prefixing
+   `pnpm build-only` alone builds a stub in a directory the script then overwrites, and the published
+   worker stays the normal one. The release directory is `<version>-<sha>` and immutable, so the
+   build must come from a clean checkout at a commit `current` does **not** already serve (the next
+   commit on `master`, not the one being served); re-publishing the served commit is refused with
+   `release ... already exists`:
+
+   ```sh
+   VITE_PWA_SELF_DESTROY=1 RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 <a-commit-current-does-not-serve>
+   ```
+
+   The script flips its local staging `current`; production is flipped later in
+   [release.md](release.md) §3.4. Before that flip, verify the **staged** release carries the stub,
+   not a Workbox worker — this is the check that catches a lost flag:
+
+   ```sh
+   name=<version>-<short-sha>   # the name release.sh printed
+   wc -c "/srv/ctt-web/releases/$name/sw.js"           # ~608 bytes
+   grep -c 'registration.unregister()' "/srv/ctt-web/releases/$name/sw.js"   # 1
+   ```
+
+   A multi-kilobyte `sw.js` containing `precacheAndRoute` means the flag did not apply; do not
+   transport that release. The stub's `activate` handler calls `registration.unregister()` and
+   deletes every cache, so installed browsers drop the worker at their next update check and load
+   from the network afterwards. Use it when the worker itself is what has to go.
    **`VITE_DISABLE_PWA=1` is not this switch**: it only stops the new build from registering, and an
    installed worker is never visited again, so it stays in place with its caches.
+
 3. **One browser, now.** DevTools → Application → Service Workers → _Unregister_, then Storage →
    _Clear site data_. That person sees the served release immediately; nobody else is affected.
 
@@ -205,7 +227,13 @@ the worker script it cached and the update check never sees a new one. Check a l
 export BASE=${BASE:-https://ctt.ahogek.com}
 curl -fsSI "$BASE/sw.js" | grep -i '^cache-control'
 # expected: cache-control: no-cache
+curl -fsSI "$BASE/manifest.webmanifest" | grep -i '^content-type'
+# expected: content-type: application/manifest+json
 ```
+
+The second check is the vhost's MIME map, which the build cannot control: if nginx serves the
+manifest as `application/octet-stream` (or as `text/html` from the SPA fallback), browsers may log a
+manifest error and the install prompt disappears even though the file is correct.
 
 Put the header in a location matching exactly those two files, and mind nginx's inheritance rule:
 `add_header` does not merge — a `location` block that declares **any** `add_header` drops every
