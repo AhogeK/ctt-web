@@ -7,7 +7,7 @@ import { useMutation } from '@tanstack/vue-query'
 import { useSessionStorage } from '@vueuse/core'
 import { register } from '@/lib/api/auth'
 import { RouteNames } from '@/router/route-names'
-import { isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
+import { DAILY_MAIL_QUOTA_CODE, isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
 import { useCooldown } from '@/composables/useCooldown'
 import { usePublicConfig } from '@/composables/usePublicConfig'
 import { SESSION_STORAGE_KEYS } from '@/stores/auth'
@@ -45,10 +45,13 @@ const mutation = useMutation({
       const data = error.data as { code?: string } | undefined
       if (error.statusCode === 409 && data?.code === 'USER_001') {
         serverErrors.value = { email: mapApiErrorCode('USER_001') }
+      } else if (data?.code === DAILY_MAIL_QUOTA_CODE) {
+        // The daily mail budget resets at UTC midnight; a countdown would promise otherwise.
+        toast.error(mapApiErrorCode(DAILY_MAIL_QUOTA_CODE))
       } else if (error.statusCode === 429) {
         start()
         toast.error(mapApiErrorCode('rate_limit_exceeded'), {
-          description: `Try again in ${countdown.value}s`,
+          description: t('auth.errors.waitSeconds', { seconds: countdown.value }),
         })
       } else if (error.statusCode === 400 && data?.code === 'USER_008') {
         toast.error(mapApiErrorCode('USER_008'), {

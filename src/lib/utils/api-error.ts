@@ -65,6 +65,14 @@ export function extractErrorCode(error: unknown): string | undefined {
 }
 
 /**
+ * Backend code for the daily transactional-mail budget (HTTP 429).
+ *
+ * Unlike `RATE_LIMIT_001` it does not clear after a minute: the counters reset at the next UTC
+ * midnight, so no short countdown can describe it.
+ */
+export const DAILY_MAIL_QUOTA_CODE = 'RATE_LIMIT_002'
+
+/**
  * Map backend error codes to user-friendly messages.
  *
  * Covers known error codes from ctt-server auth endpoints.
@@ -125,6 +133,7 @@ export function mapApiErrorCode(code: string): string {
     COMMON_003: 'api.errors.common003',
     DEVICE_001: 'api.errors.device001',
     RATE_LIMIT_001: 'api.errors.ratelimit001',
+    [DAILY_MAIL_QUOTA_CODE]: 'api.errors.ratelimit002',
     rate_limit_exceeded: 'api.errors.ratelimitexceeded',
     LEADERBOARD_001: 'api.errors.leaderboard001',
     LEADERBOARD_002: 'api.errors.leaderboard002',

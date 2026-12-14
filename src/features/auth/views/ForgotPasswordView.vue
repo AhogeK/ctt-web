@@ -6,7 +6,7 @@ import { toast } from 'vue-sonner'
 import { useMutation } from '@tanstack/vue-query'
 import { forgotPassword } from '@/lib/api/auth'
 import { RouteNames } from '@/router/route-names'
-import { isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
+import { DAILY_MAIL_QUOTA_CODE, isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
 import { useCooldown } from '@/composables/useCooldown'
 import { usePublicConfig } from '@/composables/usePublicConfig'
 import { Button } from '@/components/ui/button'
@@ -50,7 +50,10 @@ const mutation = useMutation({
 
     const data = error.data as { code?: string } | undefined
 
-    if (error.statusCode === 429) {
+    if (data?.code === DAILY_MAIL_QUOTA_CODE) {
+      // The daily mail budget resets at UTC midnight; no countdown can describe that wait.
+      toast.error(mapApiErrorCode(DAILY_MAIL_QUOTA_CODE))
+    } else if (error.statusCode === 429) {
       start()
       toast.error(mapApiErrorCode('rate_limit_exceeded'), {
         description: t('auth.reset.retryIn', { seconds: countdown.value }),

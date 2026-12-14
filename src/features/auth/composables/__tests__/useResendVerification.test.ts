@@ -215,6 +215,39 @@ describe('useResendVerification', () => {
       expect(countdown.value).toBe(60)
     })
 
+    it('keeps the 60-second countdown for RATE_LIMIT_001', async () => {
+      vi.mocked(authApi.resendVerification).mockRejectedValueOnce({
+        statusCode: 429,
+        data: { code: 'RATE_LIMIT_001' },
+      })
+
+      const { resend, countdown } = useResendVerification()
+      await resend(testEmail)
+
+      expect(toast.error).toHaveBeenCalledWith('Too many requests', {
+        description: 'Please wait 60 seconds before trying again',
+      })
+      expect(countdown.value).toBe(60)
+    })
+
+    it('shows the daily-limit message without a countdown for RATE_LIMIT_002', async () => {
+      vi.mocked(authApi.resendVerification).mockRejectedValueOnce({
+        statusCode: 429,
+        data: { code: 'RATE_LIMIT_002' },
+      })
+
+      const { resend, countdown } = useResendVerification()
+      await resend(testEmail)
+
+      expect(toast.error).toHaveBeenCalledWith(
+        'The daily email limit has been reached. Email sending resumes after midnight UTC.',
+      )
+      expect(countdown.value).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(countdown.value).toBe(0)
+    })
+
     it('handles 409 USER_007 error (email already verified)', async () => {
       vi.mocked(authApi.resendVerification).mockRejectedValueOnce({
         statusCode: 409,

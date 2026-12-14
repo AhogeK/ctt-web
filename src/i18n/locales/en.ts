@@ -197,6 +197,7 @@ const en = {
       common003: 'Invalid input. Please check your entries and try again.',
       device001: 'Device already registered to another user.',
       ratelimit001: 'Too many requests. Please wait a moment before trying again.',
+      ratelimit002: 'The daily email limit has been reached. Email sending resumes after midnight UTC.',
       ratelimitexceeded: 'Too many requests. Please wait a moment before trying again.',
       leaderboard001: 'The leaderboard is currently unavailable. Please try again later.',
       leaderboard002: 'You are not on this leaderboard.',
