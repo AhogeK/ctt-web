@@ -2,11 +2,12 @@
 
 > How to publish a built commit and how to serve the previous one again.
 >
-> A release is **built on the build host** (`local-home-ubuntu`, the checkout with Node/pnpm) and
-> **served from the access host** (`dogyun-hk`, VM81171), which has no checkout and no Node/pnpm:
+> A release is **built on the build host** (`local-home-ubuntu`; clone the target commit there — it
+> keeps no standing checkout) and **served from the access host** (`dogyun-hk`, VM81171), which has
+> no checkout and no Node/pnpm:
 > nginx there serves `/var/www/ctt.ahogek.com/current`. Publishing is build → transport → atomic
 > symlink flip; the same flip is the rollback and the forward operation. The first cutover and the
-> drill that followed are recorded in §3.5.
+> drill that followed are recorded in §3.5; later publishes in §3.6.
 >
 > For what is live, health checks and failure triage, use [operations.md](operations.md). This page
 > does not repeat those checks; it names which ones to attach to a release record.
@@ -15,16 +16,25 @@
 
 | Host | Path | Purpose |
 | --- | --- | --- |
-| `local-home-ubuntu` | the checkout | `scripts/release.sh`, `git`, Node and pnpm live here |
-| `local-home-ubuntu` | `/srv/ctt-web-staging/` | staging root: `releases/<name>/` and a local `current` |
-| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/` | immutable release directory, written by `rsync` |
+| `local-home-ubuntu` | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout |
+| `local-home-ubuntu` | `/srv/ctt-web/` | staging root: `releases/<name>/` and a local `current` |
+| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/` | immutable release directory, written by the `tar` stream in §3.3 |
 | `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current` | the symlink nginx serves; the only mutable state |
 
 `<root>` is whatever `--root DIR` or `RELEASE_ROOT` selects. Without either, scripts default to the
 checkout root, which is convenient for local dry runs and is gitignored. **The two real roots are
-on different machines**: `/srv/ctt-web-staging` for `release.sh`, `/var/www/ctt.ahogek.com` for
-nginx. Do not set `RELEASE_ROOT=/var/www/ctt.ahogek.com` from the build host — that path is not the
-serving root there, so the publish would change nothing users see.
+on different machines**: `/srv/ctt-web` for `release.sh`, `/var/www/ctt.ahogek.com` for nginx. Do
+not set `RELEASE_ROOT=/var/www/ctt.ahogek.com` from the build host — that path is not the serving
+root there, so the publish would change nothing users see.
+
+**Reality check (measured 2026-12-14).** Two earlier assumptions in this page were wrong and are
+corrected below; do not reintroduce them:
+
+1. The staging root on the build host is **`/srv/ctt-web`**, not `/srv/ctt-web-staging`. Every
+   `RELEASE_ROOT` in this page names the real one.
+2. The build host has **no ctt-web checkout** and **no `ssh` route to `dogyun-hk`**. Build from a
+   throwaway clone of `origin/master` (§2.2) and transport with the `tar` stream in §3.3, run from a
+   workstation that reaches both hosts. `rsync` between the two release hosts does not work.
 
 The nginx vhost `/etc/nginx/conf.d/ctt-server.conf` sets
 `root /var/www/ctt.ahogek.com/current;` with `open_file_cache` off, so a flip on the access host is
@@ -35,8 +45,8 @@ visible on the next request without a reload; only `/ctt-server/*` is tunneled t
 flip of the *staging* `current` is one `rename(2)` of a temporary symlink (`mv -T` on GNU
 coreutils). The same rename is performed on the access host in §3.4 and §4. A previous release is
 left untouched, so rollback never recompiles anything. `scripts/rollback.sh` performs that rename
-where the checkout and the root are on the same host; the access host has no checkout, so its flip
-is the explicit `ssh` recipe below.
+where a checkout and the root are on the same host; the access host has no checkout, so its flip is
+the explicit `ssh` recipe below.
 
 Concurrent release and rollback runs on a given root are refused by `<root>/.release.lock`. A failed
 run removes the lock; if a process was killed, confirm nothing is publishing before deleting a
@@ -45,12 +55,19 @@ stale lock by hand.
 ## 2. Before a release
 
 1. The commit is merged, reviewed and green in the gate that applies to it.
-2. The build host checkout is clean and its `HEAD` is that commit:
+2. Clone the commit that is to be published on the build host — there is no standing checkout:
 
    ```sh
+   ssh local-home-ubuntu
+   rm -rf /tmp/ctt-web-release && git clone https://github.com/AhogeK/ctt-web.git /tmp/ctt-web-release
+   cd /tmp/ctt-web-release
+   git checkout --detach <commit>
    git status --short        # must print nothing
    git rev-parse HEAD        # must equal the commit you intend to publish
    ```
+
+   The clone is disposable: remove it after the release so the next one starts from `origin/master`
+   rather than from whatever the last release left behind.
 
 3. **Load the toolchain in non-interactive shells.** Node is installed through nvm and is only on
    `PATH` in an interactive `~/.zshrc` login; `ssh host 'command'` does not source it, and
@@ -65,12 +82,14 @@ stale lock by hand.
    them (on the access host, via `sudo`):
 
    ```sh
-   ssh local-home-ubuntu 'mkdir -p /srv/ctt-web-staging && test -w /srv/ctt-web-staging'
+   ssh local-home-ubuntu 'mkdir -p /srv/ctt-web && test -w /srv/ctt-web'
    ssh dogyun-hk 'sudo install -d -m 0755 /var/www/ctt.ahogek.com/releases'
    ```
 
-5. `rsync` and `ssh` from the build host to `dogyun-hk` work for the release user; the vhost on the
-   access host already points `root` at `/var/www/ctt.ahogek.com/current`.
+5. Transport runs **from a workstation**, not from the build host: the build host has no `ssh`
+   route to `dogyun-hk`. The workstation can reach both; §3.3 pipes `tar` through it. The access
+   host login is `root`, so no `sudo` is needed. The vhost there already points `root` at
+   `/var/www/ctt.ahogek.com/current`.
 6. **The published branch carries product code only.** Agent tooling — `memory-bank/`, `AGENTS.md`,
    `DESIGN.md`, `.plans/`, `.omp/`, `.agents/`, `skills/`, `.claude/`, `.opencode/`, `SKILL_GRAPH.md`,
    `skills-lock.json` — stays on `develop`. A sync or cherry-pick run before this release must pass:
@@ -91,7 +110,8 @@ Do not work around either refusal: they exist so the recorded sha is the artifac
 
 ```sh
 source "$HOME/.nvm/nvm.sh"
-RELEASE_ROOT=/srv/ctt-web-staging scripts/release.sh --keep 5 <commit-ish>
+cd /tmp/ctt-web-release                       # the clone from §2.2
+RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 <commit-ish>
 ```
 
 The gates run in this order and stop the release on the first failure:
@@ -109,7 +129,7 @@ version: <package.json version>
 sha: <12-character commit sha>
 readlink current: releases/<version>-<short-sha>
 entry: /assets/index-<hash>.js
-root: /srv/ctt-web-staging
+root: /srv/ctt-web
 ```
 
 Check the staged tree. Nothing is served yet; these checks prove the artifact itself:
@@ -121,7 +141,7 @@ Check the staged tree. Nothing is served yet; these checks prove the artifact it
 - The assets `index.html` references exist and hash. Keep the output as evidence:
 
   ```sh
-  root=/srv/ctt-web-staging
+  root=/srv/ctt-web
   release="$root/$(readlink "$root/current")"
   cat "$release/release.json"
   sha256sum "$release/index.html"    # compare with indexSha256 in release.json
@@ -139,8 +159,8 @@ Check the staged tree. Nothing is served yet; these checks prove the artifact it
 Take the name from the staging symlink, then serve the staged tree locally:
 
 ```sh
-release=$(readlink /srv/ctt-web-staging/current | sed 's#^releases/##')
-cd "/srv/ctt-web-staging/releases/$release"
+release=$(readlink /srv/ctt-web/current | sed 's#^releases/##')
+cd "/srv/ctt-web/releases/$release"
 python3 -m http.server 8080 --bind 127.0.0.1   # leave this running
 ```
 
@@ -164,7 +184,7 @@ server {
     server_name ctt.ahogek.com;
     ssl_certificate     /path/from/the/live/vhost/fullchain.pem;
     ssl_certificate_key /path/from/the/live/vhost/privkey.pem;
-    root /srv/ctt-web-staging/releases/<name>;
+    root /srv/ctt-web/releases/<name>;
     location / { try_files $uri $uri/ /index.html; }
 }
 ```
@@ -180,17 +200,21 @@ curl --resolve ctt.ahogek.com:8443:127.0.0.1 -fsS -o /dev/null \
 
 ### 3.3 Transport to the access host
 
-The access host has no checkout and no toolchain; copy the immutable directory, not the checkout:
+The access host has no checkout and no toolchain; copy the immutable directory, not the checkout.
+The build host cannot reach the access host, so run this **from the workstation** — it plays one
+`tar` stream between two `ssh` connections. The target directory must not exist yet:
 
 ```sh
-release=$(readlink /srv/ctt-web-staging/current | sed 's#^releases/##')
-rsync -a --rsync-path='sudo rsync' "/srv/ctt-web-staging/releases/$release/" \
-  "dogyun-hk:/var/www/ctt.ahogek.com/releases/$release/"
-ssh dogyun-hk "sudo sha256sum /var/www/ctt.ahogek.com/releases/$release/index.html"
+release=$(ssh local-home-ubuntu 'readlink /srv/ctt-web/current | sed "s#^releases/##"')
+ssh local-home-ubuntu "tar -C /srv/ctt-web/releases -cf - '$release'" \
+  | ssh dogyun-hk "tar -C /var/www/ctt.ahogek.com/releases -xf -"
+ssh dogyun-hk "sha256sum /var/www/ctt.ahogek.com/releases/$release/index.html"
+ssh dogyun-hk "find /var/www/ctt.ahogek.com/releases/$release -type f | wc -l"
 ```
 
-The hash must equal `indexSha256` in `release.json`. Do not touch `current` yet: a transported
-release is inert until the flip.
+The hash must equal `indexSha256` in `release.json`, and the file count on both hosts must agree
+(`0.79.1` transported 145). A partial directory means the stream was cut: delete it and repeat, do
+not flip. Do not touch `current` yet: a transported release is inert until the flip.
 
 ### 3.4 Flip on the access host
 
@@ -200,14 +224,14 @@ off), no rebuild. Replace the example name with the one you transported:
 ```sh
 ssh dogyun-hk 'set -eu
 root=/var/www/ctt.ahogek.com
-name=0.79.0-b44a0cba1bdd
+name=0.79.1-27bab0f216ea
 test -f "$root/releases/$name/index.html"
 ln -s "releases/$name" "$root/.current.$$"
 mv -T "$root/.current.$$" "$root/current"
 readlink "$root/current"'
 ```
 
-Expected: `releases/0.79.0-b44a0cba1bdd` (or the name you chose). `scripts/rollback.sh` performs
+Expected: `releases/0.79.1-27bab0f216ea` (or the name you chose). `scripts/rollback.sh` performs
 the same rename where a checkout and the root are colocated; there is no checkout on `dogyun-hk`,
 which is why the flip is written out here.
 
@@ -265,6 +289,19 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
   200 application/javascript
   ```
 
+### 3.6 Publishes after the cutover
+
+Two releases followed, both built from `origin/master` and transported with §3.3:
+
+| Release | `createdAt` (UTC) | Carried |
+| --- | --- | --- |
+| `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser |
+| `0.79.1-27bab0f216ea` | `2026-12-14T16:26:45Z` | hCaptcha follows the interface language; full product name in the auth views; Renovate config; dependency security updates |
+
+`0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
+on both hosts, served entry `/assets/index-BUEKeF2U.js`, `indexSha256` `52b7b0…`, flipped with no
+nginx reload. `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` remain on disk as rollback targets.
+
 ## 4. Roll back (or go forward)
 
 **A release rollback is the symlink flip** — no gate, no install, no build, and no nginx reload
@@ -274,7 +311,7 @@ that is still in `releases/`:
 ```sh
 ssh dogyun-hk 'set -eu
 root=/var/www/ctt.ahogek.com
-name=0.78.3-725cb9696062
+name=0.79.0-b44a0cba1bdd
 test -f "$root/releases/$name/index.html"
 ln -s "releases/$name" "$root/.current.$$"
 mv -T "$root/.current.$$" "$root/current"
@@ -284,8 +321,8 @@ readlink "$root/current"'
 If a checkout and the root are colocated, `scripts/rollback.sh` performs the same rename:
 
 ```sh
-RELEASE_ROOT=/srv/ctt-web-staging scripts/rollback.sh --previous   # newest other release
-RELEASE_ROOT=/srv/ctt-web-staging scripts/rollback.sh 0.78.3-725cb9696062
+RELEASE_ROOT=/srv/ctt-web scripts/rollback.sh --previous   # newest other release
+RELEASE_ROOT=/srv/ctt-web scripts/rollback.sh 0.79.0-b44a0cba1bdd
 ```
 
 That form needs a checkout and root on the same host (the staging root here, or a future edge
@@ -339,11 +376,12 @@ Reach-back is exactly that window. With the default `3`, a third publish prunes 
 `current` unchanged because the directory is gone. §3.1 uses `--keep 5` for a longer incident
 window; `--keep 1` keeps no superseded release at all. Raising `--keep` only costs disk.
 
-The access host has no automatic pruning: `rsync` only adds `releases/<name>/`. Reach-back there is
-whatever has been transported. After the cutover drill's cleanup only `0.78.3-725cb9696062`
-remained; the `0.79.0-b44a0cba1bdd` publish added the first real second release, so both are on disk
-and §4's rollback now has a target. Never delete the release `readlink current` names or its last
-known good predecessor; disk is cheaper than an incident.
+The access host has no automatic pruning: the `tar` stream only adds `releases/<name>/`. Reach-back
+there is whatever has been transported. After the cutover drill's cleanup only
+`0.78.3-725cb9696062` remained; the `0.79.0-b44a0cba1bdd` publish added the first real second
+release, and `0.79.1-27bab0f216ea` the third — all on disk, so §4's rollback has two targets.
+Never delete the release `readlink current` names or its last known good predecessor; disk is
+cheaper than an incident.
 
 ## 6. Evidence to attach
 
@@ -366,8 +404,8 @@ before/after fingerprints and the reason it was taken.
 
 ## 7. Ownership
 
-The release owner owns the build-host checkout, the staging root (`/srv/ctt-web-staging`), the
-transport to `dogyun-hk`, the `current` flips, and the decision to roll back or fix forward. The
+The release owner owns the build-host clone and staging root (`/srv/ctt-web`), the `tar` transport
+to `dogyun-hk`, the `current` flips, and the decision to roll back or fix forward. The
 edge/reverse-proxy owner owns the nginx vhost that resolves `/var/www/ctt.ahogek.com/current` and
 the `/ctt-server/*` tunnel to the Caddy edge; that owner also decides when a config revert to
 `ctt-server.conf.good-*` is needed. The backend owner is not involved in a frontend release; the

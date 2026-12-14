@@ -103,24 +103,25 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.79.0-b44a0cba1bdd
+/var/www/ctt.ahogek.com/current -> releases/0.79.1-27bab0f216ea
 ```
 
-Both `0.79.0-b44a0cba1bdd` and the previous `0.78.3-725cb9696062` are on disk, so a rollback has a
-real target. `current` is a symlink and the only mutable state; `open_file_cache` is off, so the next
-request sees a flip. Only `/ctt-server/*` goes anywhere else: that prefix is tunneled to the Caddy
-edge in front of [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same
-origin.
+Three releases are on disk — `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062`
+— so a rollback has a real target. `current` is a symlink and the only mutable state;
+`open_file_cache` is off, so the next request sees a flip. Only `/ctt-server/*` goes anywhere else:
+that prefix is tunneled to the Caddy edge in front of
+[ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same origin.
 The production build sets `VITE_API_BASE_URL=/ctt-server` in `.env.production`.
 
 Releases are built here, not by the backend: `pnpm build` produces `dist/`, and
 [scripts/release.sh](scripts/release.sh) writes an immutable `releases/<version>-<sha>` directory to
-a staging root on the build host (`local-home-ubuntu`). That directory is copied to the access host
-(`dogyun-hk`), where nginx serves it through the `current` symlink; one atomic rename of that
-symlink publishes, rolls back or goes forward without a rebuild. The access host has no checkout
-and no Node/pnpm, so the flip is an explicit remote command rather than a local script call. The
-backend no longer publishes static artifacts. Host-by-host commands and the first cutover record
-are in [docs/release.md](docs/release.md).
+a staging root (`/srv/ctt-web`) on the build host (`local-home-ubuntu`), which keeps no standing
+checkout. That directory is streamed to the access host (`dogyun-hk`), where nginx serves it through
+the `current` symlink; one atomic rename of that symlink publishes, rolls back or goes forward
+without a rebuild. The access host has no checkout and no Node/pnpm, so the flip is an explicit
+remote command rather than a local script call. The backend no longer publishes static artifacts.
+Host-by-host commands live in [docs/release.md](docs/release.md), with the cutover and the publishes
+since.
 
 `/release.json` names the live build — version, commit, release, entry asset and `index.html` hash,
 written when the release is published. Because the SPA fallback answers unknown paths with

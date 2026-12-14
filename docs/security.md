@@ -277,7 +277,7 @@ upload source maps is a secret and never enters the bundle.
 
 | Field | Why it is there |
 | ----- | --------------- |
-| `release` | `package.json` version plus the short commit (`0.79.0+b44a0cb`), so two builds of the same version stay distinguishable |
+| `release` | `package.json` version plus the short commit (`0.79.1+27bab0f`), so two builds of the same version stay distinguishable |
 | `environment` | The Vite mode (`production` on a release build) |
 | Exception and stack trace | What failed, resolved back to the original source through uploaded source maps |
 | Request URL | Which page failed; URL query parameters are not collected at all |
