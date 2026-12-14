@@ -69,6 +69,14 @@ jobs:
       - name: Locale check
         run: pnpm check:i18n
 
+      # The published branch carries product code only. `git ls-tree` reads the commit already in the
+      # checkout, so this is one deterministic command with no network. On a pull request it checks the
+      # merged tree; on a push it checks what `master` now contains. A dispatch on another branch is not
+      # a statement about `master`, so it is skipped.
+      - name: Published branch carries no agent tooling
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+        run: node scripts/check-master-clean.mjs HEAD
+
       - name: Unit tests
         run: pnpm test:unit --run
 

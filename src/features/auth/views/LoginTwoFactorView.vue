@@ -177,7 +177,9 @@ onMounted(() => {
             <polyline points="12 6 12 12 16 14" />
           </svg>
         </div>
-        <span class="text-lg font-emphasis text-foreground dark:text-foreground">CTT</span>
+        <span class="whitespace-nowrap text-lg font-emphasis text-foreground dark:text-foreground"
+          >Code Time Tracker</span
+        >
       </div>
       <div
         :class="

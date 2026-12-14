@@ -1,0 +1,103 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Dependency updates for ctt-web, shaped like ctt-server: everything targets develop, in at most three concurrent pull requests.",
+    "One creation window a week (Monday 00:00-05:59 in Renovate's own timezone, which is UTC for the hosted app): a trickle of branches across the week costs more review attention than one batch a person can take in a sitting.",
+    "AGENTS.md section 4.7 is the contract this file encodes: TypeScript stays at exactly 6.0.3, the vite-plus cluster moves as one, and pnpm-workspace.yaml is edited by hand only."
+  ],
+  "extends": ["config:recommended", ":disableDependencyDashboard", ":semanticCommits"],
+  "baseBranchPatterns": ["develop"],
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "prConcurrentLimit": 3,
+  "schedule": ["* 0-5 * * 1"],
+  "packageRules": [
+    {
+      "description": "TypeScript is pinned to exactly 6.0.3, with no range, by AGENTS.md section 4.7: 7.x removes the programmatic APIs (findConfigFile, sys) that vue-tsc 3.x and @vue/compiler-sfc still call, so an automated bump fails type-check and build. Renovate cannot know when vue-tsc declares a typescript ^7 peer, so it must not open this pull request at all, not even a 6.x patch; the pin moves by hand once `pnpm view vue-tsc@latest peerDependencies` reports ^7 support and the user confirms.",
+      "matchPackageNames": ["typescript"],
+      "enabled": false
+    },
+    {
+      "description": "zod updates stay allowed, but they arrive with a manual step: pnpm-workspace.yaml pins peerDependencyRules.allowedVersions.zod to '^4.4.3' because @vee-validate/zod still declares a zod ^3.24.0 peer. The reminder travels in the pull request body, the only channel left once the dependency dashboard is disabled; zod can never go back to 3.x because 14 files use z.iso.datetime/z.email/z.uuid/z.url.",
+      "matchPackageNames": ["zod"],
+      "prBodyNotes": [
+        "zod is allowed to move, but `pnpm-workspace.yaml` holds `peerDependencyRules.allowedVersions.zod: '^4.4.3'` to absorb @vee-validate/zod's lagging `zod ^3.24.0` peer. If this pull request takes zod past that floor, update that entry in the same pull request (AGENTS.md section 4.7), or `pnpm install` starts warning again. zod cannot go back to 3.x: 14 files use `z.iso.datetime`, `z.email`, `z.uuid` or `z.url`."
+      ]
+    },
+    {
+      "description": "pnpm-workspace.yaml is a hand-written contract, not a manifest Renovate may rewrite: it holds the byte-identical allowedVersions entries that unblock the vite/vitest/zod peer graph plus the minimumReleaseAgeExclude allow-list for deliberately early versions. Disabled for every datasource, so no bot edit can quietly change a peer allowance.",
+      "matchFileNames": ["pnpm-workspace.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "vite-plus pins the exact vite, vitest and @vitest/coverage-v8 versions it can drive (vite is an npm alias to @voidzero-dev/vite-plus-core), and eslint-plugin-oxlint must match the oxlint binary that ships inside vite-plus. Split across pull requests these bump into a peer graph that installs but fails `vp check` and `pnpm build`, so the whole cluster, majors included, travels as one pull request.",
+      "matchPackageNames": [
+        "vite-plus",
+        "vite",
+        "@voidzero-dev/vite-plus-core",
+        "vitest",
+        "@vitest/coverage-v8",
+        "eslint-plugin-oxlint",
+        "oxlint"
+      ],
+      "groupName": "vite-plus toolchain"
+    },
+    {
+      "description": "@tailwindcss/vite is a plugin compiled against one tailwindcss release; migrating either alone cannot build. config:recommended already collapses the tailwindcss monorepo through group:monorepos, so this rule adds no new pull requests; it keeps the pair explicit and names it after the constraint so a future preset change cannot split them.",
+      "matchPackageNames": ["tailwindcss", "@tailwindcss/vite"],
+      "groupName": "tailwindcss"
+    },
+    {
+      "description": "The Vue surface this app owns (vue and @vue/*, vue-router, vue-i18n and @intlify/*, pinia and @pinia/testing, vee-validate and @vee-validate/*, vue-sonner, vue-echarts, @vitejs/plugin-vue, vue-tsc, eslint-plugin-vue, @vue/test-utils) is validated by one gate: type-check, build, unit and E2E. Their minors and patches are routine, so they arrive as one pull request instead of six; majors stay separate because a vue, vue-router or pinia major changes compiler, router or store contracts that deserve their own diff. config:recommended only groups the vue, vueuse, vue-language-tools and vitest monorepos, not this wider set.",
+      "matchPackageNames": [
+        "vue",
+        "@vue/*",
+        "vue-router",
+        "vue-i18n",
+        "@intlify/*",
+        "pinia",
+        "@pinia/testing",
+        "vee-validate",
+        "@vee-validate/*",
+        "vue-sonner",
+        "vue-echarts",
+        "@vitejs/plugin-vue",
+        "vue-tsc",
+        "eslint-plugin-vue",
+        "@vue/test-utils"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "vue ecosystem"
+    },
+    {
+      "description": "Actions are referenced by major tag (actions/checkout@v4, pnpm/action-setup@v4), so a major is the only update that matters; grouping them keeps the runner and token-contract review to one pull request, matching ctt-server.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "github actions majors"
+    },
+    {
+      "description": "config:recommended carries :semanticPrefixFixDepsChoreOthers, whose rule for the dependencies depType rewrites every runtime bump to fix(deps). AGENTS.md section 4.7 requires chore(deps) for automated bumps, so this rule runs after the presets and restores chore for runtime dependencies; dev dependencies and lockfile maintenance already commit as chore.",
+      "matchDepTypes": ["dependencies"],
+      "semanticCommitType": "chore"
+    }
+  ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**",
+    "dist/**",
+    "memory-bank/**",
+    ".plans/**",
+    ".omp/**",
+    ".agents/**",
+    "skills/**",
+    ".claude/**"
+  ]
+}

@@ -286,9 +286,7 @@ function statusClass(status: ApiKeyStatus): string {
       <div class="hidden md:block overflow-hidden rounded-lg border" data-testid="api-key-table">
         <table class="w-full">
           <caption class="sr-only">
-            {{
-              t('settings.apiKeys.tableCaption')
-            }}
+            {{ t('settings.apiKeys.tableCaption') }}
           </caption>
           <thead>
             <tr
