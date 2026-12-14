@@ -33,7 +33,8 @@ pnpm exec playwright test e2e/settings/language.spec.ts --project=chromium
 看板共享层（汇总字段与涨跌、最近会话与分组、奖杯卡家族与窗口）·
 认证页全套（登录 / 注册 / 忘记 / 两个成功页 / 验证邮箱 / 变更邮箱 / OAuth 回调与错误页 / 重发验证提示）·
 共享错误码表 `api.errors.*`（`mapApiErrorCode` 与 `getErrorMessage`）·
-`CaptchaWidget`（hCaptcha `hl` 跟随界面语言：`en` / `zh-CN`）·
+`CaptchaWidget`（hCaptcha `hl` 跟随界面语言：`zh-CN` / `zh-TW` → `zh`，其余 → `en`；映射在
+`src/lib/hcaptcha/index.ts`）·
 统计面板（页头 / 筛选器 / 九个面板标题 / 图表提示与无障碍摘要 / 年月选择器 / 图例单位词 / 时段命名）·
 成就页（页头 / 汇总 / 分区 / 倒计时 / 67 个阶梯名按代码映射）·
 排行榜（标题与副标题 / 维度与周期 / 空态错误态 / 分页 / 语言选择器 / 分数单位随语言 / 成长维度的正负说明）·
@@ -57,6 +58,8 @@ sidebar 的标题与 `Toggle Sidebar`。路由标题：`meta.titleKey` + `guard.
 
 ## 有意保留的英文（不是遗漏）
 
-品牌名（`Code Time Tracker` / `CTT`）· 认证展示卡的示例语言与终端行（TypeScript / Vue / Rust、
+品牌全称 `Code Time Tracker`（用户可见处；`CTT` 只留在 ticket 示例 `CTT-42` 与内部记录）·
+Passkey 的 `rp.name` 由服务端配置决定（前端透传，不是文案）·
+认证展示卡的示例语言与终端行（TypeScript / Vue / Rust、
 `TS 68%`）· 支持渠道名（Ko-fi / Afdian / Solana）· 落地页示例数据 ·
 服务端返回的设备名/项目名/语言名 · `lib/schemas` 的响应解析消息（不渲染，仅用于失败定位）。

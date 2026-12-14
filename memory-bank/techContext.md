@@ -77,17 +77,10 @@
     countdown in `AchievementsView.vue` now passes `scheduler: (cb) => useIntervalFn(cb, 60_000)`. Grep for
     `interval:` on the next VueUse bump; type-check is what surfaced it, tests could not (the view's spec mocks
     `useNow` wholesale, so a dead clock would still pass).
-  - **typescript 6.0.3 exact** — `-L` bumps it to 7.x every time (re-confirmed 2026-09-25, 10-09,
-    10-18 and 2026-10-27: it installs 7.0.2 each run ⇒ roll back `pnpm add -D typescript@6.0.3
-    --save-exact`). 7 is not forbidden — it is still **not runnable by the current toolchain**.
-    Owner directive 2026-10-27: upgrade to 7 **the moment Vue actually supports it**, do not stay
-    on 6.0.3 out of conservatism — so re-run this test on every update. Test by *running*, never by
-    the peer range (`vue-tsc`'s own peer is only `>=5.0.0`, so it *looks* compatible): install 7 and
-    run `vp run type-check`. Measured 2026-09-20 (ts 7.0.2) and again 2026-10-27 with **vue-tsc@latest
-    3.3.13**: it **cannot even start** — `ERR_PACKAGE_PATH_NOT_EXPORTED` for `./lib/tsc` at
-    `resolveTscPath` (TS 7 stopped exporting that programmatic API); `@typescript-eslint/*` (latest
-    8.72.1) still caps its peer at `<6.1.0`. ⇒ 6.0.3 retained. Upgrade only once type-check + build +
-    the full suite are green under 7. Re-pin: `pnpm add -D typescript@6.0.3 --save-exact`.
+  - **typescript 6.0.3 exact** — `-L` installs 7.x every run (re-confirmed 2026-09-25/10-09/10-18/10-27
+    ⇒ re-pin `pnpm add -D typescript@6.0.3 --save-exact`). Test by running: 7.0.2 under vue-tsc@latest
+    3.3.13 throws `ERR_PACKAGE_PATH_NOT_EXPORTED` for `./lib/tsc` at `resolveTscPath`, and
+    `@typescript-eslint/*` peers cap at `<6.1.0`. Upgrade once Vue supports it and the full gate is green.
   - **vitest + @vitest/coverage-v8 follow vite-plus's hard pin** — the number changes with the
     toolchain, the rule does not. `0.3.x`→4.1.11 (and `-L`'s 5.0.1 caused a dual-instance peer
     conflict); `1.0.0-rc.0`→5.0.1; `1.1.0`→5.0.3; **`1.3.0` and `1.4.0`→5.0.5** (verified 2026-10-27
@@ -123,6 +116,11 @@
   server skips the command, so a build inside it would leave the suite testing a stale bundle
   without saying so.
 
+- **Renovate — `.github/renovate.json`** — `config:recommended`, `baseBranchPatterns: [develop]`, one weekly
+  window, 3 concurrent PRs. TypeScript updates **disabled** (TS 7 breaks vue-tsc); vite-plus cluster,
+  tailwindcss pair and GitHub Actions majors are grouped; every bump commits `chore(deps)`; zod PRs carry an
+  `allowedVersions.zod` reminder; 17 `ignorePaths` cover the agent dirs. **Renovate reads only the default
+  branch's config** ⇒ sync this file to `master` first, then install the App (owner action).
 
 ## API Authentication
 

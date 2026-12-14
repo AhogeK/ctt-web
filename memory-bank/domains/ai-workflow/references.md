@@ -67,6 +67,14 @@ in `techContext.md` (pnpm workspace settings); the regression symptom is S9.
 | Never without ask   | `add`, `commit`, `push`, `rebase`, `merge`, `reset`, `stash`, `tag` |
 | Forbidden outright  | `git reset` restoring the tree to an earlier state (R17)         |
 
+**Master sync guard.** `node scripts/check-master-clean.mjs [<ref>]` (default `origin/master`) reads the ref's
+root entries and exits 1 naming any of the 11 `AGENT_ONLY_PATHS` (memory-bank, AGENTS.md, DESIGN.md, .plans,
+.omp, .agents, skills, .claude, .opencode, SKILL_GRAPH.md, skills-lock.json); exit 2 = ref unreadable. The list
+is byte-identical in `AGENTS.md` and `docs/release.md` — change all three together. CI runs it on master PR /
+push / dispatch only (develop keeps the manual fast gate). Its entry guard compares `realpathSync(argv[1])` with
+the module URL: through a symlink a raw string compare skips `main()` and exits 0 without reading a tree.
+6 node tests ride in `test:unit`.
+
 ## Headless Chrome (verification)
 
 Launch pattern used throughout this project:
@@ -93,6 +101,9 @@ Launch pattern used throughout this project:
 
 Decides the cherry-pick set for `master` (R6.5). Getting this wrong is how a document ends up on a
 branch it was deliberately kept off.
+
+Machine-readable authority for the top-level list: `AGENT_ONLY_PATHS` in `scripts/check-master-clean.mjs`
+(see Git facts); the bullets explain *why* each path is AI content.
 
 - `memory-bank/**` — **Yes** — Agent memory, governed by R24
 - `AGENTS.md` — **Yes** — Agent rules, AI-maintained

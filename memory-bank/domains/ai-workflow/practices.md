@@ -18,6 +18,9 @@ git checkout master && git cherry-pick <feat-hash> <version-hash>
 git diff develop master --stat -- src/ e2e/ package.json README.md   # must be empty
 ```
 
+Before publishing or syncing `master`, run `node scripts/check-master-clean.mjs <ref>` — the guard, not the
+diff, is the check that the agent-path filter held; a leak prints each offending root path (see `references.md`).
+
 ## Verification recipes
 
 | Purpose             | Command / method                                                   |

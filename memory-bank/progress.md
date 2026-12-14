@@ -157,6 +157,26 @@
   测试断言每个 advertised `--flag` 都被接受、`--repo` 失败且不碰 `current` ✓。
 - **切流实测**：`0.79.0` 于 17:35:35Z 落盘、17:36:11Z 翻链，未 reload；`0.78.3` 作为上一目录保留。
 
+## 2026-12-14：master 守卫 · captcha 语言 · 品牌全称 · Renovate
+
+- **#47 `219b528` master 同步守卫**：`scripts/check-master-clean.mjs` 读 ref 的根条目，按 `AGENT_ONLY_PATHS`
+  （11 条）逐条点名；6 条 node 测试并入 `test:unit`；CI 只在 master 的 PR / push / dispatch 跑（develop 仍只跑
+  手动快检）。清单在脚本、`AGENTS.md`、`docs/release.md` 三处逐字一致；入口用 `realpathSync(argv[1])` 比较，
+  堵住 symlink 下静默 exit 0 的 fail-open。master `fa7308f` 已清 701 个 agent 文件（tracked 1300→599），
+  守卫答 CONFIRM。
+- **#48 `77219e3` hCaptcha 跟随界面语言**：`zh-CN`/`zh-TW` → `zh` 的映射只在 `src/lib/hcaptcha/` 一处；切语言时
+  移除并重注入 api.js、清 `window.hcaptcha` 与旧 token；跨路由 mount 先核对已载语言；两次加载都失败时 widget 内
+  给重试按钮与本地化 `role=alert`（i18n 1124 键两侧对齐）。**库的 load promise 只 settle 一次**是重挂载空白的真因
+  （`VerifyCaptchaFailure` 独立复现）。
+  残余：首屏脚本被永久阻断（rejected promise）只能整页刷新，已写进 PR body。
+- **#49 `35350aa` 品牌全称**：用户可见处 CTT → Code Time Tracker（五个认证视图 + 两条 i18n）；Passkey 的
+  `rp.name` 真实值来自 ctt-server `application.yaml:252`，前端只透传；ticket 示例 `CTT-42` 与内部记录保留。
+- **#51 `dee2803` Renovate**：`config:recommended`；TypeScript 更新禁用（TS 7 断 vue-tsc）；vite-plus 集群、
+  tailwind 成对、actions major 分组；统一 `chore(deps)`；zod 用 `prBodyNotes` 提示 `allowedVersions.zod`；
+  `ignorePaths` 17 条。**边界**：Renovate 只读默认分支 master 的配置 ⇒ 先同步到 master 再安装 App（owner 操作）。
+- **issue #2 生产验收已关闭**：GitHub OAuth / Passkey / TOTP / 恢复码四条 PASS；follow-up 两条 —— 关闭 2FA 后的
+  单步登录待 #48 部署后复跑；真实 token 注册正向路径未独立复跑。
+
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
   新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。

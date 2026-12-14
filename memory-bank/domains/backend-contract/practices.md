@@ -152,6 +152,8 @@ const RESOURCE_401 = new Set(['AUTH_010', 'USER_014'])   // BOLA + business chec
 - 失败语义：`AUTH_032` 只消费浏览器挑战（`challengeToken` 仍可换用验证码），成功后 `challengeToken` 作废（`AUTH_026` 整步过期）。
 - 管理面需要近期认证（`AUTH_031`，10 分钟窗口）；`AUTH_018` = 不能删最后一条登录路径；两个登录端点**不带验证码**。
 - 删除最后一把后必须清本地「用过通行密钥」标记，否则登录页每次开一个空选择器。
+- **`rp.name` 是服务端配置，不是前端文案**：真实值在 ctt-server `application.yaml:252`
+  （`Code Time Tracker`）；前端只把 options 原样交给认证器，改品牌名要去后端改。
 
 ## 刷新令牌只在 Cookie（2026-11-04 · 后端 0.91.2）
 

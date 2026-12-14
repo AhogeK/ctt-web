@@ -78,6 +78,18 @@ z
 词条键路径的守卫：每段必须**以小写字母开头、只用字母数字**（`messages.test.ts`）——
 `api.errors.auth_001` ✗，`api.errors.auth001` ✓。
 
+## 第三方控件跟随语言：重载 API，不是改参数
+
+hCaptcha 把语言烘焙在 api.js 的 `hl` 参数里，`@hcaptcha/vue3-hcaptcha` 每个文档只注入一次，并在模块级
+缓存 load promise。因此切语言只改 prop 无效（`zh-CN` 也不是合法的 `hl` 值）。
+
+- 映射收在一处：`src/lib/hcaptcha/index.ts` 的 `resolveHcaptchaLanguage`（任何 `zh*` → `zh`，其余 → `en`）。
+- 切语言 = 移除脚本 → 清 `window.hcaptcha` 与旧 token → 用新 `hl` 重注入；映射后语言没变就不动，避免白重载。
+- 跨路由 mount 先用 `getLoadedHcaptchaLanguage()` 对账：库命中 `window.hcaptcha` 就短路，不会重读语言。
+- **load promise 只 settle 一次** ⇒ 失败后直接重挂 widget 会渲染在没有 API 的文档里；必须走自己的 loader 重试。
+- 两次都失败：widget 内给本地化 `role=alert` + 重试按钮，别让表单提交时才说验证码缺失。
+- 残余限制：首屏脚本被拒（rejected promise）后不会自动回来，只能整页刷新（已在 PR body 声明）。
+
 ## 时段与单位词按后端事实与中文说法
 
 时段命名必须对着后端的小时切分：`NIGHT 00–06 / MORNING 06–12 / DAYTIME 12–18 / EVENING 18–24`
