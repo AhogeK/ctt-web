@@ -76,6 +76,11 @@ const en = {
     accountSuspended: 'Account is disabled. Please contact support.',
     sessionSuspicious: 'Security alert: Suspicious activity detected. Please log in again.',
   },
+  pwa: {
+    updateAvailable: 'A new version is ready',
+    updateAvailableBody: 'Reload to switch to it. Nothing is lost: the page you are on stays put until you do.',
+    reload: 'Reload',
+  },
   oauth: {
     bind: {
       auth006: 'Your account is not active. Please verify your email.',

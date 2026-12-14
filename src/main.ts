@@ -13,6 +13,7 @@ import { UNAUTHORIZED_EVENT } from '@/lib/api/instance'
 import { vueQueryOptions } from '@/lib/query'
 import { reportOperationFailure } from '@/lib/utils/operation-failure'
 import { installObservability, reportError } from '@/lib/observability'
+import { registerPwa } from '@/lib/pwa'
 import { useAuthStore } from '@/stores/auth'
 import { RouteNames } from '@/router/route-names'
 
@@ -133,3 +134,7 @@ app.mount('#app')
 // Deliberately after mount: error reporting is useful evidence, never a first-paint dependency.
 // With no DSN configured this returns before importing the SDK.
 void installObservability()
+
+// Same rule, for the same reason: offline support is an improvement on a page that already works.
+// A development server has no built worker to register, so this returns before importing anything.
+void registerPwa()

@@ -345,6 +345,10 @@ export const useAuthStore = defineStore('auth', () => {
     // panels until the entries go stale. Every teardown path runs through here — sign-out, a
     // terminal auth error, and account deletion — so this is the one place that has to remember.
     queryClient.clear()
+    // The service worker needs no teardown here: it precaches this build's own files and declares no
+    // runtime cache, and `src/lib/pwa/pwa-policy.ts` denylists `/ctt-server`, so no authenticated
+    // response is ever stored to purge. The unit test over that policy fails if a runtime cache is
+    // added — that is what keeps this comment true, not another line of cleanup here.
   }
 
   /**
