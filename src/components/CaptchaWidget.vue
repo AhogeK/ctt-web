@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha'
+import { Button } from '@/components/ui/button'
+import { getLoadedHcaptchaLanguage, reloadHcaptchaApi, resolveHcaptchaLanguage } from '@/lib/hcaptcha'
 
 /**
  * Thin wrapper around `@hcaptcha/vue3-hcaptcha` for consistent CAPTCHA integration.
@@ -8,9 +11,15 @@ import VueHcaptcha from '@hcaptcha/vue3-hcaptcha'
  * Supports `v-model` for the captcha token and exposes a `reset()` method
  * so parent forms can clear the widget after submission (success or error).
  *
+ * The widget language lives in the API script's `hl` parameter, and the library
+ * injects that script only once, so a language change cannot take effect from a
+ * re-render alone. The wrapper reloads the script through `@/lib/hcaptcha`,
+ * keeps the widget unmounted while that happens, and drops the token that
+ * belonged to the old widget.
+ *
  * @example
  * ```vue
- * <CaptchaWidget v-model="captchaToken" :sitekey="siteKey" />
+ * <CaptchaWidget v-model="captchaToken" :sitekey="siteKey" language="zh-CN" />
  * ```
  */
 interface Props {
@@ -20,11 +29,11 @@ interface Props {
   theme?: 'light' | 'dark'
   /** Widget display size */
   size?: 'normal' | 'compact' | 'invisible'
-  /** ISO 639-2 language code for the widget UI */
+  /** Interface locale or an `hl` code; normalised to the code hCaptcha accepts */
   language?: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   /** Fired when the user successfully completes the captcha */
@@ -41,6 +50,66 @@ const emit = defineEmits<{
 const modelValue = defineModel<string | null>()
 
 const hcaptchaRef = ref<InstanceType<typeof VueHcaptcha> | null>(null)
+const { t } = useI18n()
+
+/** The `hl` value the widget should render in. */
+const hcaptchaLanguage = computed(() => resolveHcaptchaLanguage(props.language))
+
+/**
+ * An API left in the document by an earlier route can predate the current
+ * interface language: the library short-circuits on `window.hcaptcha` and never
+ * re-reads the language, so the widget reconciles before it mounts.
+ */
+const loadedLanguage = getLoadedHcaptchaLanguage()
+
+/** Whether the widget may render — false while the API reloads for a new language. */
+const apiReady = ref(loadedLanguage === null || loadedLanguage === hcaptchaLanguage.value)
+
+/** Whether both loader attempts failed, so the widget offers its own retry. */
+const loadFailed = ref(false)
+
+onMounted(() => {
+  if (!apiReady.value) void switchLanguage(hcaptchaLanguage.value)
+})
+
+/**
+ * Switches the whole widget over to `language`.
+ *
+ * The order matters: the widget unmounts before its script is removed (its
+ * teardown still holds the old API object), and the bound token is discarded
+ * because it was issued for a widget that no longer exists. The retry belongs
+ * here: the library's load promise is settled once, so a remount after a failed
+ * replacement would call `render` before the new script defines the API.
+ */
+async function switchLanguage(language: string): Promise<void> {
+  loadFailed.value = false
+  apiReady.value = false
+  modelValue.value = null
+  await nextTick()
+  try {
+    await reloadHcaptchaApi(language)
+  } catch (firstError) {
+    try {
+      await reloadHcaptchaApi(language)
+    } catch {
+      emit('error', firstError)
+      // Keep the widget unmounted: remounting now would let the library render
+      // against an undefined API and leave no captcha for the form to submit.
+      loadFailed.value = true
+      return
+    }
+  }
+  apiReady.value = true
+}
+
+watch(hcaptchaLanguage, (language) => {
+  void switchLanguage(language)
+})
+
+/** Retries the current language through the loader after a double failure. */
+function retryLoad(): void {
+  void switchLanguage(hcaptchaLanguage.value)
+}
 
 function onVerify(token: string) {
   modelValue.value = token
@@ -73,14 +142,20 @@ defineExpose({
 
 <template>
   <div class="flex justify-center">
+    <div v-if="loadFailed" class="flex flex-col items-center gap-2 text-center" role="alert">
+      <p class="text-sm text-destructive">{{ t('auth.common.captchaLoadFailed') }}</p>
+      <Button type="button" variant="outline" size="sm" @click="retryLoad">
+        {{ t('auth.common.tryAgain') }}
+      </Button>
+    </div>
     <VueHcaptcha
-      v-if="!modelValue"
+      v-else-if="apiReady && !modelValue"
       ref="hcaptchaRef"
-      :key="`${theme}-${language ?? 'auto'}`"
+      :key="`${theme}-${hcaptchaLanguage}`"
       :sitekey="sitekey"
       :theme="theme"
       :size="size"
-      :language="language"
+      :language="hcaptchaLanguage"
       :sentry="false"
       @verify="onVerify"
       @expired="onExpire"
