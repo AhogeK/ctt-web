@@ -227,6 +227,20 @@ describe('LoginView - hCaptcha integration', () => {
     resetMocks()
   })
 
+  describe('brand mark', () => {
+    it('shows the product name in full instead of the CTT shorthand', () => {
+      const wrapper = mount(LoginView, {
+        global: { stubs: { LoginForm: createLoginFormStub() } },
+      })
+
+      // The card's logotype is the one place the product names itself; a shorthand there is the
+      // regression this guards, so assert the exact text rather than a substring.
+      const marks = wrapper.findAll('span').filter((node) => node.text() === 'Code Time Tracker')
+      expect(marks).toHaveLength(1)
+      expect(wrapper.text()).not.toMatch(/\bCTT\b/)
+    })
+  })
+
   describe('captchaSiteKey passthrough', () => {
     it('passes captchaSiteKey from public config to LoginForm', () => {
       const wrapper = mount(LoginView, {

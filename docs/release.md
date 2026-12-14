@@ -71,6 +71,16 @@ stale lock by hand.
 
 5. `rsync` and `ssh` from the build host to `dogyun-hk` work for the release user; the vhost on the
    access host already points `root` at `/var/www/ctt.ahogek.com/current`.
+6. **The published branch carries product code only.** Agent tooling — `memory-bank/`, `AGENTS.md`,
+   `DESIGN.md`, `.plans/`, `.omp/`, `.agents/`, `skills/`, `.claude/`, `.opencode/`, `SKILL_GRAPH.md`,
+   `skills-lock.json` — stays on `develop`. A sync or cherry-pick run before this release must pass:
+
+   ```sh
+   node scripts/check-master-clean.mjs             # origin/master by default; exits 1 naming each path
+   ```
+
+   CI runs the same check on every pull request and push to `master`, against the checked-out tree.
+   Green here means the tree you are about to build and publish contains no agent content.
 
 The release script refuses a dirty tree and refuses a `HEAD` that is not the commit-ish you pass.
 Do not work around either refusal: they exist so the recorded sha is the artifact's sha.

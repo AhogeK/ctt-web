@@ -189,6 +189,18 @@ describe('RegisterView - hCaptcha integration', () => {
     resetMocks()
   })
 
+  describe('brand mark', () => {
+    it('shows the product name in full instead of the CTT shorthand', () => {
+      const wrapper = mount(RegisterView, {
+        global: { stubs: { RegisterForm: createRegisterFormStub() } },
+      })
+
+      const marks = wrapper.findAll('span').filter((node) => node.text() === 'Code Time Tracker')
+      expect(marks).toHaveLength(1)
+      expect(wrapper.text()).not.toMatch(/\bCTT\b/)
+    })
+  })
+
   describe('captchaSiteKey passthrough', () => {
     it('passes captchaSiteKey from public config to RegisterForm', () => {
       const wrapper = mount(RegisterView, {

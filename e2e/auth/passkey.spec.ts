@@ -135,7 +135,7 @@ async function installPasskeyApi(page: Page): Promise<void> {
       json: okEnvelope({
         publicKey: {
           challenge: 'bW9jay1jaGFsbGVuZ2U',
-          rp: { id: 'localhost', name: 'CTT' },
+          rp: { id: 'localhost', name: 'Code Time Tracker' },
           user: { id: 'dXNlci0x', name: 'test@example.com', displayName: 'Test User' },
           pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
           timeout: 60000,

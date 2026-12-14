@@ -10,6 +10,7 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { resolveHcaptchaLanguage } from '@/lib/hcaptcha'
 import { Eye, EyeOff, KeyRound } from '@lucide/vue'
 import { useThemeStore } from '@/stores/theme'
 import { i18n } from '@/i18n'
@@ -61,7 +62,7 @@ const form = useForm({
 const showPassword = shallowRef(false)
 const themeStore = useThemeStore()
 const captchaTheme = computed(() => (themeStore.isDark ? 'dark' : 'light'))
-const captchaLanguage = computed(() => (i18n.global.locale.value === 'zh-CN' ? 'zh-CN' : 'en'))
+const captchaLanguage = computed(() => resolveHcaptchaLanguage(i18n.global.locale.value))
 const captchaRef = ref<InstanceType<typeof CaptchaWidget> | null>(null)
 const passkey = usePasskeySignIn()
 /** Whether a passkey attempt is still waiting for the reader; one at a time, but not one ever. */

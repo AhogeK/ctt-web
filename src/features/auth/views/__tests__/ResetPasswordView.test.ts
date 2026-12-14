@@ -238,6 +238,16 @@ describe('ResetPasswordView', () => {
     resetMocks()
   })
 
+  describe('brand mark', () => {
+    it('shows the product name in full instead of the CTT shorthand', () => {
+      const wrapper = mount(ResetPasswordView)
+
+      const marks = wrapper.findAll('span').filter((node) => node.text() === 'Code Time Tracker')
+      expect(marks).toHaveLength(1)
+      expect(wrapper.text()).not.toMatch(/\bCTT\b/)
+    })
+  })
+
   describe('Success flow', () => {
     it('shows success toast and redirects to login on successful password reset', async () => {
       routeQueryState.value = { token: 'valid-reset-token' }
