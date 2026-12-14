@@ -61,11 +61,12 @@ export const PWA_MANIFEST: PwaManifest = {
 /**
  * `prompt`, not `autoUpdate`.
  *
- * `autoUpdate` replaces the worker (`skipWaiting`) and reloads open tabs the moment a new release
- * is found. A tab then runs the new HTML against routes and API paths it did not ship with — and
- * the release that produced them is already gone from the origin. The prompt keeps the decision,
- * and the cost of it, with the person: they reload when they are ready, one release replaces the
- * other, and nothing they were in the middle of is thrown away by a background swap.
+ * `autoUpdate` reloads the whole page the moment a release is found — the tab does come back on the
+ * new HTML, so this is not a consistency argument. The cost is that the reload is unasked for, and
+ * arrives whenever a deploy happens: a half-written API key, an open dialog, a scroll position, a
+ * form nobody submitted. This app's settings screens are exactly where that loss would land. The
+ * prompt lets the person take the new release at a moment that costs them nothing; the hourly
+ * update check in `register.ts` makes sure a long-lived tab still hears about a deploy.
  */
 export const PWA_REGISTER_TYPE = 'prompt'
 
@@ -91,8 +92,13 @@ export const PWA_NAVIGATE_FALLBACK = '/index.html'
  * `/ctt-server` is the production API (nginx tunnels it to the backend) and `/api` is the dev
  * server's proxy to the same thing. A navigation to either must reach the server so its own 401 or
  * 404 is the answer; the shell would turn a signed-out API path into a 200 page.
+ *
+ * `/release.json` is the other document nginx serves from the site root: a navigation to it must
+ * return the JSON record, not the shell. Any future root-level file published beside `index.html`
+ * that is *not* precached belongs here too — everything else the build emits is in the precache
+ * list, and the precache route answers it before the navigation fallback.
  */
-export const PWA_NAVIGATE_FALLBACK_DENYLIST: RegExp[] = [/^\/ctt-server(?:\/|$)/, /^\/api(?:\/|$)/]
+export const PWA_NAVIGATE_FALLBACK_DENYLIST: RegExp[] = [/^\/ctt-server(?:\/|$)/, /^\/api(?:\/|$)/, /^\/release\.json$/]
 
 export interface PwaWorkboxOptions {
   globPatterns: string[]

@@ -9,14 +9,14 @@
 
 ## 1. Where production lives
 
-| Thing                           | Location                                                                                            | Owner                                                                                          |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Frontend page and static assets | `https://ctt.ahogek.com/`, `/assets/*`, `/favicon.svg`, `/theme.js`, `/release.json`                | built from this repository; nginx on the access host serves `<root>/current`                   |
-| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                                        | ctt-server (backend), behind the Caddy edge; only `/ctt-server/*` is tunneled there            |
-| Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                 | release owner (build on `local-home-ubuntu`, flip on the access host)                          |
-| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers                        | nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host (`dogyun-hk`, VM81171)      |
-| Build host                      | `local-home-ubuntu`: temporary clone, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web` | ctt-web release owner                                                                          |
-| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                              | this repository's build — changing it requires a new build                                     |
+| Thing                           | Location                                                                                           | Owner                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Frontend page and static assets | `https://ctt.ahogek.com/`, `/assets/*`, `/favicon.svg`, `/theme.js`, `/release.json`               | built from this repository; nginx on the access host serves `<root>/current`              |
+| API                             | `https://ctt.ahogek.com/ctt-server/api/v1/*`                                                       | ctt-server (backend), behind the Caddy edge; only `/ctt-server/*` is tunneled there       |
+| Release root                    | `/var/www/ctt.ahogek.com/` — `current` → `releases/<version>-<sha>`                                | release owner (build on `local-home-ubuntu`, flip on the access host)                     |
+| Edge behaviour                  | TLS, static file serving, SPA fallback, cache headers, HTML security headers                       | nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host (`dogyun-hk`, VM81171) |
+| Build host                      | `local-home-ubuntu`: temporary clone, `scripts/release.sh`, Node/pnpm, staging root `/srv/ctt-web` | ctt-web release owner                                                                     |
+| Build-time API base             | `.env.production` sets `VITE_API_BASE_URL=/ctt-server`                                             | this repository's build — changing it requires a new build                                |
 
 The access host terminates TLS for ctt.ahogek.com and serves the release itself; the backend is not
 in that path. It has no checkout and no Node/pnpm: releases are built from a temporary clone on
@@ -162,22 +162,74 @@ The first cutover record, with the release it published and the drill that follo
 
 The build ships a service worker (`/sw.js`) that precaches this release's own files — the entry,
 the route chunks, styles, artwork — and answers navigations from a cached `index.html`. It caches
-nothing else: `/ctt-server/**` and `/api/**` are denied in the worker's navigation route, no runtime
-cache is configured, and cross-origin requests (Sentry, hCaptcha) never reach it. A signed-in
-response is therefore never replayed from disk, and signing out needs no cache purge.
+nothing else: `/ctt-server/**`, `/api/**` and `/release.json` are denied in the worker's navigation
+route, no runtime cache is configured, and cross-origin requests (Sentry, hCaptcha) never reach it.
+A signed-in response is therefore never replayed from disk, and signing out needs no cache purge.
 
-A tab that was already open keeps the release it loaded. The worker parks the new release as
-*waiting* rather than swapping it in, and the app offers "A new version is ready — Reload"; until
-someone accepts, that tab (and its API paths, which are the ones it shipped with) stays coherent.
-A new tab or a reload picks up the new release at once.
+**An installed browser serves the release its worker precached, not the one `current` points at.** A
+deploy does not change that on its own: the worker is told to wait (`skipWaiting: false`), the app
+offers "A new version is ready — Reload" and re-checks hourly, and until someone accepts, every tab
+in that browser — including a newly opened one — is answered from the precache it already has.
 
-That only works while the worker script is revalidated. **`/sw.js` and `/manifest.webmanifest` must
-be served with `Cache-Control: no-cache`** in the nginx vhost — a long-lived cache would freeze the
-worker and the prompt would never appear. Check it with:
+#### A rollback does not reach an installed browser
+
+Flipping `current` back to a release that predates the service worker is **invisible to a browser
+that installed one**. That release has no `sw.js`, so nginx's SPA fallback answers the worker's
+update request with `index.html` as `200 text/html`; the browser rejects it on the MIME type, no new
+worker installs, and the old worker keeps serving the newer release from its precache. The switch
+reaches only browsers that never installed the worker.
+
+Recovery, in order of preference:
+
+1. **Publish forward.** Build and serve a release containing the fix. Its `sw.js` installs the
+   normal way, and installed browsers get the prompt on their next navigation or hourly check.
+2. **Publish a build with the kill switch.** `VITE_PWA_SELF_DESTROY=1 pnpm build-only` (then the
+   usual publish) emits a `sw.js` that calls `registration.unregister()` and deletes every cache on
+   its next start. The release can otherwise be identical to what `current` serves. Installed
+   browsers drop the worker at their next update check and load from the network afterwards. Use it
+   when the worker itself is what has to go.
+   **`VITE_DISABLE_PWA=1` is not this switch**: it only stops the new build from registering, and an
+   installed worker is never visited again, so it stays in place with its caches.
+3. **One browser, now.** DevTools → Application → Service Workers → _Unregister_, then Storage →
+   _Clear site data_. That person sees the served release immediately; nobody else is affected.
+
+A rollback between two releases that both carry `sw.js` works through the normal update path: the
+rolled-back release installs as a new worker and the prompt appears.
+
+#### Serving the worker script
+
+`/sw.js` and `/manifest.webmanifest` must be served `Cache-Control: no-cache`, or the browser keeps
+the worker script it cached and the update check never sees a new one. Check a live origin with:
 
 ```sh
+export BASE=${BASE:-https://ctt.ahogek.com}
 curl -fsSI "$BASE/sw.js" | grep -i '^cache-control'
+# expected: cache-control: no-cache
 ```
+
+Put the header in a location matching exactly those two files, and mind nginx's inheritance rule:
+`add_header` does not merge — a `location` block that declares **any** `add_header` drops every
+`add_header` it would have inherited from `server`. The six security headers
+([dev-handbook.md](dev-handbook.md) §8: `Content-Security-Policy`, `X-Frame-Options`,
+`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`)
+must therefore be repeated inside that block, or they disappear from `sw.js` and `manifest.webmanifest`
+responses:
+
+```nginx
+location = /sw.js {
+    add_header Cache-Control "no-cache" always;
+    # repeat the six security headers from dev-handbook.md §8 here, or this block drops them
+}
+
+location = /manifest.webmanifest {
+    add_header Cache-Control "no-cache" always;
+    # same six headers again
+}
+```
+
+Do **not** set this at `server` level: hashed files under `/assets/` are meant to stay immutable, and
+a server-wide `no-cache` would give that up. If no location block is wanted at all, the vhost edit
+has to reach the two paths some other way — any of them still repeats the security headers.
 
 ## 3. Health checks
 
@@ -401,15 +453,15 @@ A parsed object means the API path and proxy are correct for this browser. An HT
 
 ## 5. Who owns which step
 
-| Step                                                                       | Owner                                                        | Evidence to attach                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| Build on `local-home-ubuntu`, transport to `dogyun-hk`, flip `current`     | ctt-web release owner                                        | Release name and sha, `release.json`, `readlink current`    |
-| Serve `<root>/current`: `index.html`, `/assets/*`, `/release.json`, SPA fallback, TLS, HTML headers | edge/reverse proxy owner — nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host | `curl -sSI` output, `readlink current`, vhost change        |
-| Tunnel `/ctt-server/*` to the Caddy edge                                   | edge/reverse proxy owner                                     | The tunnel configuration and the API response headers        |
-| Decide and perform a rollback or forward fix                               | ctt-web release owner                                        | Before/after fingerprints, health checks, release names     |
-| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers       | ctt-server (backend) owner                                   | `x-trace-id`, UTC timestamp, request path, response body    |
-| Public config values (`termsVersion`, `captchaSiteKey`)                    | backend configuration                                        | Response from §3.2                                          |
-| `VITE_*` values baked into the bundle                                      | ctt-web release owner                                        | The build named by the served `release.json`                |
+| Step                                                                                                | Owner                                                                                         | Evidence to attach                                       |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Build on `local-home-ubuntu`, transport to `dogyun-hk`, flip `current`                              | ctt-web release owner                                                                         | Release name and sha, `release.json`, `readlink current` |
+| Serve `<root>/current`: `index.html`, `/assets/*`, `/release.json`, SPA fallback, TLS, HTML headers | edge/reverse proxy owner — nginx vhost `/etc/nginx/conf.d/ctt-server.conf` on the access host | `curl -sSI` output, `readlink current`, vhost change     |
+| Tunnel `/ctt-server/*` to the Caddy edge                                                            | edge/reverse proxy owner                                                                      | The tunnel configuration and the API response headers    |
+| Decide and perform a rollback or forward fix                                                        | ctt-web release owner                                                                         | Before/after fingerprints, health checks, release names  |
+| `/ctt-server/api/v1/*` responses, status codes, cookies, API headers                                | ctt-server (backend) owner                                                                    | `x-trace-id`, UTC timestamp, request path, response body |
+| Public config values (`termsVersion`, `captchaSiteKey`)                                             | backend configuration                                                                         | Response from §3.2                                       |
+| `VITE_*` values baked into the bundle                                                               | ctt-web release owner                                                                         | The build named by the served `release.json`             |
 
 No frontend key, DSN or token belongs in this repository. If a check needs a credential, it is not a
 check this runbook performs — hand it to the owner above.
@@ -418,10 +470,10 @@ check this runbook performs — hand it to the owner above.
 
 ### 6.1 The page is blank, shows an old build, or fails to load a chunk
 
-|              |                                                                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First checks | §3.1, §3.3; console for a chunk `404`; compare the live fingerprint with the intended build                                                                                                                     |
-| Likely owner | Frontend release, then edge cache                                                                                                                                                                               |
+|              |                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First checks | §3.1, §3.3; console for a chunk `404`; compare the live fingerprint with the intended build                                                                                                                                                           |
+| Likely owner | Frontend release, then edge cache                                                                                                                                                                                                                     |
 | Action       | Reload once. If the asset is `404`, have the release owner verify the served build against `<root>/current` and roll back if needed (a rollback is a release action owned by the release owner). Do not copy files by hand into the served directory. |
 
 ### 6.2 The page loads but sign-in, data or writes fail
@@ -434,10 +486,10 @@ check this runbook performs — hand it to the owner above.
 
 ### 6.3 The API path returns HTML, or the browser blocks API requests
 
-|              |                                                                                                                                                                                                                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First checks | `content-type` on the response; console CSP message; request prefix in the Network panel                                                                                                                                                                                                        |
-| Likely owner | Edge (missing `/ctt-server` proxy or an HTML fallback catching the API) or frontend release (wrong `VITE_API_BASE_URL` baked in)                                                                                                                                                                |
+|              |                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First checks | `content-type` on the response; console CSP message; request prefix in the Network panel                                                                                                                                                                                                                                 |
+| Likely owner | Edge (missing `/ctt-server` proxy or an HTML fallback catching the API) or frontend release (wrong `VITE_API_BASE_URL` baked in)                                                                                                                                                                                         |
 | Action       | If `curl` from §3.2 returns JSON but the browser gets HTML, compare the request URL with the live bundle's base. If `curl` also gets HTML, the `/ctt-server` tunnel is missing; hand it to the edge owner. If CSP names a blocked origin, update the vhost policy and the meta CSP together, then publish a new release. |
 
 When a fix is not a release action, keep it read-only: collect the outputs above, identify the

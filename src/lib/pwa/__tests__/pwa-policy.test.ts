@@ -67,14 +67,29 @@ describe('service worker policy', () => {
     expect(PWA_NAVIGATE_FALLBACK).toBe('/index.html')
   })
 
-  it.each(['/ctt-server/api/v1/users/me', '/ctt-server', '/api/v1/auth/login', '/api'])(
-    'sends %s to the server instead of answering it from the cache',
-    (path) => {
-      const { navigateFallbackDenylist } = createWorkboxOptions()
+  it.each([
+    '/ctt-server/api/v1/users/me',
+    '/ctt-server',
+    '/api/v1/auth/login',
+    '/api',
+    // A document nginx serves from the site root, not a build artifact: the shell would turn the
+    // release record into `200 text/html`.
+    '/release.json',
+  ])('sends %s to the server instead of answering it from the cache', (path) => {
+    const { navigateFallbackDenylist } = createWorkboxOptions()
 
-      expect(navigateFallbackDenylist.some((pattern) => pattern.test(path))).toBe(true)
-    },
-  )
+    expect(navigateFallbackDenylist.some((pattern) => pattern.test(path))).toBe(true)
+  })
+
+  it('denies the three root paths that are not the app, and nothing else', () => {
+    // Adding a fourth means another non-precached document is published beside index.html; adding
+    // an app path here would make that navigation fall through to the network and 404 offline.
+    expect(createWorkboxOptions().navigateFallbackDenylist.map(String)).toEqual([
+      '/^\\/ctt-server(?:\\/|$)/',
+      '/^\\/api(?:\\/|$)/',
+      '/^\\/release\\.json$/',
+    ])
+  })
 
   it.each(['/', '/dashboard', '/settings/security'])('serves %s from the precached shell', (path) => {
     const { navigateFallbackDenylist } = createWorkboxOptions()

@@ -14,12 +14,12 @@
 
 ## 1. Hosts and paths
 
-| Host | Path | Purpose |
-| --- | --- | --- |
-| `local-home-ubuntu` | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout |
-| `local-home-ubuntu` | `/srv/ctt-web/` | staging root: `releases/<name>/` and a local `current` |
-| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/` | immutable release directory, written by the `tar` stream in §3.3 |
-| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current` | the symlink nginx serves; the only mutable state |
+| Host                  | Path                                                      | Purpose                                                                    |
+| --------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `local-home-ubuntu`   | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout |
+| `local-home-ubuntu`   | `/srv/ctt-web/`                                           | staging root: `releases/<name>/` and a local `current`                     |
+| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/`                | immutable release directory, written by the `tar` stream in §3.3           |
+| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current`                         | the symlink nginx serves; the only mutable state                           |
 
 `<root>` is whatever `--root DIR` or `RELEASE_ROOT` selects. Without either, scripts default to the
 checkout root, which is convenient for local dry runs and is gitignored. **The two real roots are
@@ -42,7 +42,7 @@ visible on the next request without a reload; only `/ctt-server/*` is tunneled t
 
 `scripts/release.sh` builds in the build host's `dist/`, writes a hidden staging directory under
 `releases/`, then renames it into place: a release directory never contains a partial build. Its
-flip of the *staging* `current` is one `rename(2)` of a temporary symlink (`mv -T` on GNU
+flip of the _staging_ `current` is one `rename(2)` of a temporary symlink (`mv -T` on GNU
 coreutils). The same rename is performed on the access host in §3.4 and §4. A previous release is
 left untouched, so rollback never recompiles anything. `scripts/rollback.sh` performs that rename
 where a checkout and the root are on the same host; the access host has no checkout, so its flip is
@@ -247,9 +247,10 @@ export BASE=https://ctt.ahogek.com
 - `$BASE/release.json` returns the `version`, `commit` and `entry` just printed.
 - In a browser, load `/`, then a deep route such as `/settings/profile` and the sign-in page.
   Console and Network must show no chunk `404` and no fatal error.
-- A tab that was already open keeps the previous release until its "A new version is ready" prompt
-  is accepted; a fresh tab shows the new one immediately. That is the service worker's design, not
-  a caching fault — see [operations.md](operations.md) §2.4.
+- A browser that has installed the service worker keeps the release that worker precached — in every
+  tab, a newly opened one included — until its "A new version is ready" prompt is accepted. Only a new
+  `sw.js` reaches it. That is the design, not a caching fault; the consequences for rollback are in
+  [operations.md](operations.md) §2.4.
 - The entry production serves equals the `entry` just printed, and `release.json`'s `indexSha256`
   equals the hash from the artifact snippet above.
 
@@ -296,9 +297,9 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 Two releases followed, both built from `origin/master` and transported with §3.3:
 
-| Release | `createdAt` (UTC) | Carried |
-| --- | --- | --- |
-| `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser |
+| Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
+| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser              |
 | `0.79.1-27bab0f216ea` | `2026-12-14T16:26:45Z` | hCaptcha follows the interface language; full product name in the auth views; Renovate config; dependency security updates |
 
 `0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
@@ -338,6 +339,15 @@ List the reachable releases on the access host before choosing:
 ```sh
 ssh dogyun-hk 'ls -1dt /var/www/ctt.ahogek.com/releases/*/'
 ```
+
+**A rollback to a release without a service worker does not reach browsers that installed one.** The
+worker is still running from the newer release; it asks for `/sw.js`, gets the SPA fallback
+(`index.html` as `200 text/html`) because the older release has no such file, and refuses it on the
+MIME type — so it keeps serving the newer release from its precache. Curl checks all pass while
+affected browsers still show the release you rolled back from. Choose the recovery deliberately:
+publish forward, publish a build with `VITE_PWA_SELF_DESTROY=1` (a `sw.js` that unregisters itself and
+deletes its caches), or clear site data per browser. The ladder is in
+[operations.md](operations.md) §2.4.
 
 Verify the flip:
 
@@ -390,15 +400,15 @@ cheaper than an incident.
 
 Write these into the release record (issue, changelog or handoff) for both publish and rollback:
 
-| Field | Collectible | How to capture it |
-| --- | --- | --- |
-| version and sha | staging or serving root | the summary above, or `cat <root>/releases/<release>/release.json` |
-| entry fingerprint | staging or serving root | `entry:` in the summary, or `cat <root>/releases/<release>/release.json` |
-| artifact summary | staging or serving root | the `index.html` and referenced-asset hashes from the §3.1 snippet |
-| served path | production | `readlink /var/www/ctt.ahogek.com/current` and the served `/release.json` |
-| page, asset and API checks | production | the `curl` outputs from [operations.md](operations.md) §3 |
-| browser result | production | the route you loaded, its console errors (none expected) and the entry it requested |
-| served fingerprint equals `entry` | production | the `entry` production returns, compared with `release.json` |
+| Field                             | Collectible             | How to capture it                                                                   |
+| --------------------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
+| version and sha                   | staging or serving root | the summary above, or `cat <root>/releases/<release>/release.json`                  |
+| entry fingerprint                 | staging or serving root | `entry:` in the summary, or `cat <root>/releases/<release>/release.json`            |
+| artifact summary                  | staging or serving root | the `index.html` and referenced-asset hashes from the §3.1 snippet                  |
+| served path                       | production              | `readlink /var/www/ctt.ahogek.com/current` and the served `/release.json`           |
+| page, asset and API checks        | production              | the `curl` outputs from [operations.md](operations.md) §3                           |
+| browser result                    | production              | the route you loaded, its console errors (none expected) and the entry it requested |
+| served fingerprint equals `entry` | production              | the `entry` production returns, compared with `release.json`                        |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
 neither the build nor the directory. Attach the `release.json`, the `index.html`/asset hashes,

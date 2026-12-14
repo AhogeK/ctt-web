@@ -249,6 +249,11 @@ export default defineConfig({
       injectRegister: false,
       manifest: PWA_MANIFEST,
       workbox: createWorkboxOptions(),
+      // Emergency switch, documented in docs/operations.md §2.4. A build with
+      // `VITE_PWA_SELF_DESTROY=1` emits a `sw.js` that unregisters itself and deletes its caches on
+      // the next start — the only way to take a worker away from a browser that already installed
+      // one. `VITE_DISABLE_PWA` alone cannot: it stops registration, and nothing re-visits `sw.js`.
+      selfDestroying: process.env.VITE_PWA_SELF_DESTROY === '1',
       // A development server serves modules it translates on demand; there is no built worker, and
       // a stale one would make `pnpm dev` lie about which code is running.
       devOptions: { enabled: false },
