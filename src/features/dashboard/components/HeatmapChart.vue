@@ -479,9 +479,7 @@ watch(palette, render)
     <div
       class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] tracking-wide text-muted-foreground/90"
     >
-      <span
-        >{{ t('dashboard.heatmap.activeDays') }} <span class="tabular-nums">{{ activeDays }}</span></span
-      >
+      <span>{{ t('dashboard.heatmap.activeDays') }} <span class="tabular-nums">{{ activeDays }}</span></span>
       <span v-if="streaks.data.value">
         {{ t('dashboard.heatmap.maxStreak') }}
         <span class="tabular-nums">{{ t('dashboard.heatmap.days', { days: streaks.data.value.max }) }}</span> ·
