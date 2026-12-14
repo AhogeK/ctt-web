@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha'
-import { reloadHcaptchaApi, resolveHcaptchaLanguage } from '@/lib/hcaptcha'
+import { getLoadedHcaptchaLanguage, reloadHcaptchaApi, resolveHcaptchaLanguage } from '@/lib/hcaptcha'
 
 /**
  * Thin wrapper around `@hcaptcha/vue3-hcaptcha` for consistent CAPTCHA integration.
@@ -52,8 +52,19 @@ const hcaptchaRef = ref<InstanceType<typeof VueHcaptcha> | null>(null)
 /** The `hl` value the widget should render in. */
 const hcaptchaLanguage = computed(() => resolveHcaptchaLanguage(props.language))
 
+/**
+ * An API left in the document by an earlier route can predate the current
+ * interface language: the library short-circuits on `window.hcaptcha` and never
+ * re-reads the language, so the widget reconciles before it mounts.
+ */
+const loadedLanguage = getLoadedHcaptchaLanguage()
+
 /** Whether the widget may render — false while the API reloads for a new language. */
-const apiReady = ref(true)
+const apiReady = ref(loadedLanguage === null || loadedLanguage === hcaptchaLanguage.value)
+
+onMounted(() => {
+  if (!apiReady.value) void switchLanguage(hcaptchaLanguage.value)
+})
 
 /**
  * Switches the whole widget over to `language`.

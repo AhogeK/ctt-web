@@ -141,4 +141,48 @@ describe('reloadHcaptchaApi', () => {
     await expect(reload).resolves.toBeUndefined()
     expect(scriptTags()).toHaveLength(1)
   })
+
+  it('serves a queued language after the previous replacement fails', async () => {
+    installLoadedApi('en')
+
+    const toChinese = reloadHcaptchaApi('zh')
+    // The second switch arrives while the Chinese script is still loading.
+    const toEnglish = reloadHcaptchaApi('en')
+    const chineseScript = currentScript()
+    expect(currentHl()).toBe('zh')
+
+    chineseScript.dispatchEvent(new Event('error'))
+    await flushPromises()
+
+    // The failed tag is gone and the queued request produced its own script.
+    const englishScript = currentScript()
+    expect(englishScript).not.toBe(chineseScript)
+    expect(scriptTags()).toHaveLength(1)
+    expect(currentHl()).toBe('en')
+
+    finishLoad(englishScript)
+    await Promise.all([toChinese, toEnglish])
+
+    expect(scriptTags()).toHaveLength(1)
+    expect(currentHl()).toBe('en')
+  })
+
+  it('removes a failed replacement and retries cleanly afterwards', async () => {
+    installLoadedApi('en')
+
+    const failed = reloadHcaptchaApi('zh')
+    currentScript().dispatchEvent(new Event('error'))
+    await expect(failed).rejects.toThrow('Failed to load the hCaptcha API')
+
+    // Nothing broken is left for the library to mistake for a load in progress.
+    expect(scriptTags()).toHaveLength(0)
+    expect(hcaptchaGlobal.hcaptcha).toBeUndefined()
+
+    const retry = reloadHcaptchaApi('zh')
+    const retriedScript = currentScript()
+    expect(currentHl()).toBe('zh')
+    finishLoad(retriedScript)
+    await expect(retry).resolves.toBeUndefined()
+    expect(scriptTags()).toHaveLength(1)
+  })
 })

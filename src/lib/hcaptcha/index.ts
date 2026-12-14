@@ -69,6 +69,22 @@ function loadedLanguage(script: Element): string | null {
   return new URL(src).searchParams.get('hl')
 }
 
+/**
+ * The language of the API already loaded in the document.
+ *
+ * A widget mounted later on another route inherits whatever script the previous
+ * route left behind; the library short-circuits on `window.hcaptcha` and never
+ * re-reads the language, so a mount has to compare this value with its own.
+ *
+ * @returns the loaded `hl`, or `null` when no API is loaded (a first mount,
+ * where the library injects the script with the current language itself)
+ */
+export function getLoadedHcaptchaLanguage(): string | null {
+  const script = document.getElementById(HCAPTCHA_SCRIPT_ID)
+  if (!script || !apiLoaded()) return null
+  return loadedLanguage(script)
+}
+
 /** Discards the API script and the API object it defined. */
 function unloadHcaptchaApi(): void {
   document.getElementById(HCAPTCHA_SCRIPT_ID)?.remove()
@@ -155,8 +171,16 @@ async function drainReloads(): Promise<void> {
     try {
       await injectHcaptchaApi(language)
     } catch (error) {
-      pendingLanguage = null
-      throw error
+      // A failed script must not stay: the library treats its element id as
+      // "already loading" and would never inject again, and a half-executed
+      // script may have left a broken global behind.
+      unloadHcaptchaApi()
+      if (pendingLanguage === null || pendingLanguage === language) {
+        pendingLanguage = null
+        throw error
+      }
+      // A newer language is queued; the shared promise serves it, so this
+      // failure does not reach the callers waiting on the final language.
     }
   }
 }

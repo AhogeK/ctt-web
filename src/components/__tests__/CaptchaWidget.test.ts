@@ -198,18 +198,40 @@ describe('CaptchaWidget', () => {
     expect(scriptTags()).toHaveLength(1)
   })
 
-  it('keeps the loaded API script when the language does not change', async () => {
-    const initialScript = installLoadedApi('en')
+  it('replaces an API left by an earlier route before mounting', async () => {
+    // The state after a language switch on a page without a widget and a
+    // client-side route change back to a form: the document still holds `en`.
+    installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'zh-CN' },
+    })
+
+    // The stale widget is not rendered; the replacement is already requested.
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+    await flushPromises()
+
+    const injected = document.getElementById(SCRIPT_ID) as HTMLScriptElement
+    expect(scriptTags()).toHaveLength(1)
+    expect(new URL(injected.src).searchParams.get('hl')).toBe('zh')
+
+    finishLoad(injected)
+    await flushPromises()
+
+    const stub = wrapper.findComponent({ name: 'VueHcaptchaStub' })
+    expect(stub.exists()).toBe(true)
+    expect(stub.props('language')).toBe('zh')
+  })
+
+  it('leaves the first mount to the library', async () => {
     const wrapper = mount(CaptchaWidget, {
       props: { sitekey: SITEKEY, language: 'en' },
     })
-
-    await wrapper.setProps({ language: 'en' })
     await flushPromises()
 
-    expect(document.getElementById(SCRIPT_ID)).toBe(initialScript)
-    expect(scriptTags()).toHaveLength(1)
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    // No script exists yet, so the wrapper does not race the library's own
+    // injection with the language the widget was configured with.
+    expect(scriptTags()).toHaveLength(0)
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
   })
 
   it('clears the bound token when the language changes', async () => {
