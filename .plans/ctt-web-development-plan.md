@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 增强项待做） | 生产 0.79.3 · Sentry 已验收；Renovate 待核；安全头归后端，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 增强项待做） | 生产 0.79.3 · Sentry 已验收；Renovate 已核（#55 关闭 / #56 合入）；安全头归后端，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1509,10 +1509,16 @@ stateDiagram-v2
 
 - [ ] PWA：`vite-plugin-pwa`，Service Worker 只缓存静态资源，更新策略与登出/清缓存路径明确；不缓存认证响应。
 - [ ] Sonar 全量规则：SonarQube Cloud + GitHub Actions（公开仓免费），token 不入库；接入前继续用 oxlint 能覆盖的规则，覆盖不了的明说。
-- [ ] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
+- [x] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
   （2026-12-15：配置已随 #51 合入 master，`app/renovate` 开出 #55/#56，但无 check、无合并，生效待核。）
+  （2026-12-16 复核：生效已确认。#56（@tsconfig/node24 → 24.0.6 patch）2026-12-14T17:10:46Z 合入 develop
+  （`946730f`）；#55（node24 → node26 replacement）17:11:10Z 关闭，未合入。关闭后由 `0a82d29` 在
+  `.github/renovate.json` 增加 rule：`matchPackageNames: ["@tsconfig/node24"]` +
+  `matchUpdateTypes: ["replacement"]` + `enabled: false`——engines 仍允许 ≥20.19/≥22.12、CI 钉 22，
+  换 node26 base 会把 target/lib 抬到 es2025 并丢掉 `strict`，属人工决策。提交前缀均为 `chore(deps)`。
+  截至 2026-12-16 无新 renovate PR / 分支，属正常（当前依赖无可用更新或未到上限）。）
 
-#### 7.10 发布就绪状态（2026-12-15）
+#### 7.10 发布就绪状态（2026-12-16）
 
 - **线上**：`current` = `0.79.3-4e2de7d00564`（entry `/assets/index-ClK0yU9j.js`，`indexSha256 1b9f9eb4…1969a845`）；
   2026-12-15 落盘并切流（146 个文件），`/release.json` 的 version / commit / entry / hash 与线上 `curl` 一致；
@@ -1528,13 +1534,21 @@ stateDiagram-v2
 - **master 与 develop**：产品路径（`src`、`public`、`scripts`、`.github`、依赖与文档）逐字节一致；
   `origin/master` 不含任何 agent 文件（#46 清掉 701 个），每笔同步的 `check-master-clean` 守卫均绿
   （#52 / #53 / #58；master `4e2de7d` 即 0.79.3 的同步落点）。
-- **Renovate（未生效，待核）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56；
-  两条分支都没有 check、也没有合并，截至 2026-12-15 没有任何 renovate 改动进入 develop，不写成「已生效」。
-- **未合并**：#55 / #56（Renovate 依赖 PR）；无其他 open PR。
+- **Renovate（已生效，2026-12-16 核实）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56。
+  历史观察（2026-12-15）：两条分支当时都没有 check、也没有合并，没有任何 renovate 改动进入 develop，故未写成「已生效」。
+  复核：#56 于 2026-12-14T17:10:46Z 由 owner 合入 develop（`946730f`，`chore(deps)`），是 renovate 的第一笔落地；
+  #55（node24 → node26 replacement）17:11:10Z 关闭，改由 `0a82d29` 的 rule 永久禁用该 replacement。
+  截至 2026-12-16 无新 renovate PR / 分支，属正常：当前依赖无可用更新或未到上限。
+- **未合并**：无 open PR（#56 已合入、#55 已关闭并加 rule 抑制）；远端残留 `renovate/tsconfig-node24-replacement`
+  分支（#55 关闭后未清理），不影响其他 PR。
 - **需 owner**：P7.6 已无阻塞（#8 关闭；DSN、上传 token、CSP 均已就位并端到端验证）；
   API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
-- **待观察**：Sentry 事件 `JAVASCRIPT-VUE-1`（对象被当作异常上报，含 `statusCode` / `statusMessage`）为真实应用事件，
-  非合成错误；未排查，若复现再立项。
+- **待观察（2026-12-15，已被下条查明取代）**：Sentry 事件 `JAVASCRIPT-VUE-1`（对象被当作异常上报，含
+  `statusCode` / `statusMessage`）当时判断为真实应用事件、非合成错误；未排查，若复现再立项。
+- **已知问题（修复中，2026-12-16）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
+  `release=0.79.3+4b6ddef` 的本地 preview 事件，不是生产用户（该 release 即本机构建，非线上版本串）。
+  根因：本地/测试构建带 DSN 时会把事件写进生产 Sentry 项目，污染信号。修复 lane 进行中——localhost /
+  127.0.0.1 不初始化 SDK；未合入前不写成已修复。
 
 ### API Key 管理 ✅ 已完成
 
