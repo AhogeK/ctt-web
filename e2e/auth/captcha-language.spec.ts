@@ -109,8 +109,18 @@ test('a language chosen while no widget is mounted reaches the next login', asyn
 
   // The dashboard mounts no widget, so this switch cannot touch the API script.
   await page.getByRole('button', { name: 'Open user menu' }).click()
-  await page.getByRole('menuitem', { name: /Language/ }).hover()
-  await page.getByRole('menuitemradio', { name: '简体中文' }).click()
+  /*
+   * Open the nested submenu from the keyboard rather than hovering it. This is a
+   * portalled layer over a dashboard that is still settling, and on CI the
+   * pointer click resolved to the item but landed on the submenu's popper
+   * wrapper, dismissing the submenu instead of selecting the language.
+   * ArrowRight opens the same radio group and Enter selects it, so nothing
+   * depends on a hit test against the portal.
+   */
+  await page.getByRole('menuitem', { name: /Language/ }).press('ArrowRight')
+  const chinese = page.getByRole('menuitemradio', { name: '简体中文' })
+  await expect(chinese).toBeVisible()
+  await chinese.press('Enter')
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
   expect(lastRequestedHl(apiUrls)).toBe('en')
 
