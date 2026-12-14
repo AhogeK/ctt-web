@@ -198,6 +198,52 @@ describe('CaptchaWidget', () => {
     expect(scriptTags()).toHaveLength(1)
   })
 
+  it('retries the loader itself after a failed replacement', async () => {
+    installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'en' },
+    })
+
+    await wrapper.setProps({ language: 'zh-CN' })
+    await flushPromises()
+    const firstAttempt = document.getElementById(SCRIPT_ID) as HTMLScriptElement
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+
+    firstAttempt.dispatchEvent(new Event('error'))
+    await flushPromises()
+
+    // The wrapper owns the retry: the library's load promise is already
+    // settled, so a remount here would render against an undefined API.
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    const retry = document.getElementById(SCRIPT_ID) as HTMLScriptElement
+    expect(retry).not.toBe(firstAttempt)
+    expect(scriptTags()).toHaveLength(1)
+    expect(new URL(retry.src).searchParams.get('hl')).toBe('zh')
+
+    finishLoad(retry)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+  })
+
+  it('keeps the widget unmounted when both loader attempts fail', async () => {
+    installLoadedApi('en')
+    const wrapper = mount(CaptchaWidget, {
+      props: { sitekey: SITEKEY, language: 'en' },
+    })
+
+    await wrapper.setProps({ language: 'zh-CN' })
+    await flushPromises()
+    document.getElementById(SCRIPT_ID)?.dispatchEvent(new Event('error'))
+    await flushPromises()
+    document.getElementById(SCRIPT_ID)?.dispatchEvent(new Event('error'))
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+    expect(scriptTags()).toHaveLength(0)
+    expect(wrapper.emitted('error')).toHaveLength(1)
+  })
+
   it('replaces an API left by an earlier route before mounting', async () => {
     // The state after a language switch on a page without a widget and a
     // client-side route change back to a form: the document still holds `en`.

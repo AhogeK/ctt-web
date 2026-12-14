@@ -71,7 +71,9 @@ onMounted(() => {
  *
  * The order matters: the widget unmounts before its script is removed (its
  * teardown still holds the old API object), and the bound token is discarded
- * because it was issued for a widget that no longer exists.
+ * because it was issued for a widget that no longer exists. The retry belongs
+ * here: the library's load promise is settled once, so a remount after a failed
+ * replacement would call `render` before the new script defines the API.
  */
 async function switchLanguage(language: string): Promise<void> {
   apiReady.value = false
@@ -79,11 +81,17 @@ async function switchLanguage(language: string): Promise<void> {
   await nextTick()
   try {
     await reloadHcaptchaApi(language)
-  } catch (error) {
-    emit('error', error)
-  } finally {
-    apiReady.value = true
+  } catch (firstError) {
+    try {
+      await reloadHcaptchaApi(language)
+    } catch {
+      emit('error', firstError)
+      // Keep the widget unmounted: remounting now would let the library render
+      // against an undefined API and leave no captcha for the form to submit.
+      return
+    }
   }
+  apiReady.value = true
 }
 
 watch(hcaptchaLanguage, (language) => {
