@@ -1154,9 +1154,9 @@ const en = {
       disconnecting: 'Disconnecting...',
       disconnectTitle: 'Disconnect GitHub account?',
       disconnectDescription:
-        'This will unlink your GitHub account from your CTT account. You can reconnect at any time.',
+        'This will unlink your GitHub account from your Code Time Tracker account. You can reconnect at any time.',
       disconnectDescriptionWithAccount:
-        'This will unlink your GitHub account ({account}) from your CTT account. You can reconnect at any time.',
+        'This will unlink your GitHub account ({account}) from your Code Time Tracker account. You can reconnect at any time.',
       disconnect: 'Disconnect',
       linkFailedTitle: 'GitHub linking failed',
       linkFailedBody: 'Unable to start GitHub authorization. Please try again.',

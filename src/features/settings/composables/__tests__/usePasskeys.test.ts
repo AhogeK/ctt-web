@@ -42,7 +42,7 @@ describe('useRegisterPasskey', () => {
   it('remembers the browser holds a credential once one is stored', async () => {
     mockOptions.mockResolvedValue({
       challenge: 'Y2hhbGxlbmdl',
-      rp: { id: 'localhost', name: 'CTT' },
+      rp: { id: 'localhost', name: 'Code Time Tracker' },
       user: { id: 'dXNlcg', name: 'me@example.com', displayName: 'Me' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
     })
@@ -73,7 +73,7 @@ describe('useRegisterPasskey', () => {
   it('treats a dismissed prompt as a decision, not a failure', async () => {
     mockOptions.mockResolvedValue({
       challenge: 'Y2hhbGxlbmdl',
-      rp: { id: 'localhost', name: 'CTT' },
+      rp: { id: 'localhost', name: 'Code Time Tracker' },
       user: { id: 'dXNlcg', name: 'me@example.com', displayName: 'Me' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
     })

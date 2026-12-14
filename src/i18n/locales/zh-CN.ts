@@ -1139,8 +1139,9 @@ const zhCN: Messages = {
       disconnectGithub: '断开 GitHub',
       disconnecting: '正在断开…',
       disconnectTitle: '断开 GitHub 账号？',
-      disconnectDescription: '这会将你的 GitHub 账号从 CTT 账号解绑。之后可以随时重新连接。',
-      disconnectDescriptionWithAccount: '这会将你的 GitHub 账号（{account}）从 CTT 账号解绑。之后可以随时重新连接。',
+      disconnectDescription: '这会将你的 GitHub 账号从 Code Time Tracker 账号解绑。之后可以随时重新连接。',
+      disconnectDescriptionWithAccount:
+        '这会将你的 GitHub 账号（{account}）从 Code Time Tracker 账号解绑。之后可以随时重新连接。',
       disconnect: '断开连接',
       linkFailedTitle: 'GitHub 关联失败',
       linkFailedBody: '无法启动 GitHub 授权，请重试。',

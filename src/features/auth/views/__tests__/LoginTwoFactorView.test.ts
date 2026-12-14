@@ -193,6 +193,16 @@ describe('LoginTwoFactorView', () => {
     passkeyState.signIn.mockClear()
   })
 
+  describe('brand mark', () => {
+    it('shows the product name in full instead of the CTT shorthand', () => {
+      const wrapper = mount(LoginTwoFactorView)
+
+      const marks = wrapper.findAll('span').filter((node) => node.text() === 'Code Time Tracker')
+      expect(marks).toHaveLength(1)
+      expect(wrapper.text()).not.toMatch(/\bCTT\b/)
+    })
+  })
+
   it('sends the reader back to the password form when no challenge is pending', async () => {
     pendingTwoFactorState.value = null
 

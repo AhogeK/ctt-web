@@ -264,10 +264,10 @@ export async function acceptTerms(): Promise<LoginResponse> {
  * - `'login'`: First-time GitHub sign-in via LoginForm. Public endpoint — no JWT required.
  *   On callback the user may be created or logged in.
  *
- * - `'bind'`: Link an existing CTT account to GitHub (used by ProfileView). REQUIRES a valid
- *   JWT (Authorization header auto-injected by apiFetch interceptor). On callback the GitHub
- *   account is attached to the currently authenticated user WITHOUT issuing new CTT credentials;
- *   the user's existing session is preserved.
+ * - `'bind'`: Link an existing Code Time Tracker account to GitHub (used by ProfileView).
+ *   REQUIRES a valid JWT (Authorization header auto-injected by apiFetch interceptor). On
+ *   callback the GitHub account is attached to the currently authenticated user WITHOUT
+ *   issuing new Code Time Tracker credentials; the user's existing session is preserved.
  */
 export type GitHubOAuthAction = 'login' | 'bind'
 
@@ -283,8 +283,8 @@ export type GitHubOAuthAction = 'login' | 'bind'
  * - `action='bind'`: REQUIRES valid JWT (Authorization header auto-injected by
  *   apiFetch interceptor). Used by ProfileView to link an existing account to GitHub.
  *   Returns an authUrl that, on callback, attaches the GitHub account to the
- *   currently authenticated user WITHOUT issuing new CTT credentials. The user's
- *   existing session is preserved (browser tokens unchanged). On success, redirects
+ *   currently authenticated user WITHOUT issuing new Code Time Tracker credentials.
+ *   The user's existing session is preserved (browser tokens unchanged). On success, redirects
  *   to /settings/profile?linked=github. On failure, redirects to
  *   /settings/profile?linked=github&error={code}.
  *

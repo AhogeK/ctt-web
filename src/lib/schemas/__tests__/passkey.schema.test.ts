@@ -17,7 +17,7 @@ describe('passkey schemas', () => {
   it('keeps the registration fields the page feeds to the browser', () => {
     const parsed = PasskeyRegistrationOptionsSchema.parse({
       challenge: 'abc',
-      rp: { id: 'ctt.example.com', name: 'CTT' },
+      rp: { id: 'ctt.example.com', name: 'Code Time Tracker' },
       user: { id: 'dXVpZA', name: 'me@example.com', displayName: 'Me' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       excludeCredentials: [{ type: 'public-key', id: 'existing', transports: ['internal'] }],

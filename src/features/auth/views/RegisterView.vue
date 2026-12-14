@@ -93,9 +93,9 @@ const handleSubmit = (data: RegisterFormData) => {
           </svg>
         </div>
         <span
-          class="text-lg font-emphasis text-foreground dark:text-foreground"
+          class="whitespace-nowrap text-lg font-emphasis text-foreground dark:text-foreground"
           style="font-feature-settings: 'cv01', 'ss03'"
-          >CTT</span
+          >Code Time Tracker</span
         >
       </div>
       <h1
