@@ -19,9 +19,17 @@ vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
 
 import CaptchaWidget from '../CaptchaWidget.vue'
 
+/** The global the API script defines; tests only read and replace one entry. */
+const hcaptchaGlobal = globalThis as { hcaptcha?: unknown }
+
 describe('CaptchaWidget', () => {
   const SITEKEY = '10000000-ffff-ffff-ffff-000000000001'
   const SCRIPT_ID = 'hcaptcha-api-script-id'
+
+  /** Every script tag carrying hCaptcha's id. */
+  function scriptTags(): NodeListOf<Element> {
+    return document.querySelectorAll(`script[id="${SCRIPT_ID}"]`)
+  }
 
   /**
    * Pretends the library has already injected and run the API script for a
@@ -32,15 +40,21 @@ describe('CaptchaWidget', () => {
     script.id = SCRIPT_ID
     script.src = `https://hcaptcha.com/1/api.js?render=explicit&hl=${language}`
     document.head.appendChild(script)
-    ;(globalThis as { hcaptcha?: unknown }).hcaptcha = { render: vi.fn() }
+    hcaptchaGlobal.hcaptcha = { render: vi.fn<() => string>() }
     return script
+  }
+
+  /** Lets the replacement script define its global and finish loading. */
+  function finishLoad(script: HTMLScriptElement): void {
+    hcaptchaGlobal.hcaptcha = { render: vi.fn<() => string>() }
+    script.dispatchEvent(new Event('load'))
   }
 
   beforeEach(() => {
     vi.clearAllMocks()
-    document.getElementById(SCRIPT_ID)?.remove()
-    delete (globalThis as { hcaptcha?: unknown }).hcaptcha
-    delete (globalThis as unknown as Record<string, unknown>)._hcaptchaOnLoad
+    scriptTags().forEach((script) => script.remove())
+    delete hcaptchaGlobal.hcaptcha
+    delete (globalThis as Record<string, unknown>)._cttHcaptchaOnLoad
   })
 
   it('renders VueHcaptcha with the correct sitekey prop', () => {
@@ -134,7 +148,8 @@ describe('CaptchaWidget', () => {
     expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
 
     // Trigger reset via the exposed method
-    ;(wrapper.vm as unknown as { reset: () => void }).reset()
+    const exposed = wrapper.vm as unknown as { reset: () => void }
+    exposed.reset()
     await nextTick()
 
     // Widget should be visible again after reset
@@ -172,12 +187,15 @@ describe('CaptchaWidget', () => {
     const injected = document.getElementById(SCRIPT_ID) as HTMLScriptElement
     expect(injected).not.toBe(initialScript)
     expect(initialScript.isConnected).toBe(false)
-    expect(injected.src).toContain('hl=zh')
+    expect(scriptTags()).toHaveLength(1)
+    expect(new URL(injected.src).searchParams.get('hl')).toBe('zh')
 
-    // The wrapper only remounts the widget once the replacement has run.
-    injected.dispatchEvent(new Event('load'))
+    // The widget stays unmounted until the replacement API is usable.
+    expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+    finishLoad(injected)
     await flushPromises()
     expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+    expect(scriptTags()).toHaveLength(1)
   })
 
   it('keeps the loaded API script when the language does not change', async () => {
@@ -190,6 +208,7 @@ describe('CaptchaWidget', () => {
     await flushPromises()
 
     expect(document.getElementById(SCRIPT_ID)).toBe(initialScript)
+    expect(scriptTags()).toHaveLength(1)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
@@ -200,7 +219,9 @@ describe('CaptchaWidget', () => {
     })
 
     await wrapper.setProps({ language: 'zh-CN' })
-
     expect(wrapper.emitted('update:modelValue')).toEqual([[null]])
+
+    finishLoad(document.getElementById(SCRIPT_ID) as HTMLScriptElement)
+    await flushPromises()
   })
 })
