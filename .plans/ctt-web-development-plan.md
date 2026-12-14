@@ -1448,10 +1448,12 @@ stateDiagram-v2
 - **验收**：预算超限时 CI 红；Lighthouse 报告随 PR 保存；键盘可完成登录与设备吊销；不引入新的第三方运行时图标/字体。
 - **证据**：visualizer 报告、Lighthouse JSON/HTML、关键页面截图。
 
-- **落地（`#27`，`124ad95`）**：`pnpm build` 现为 `type-check → build-only → check:bundle`；预算按**首屏闭包**（脚本 + `modulepreload` + 启动即取的 `zh-CN` 分片）计，实测 **189.3 kB / 200 kB**，把常量降到 150 后构建立即以 `Over budget by 39.3 kB` 失败。Lighthouse 覆盖 4 页 × 2 视口 × 明暗共 16 次审计，实测 LCP 0.41–1.37 s、CLS 0–0.006、TBT 0–1 ms、a11y 91–100；报告以 artifact 保留 7 天。
+- **落地（`#27`，`124ad95`）**：`pnpm build` 现为 `type-check → build-only → check:bundle`；预算按**首屏闭包**（脚本 + `modulepreload` + 启动即取的 `zh-CN` 分片）计，实测 **189.3 kB / 200 kB**，把常量降到 150 后构建立即以 `Over budget by 39.3 kB` 失败。Lighthouse 覆盖 4 页 × 2 视口 × 明暗共 16 次审计（后续改为每页每 profile 3 次、共 48 次，见本节的抖动修复条），实测 LCP 0.41–1.37 s、CLS 0–0.006、TBT 0–1 ms、a11y 91–100；报告以 artifact 保留 7 天。
 - **评审补的两处（`7bcaeee`）**：其一，**重定向必须判失败** —— SPA 跳转后 `requestedUrl`/`finalUrl`/`mainDocumentUrl` 都仍是原路径，只有 `finalDisplayedUrl` 反映 `/auth/login`，故门禁比较后者，种子失效时 8 条受保护审计整批退出 1；其二，fixture 的 `IDE`/`DEVICE` 键名改为 `IDES`/`DEVICES`，与 `DistributionTypeSchema` 对齐，避免将来设备面板拿语言桶而门禁仍绿。
 - **顺带修掉的真问题**：`SummaryStatGrid` 在手机宽度下数值落地时塌陷 ~0.15 CLS，改为预留数值盒与 delta 行的空间（390 px 与 1440 px 实测卡片高度前后一致、无 layout-shift 记录）。
 - **已知边界**：Lighthouse 用 fast-4G lab 模型（不注入 CPU 降速）；移动现场模型下 `/dashboard` LCP ≈ 6 s，属真实低端设备结论，留给现场数据；INP 以 TBT 代理。
+- **门禁抖动修复（`#65`，2026-12-15）**：master 最近 12 次 run 只红 1 次（run `49351026471`），唯一失败项是 TBT 350 ms 超 300 ms，同一 commit 下一轮 255 ms 即绿——`numberOfRuns: 1` 把 runner 争用当成了回归。`collect.numberOfRuns` 1 → 3；`total-blocking-time` 改 `median`（三次中位数吸收一次尖峰），LCP/CLS/accessibility 仍 `pessimistic`（三次每次都要过），300 ms 预算与 INP <200 ms 产品目标都不动。`check-lighthouse.mjs` 把每个 profile 的 LHR（JSON 与 HTML）移进 `.lighthouseci/<profile>/` 后逐个 assert：`lhci assert` 只按 final URL 聚合，48 条混在一个目录时中位数会被两个桌面 profile 拉平（实测阈值 3.5 ms 时混合目录绿、`mobile-dark` 自身中位数 4 ms 红）。
+  本地实跑 48 次审计 **386 s 全绿**：TBT 中位数只有 `/dashboard` 非零（`mobile-dark` 4、`desktop-light` 3、`desktop-dark` 6 ms），LCP 最大 1.47 s、CLS 最大 0.006、a11y 最小 91。回归检测力：同一批记录按 1 ms 断言仍红（`found 4/3/6`）；把 `mobile-light` `/` 的三次记录改一次 350 ms 仍绿（中位 0），改两次即红（中位 350，`found 350`）。代价：collect 从约 2 分钟增至约 6.5 分钟。rebase 到 `develop`（`8696884`）后再跑一次仍全绿（16 组 page×profile 的 TBT 中位数全为 0，LCP 最大 1.37 s、a11y 最小 91）。
 
 #### 7.5 P7.5 安全与隐私 ☑（2026-12-14，前端侧收口；API 路由残差移交后端）
 
