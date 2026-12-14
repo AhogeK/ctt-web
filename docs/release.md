@@ -247,6 +247,9 @@ export BASE=https://ctt.ahogek.com
 - `$BASE/release.json` returns the `version`, `commit` and `entry` just printed.
 - In a browser, load `/`, then a deep route such as `/settings/profile` and the sign-in page.
   Console and Network must show no chunk `404` and no fatal error.
+- A tab that was already open keeps the previous release until its "A new version is ready" prompt
+  is accepted; a fresh tab shows the new one immediately. That is the service worker's design, not
+  a caching fault — see [operations.md](operations.md) §2.4.
 - The entry production serves equals the `entry` just printed, and `release.json`'s `indexSha256`
   equals the hash from the artifact snippet above.
 

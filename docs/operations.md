@@ -158,6 +158,27 @@ changing what is live is a release action (see [release.md](release.md)).
 The first cutover record, with the release it published and the drill that followed, is in
 [release.md](release.md) §3.5.
 
+### 2.4 What a browser keeps between releases
+
+The build ships a service worker (`/sw.js`) that precaches this release's own files — the entry,
+the route chunks, styles, artwork — and answers navigations from a cached `index.html`. It caches
+nothing else: `/ctt-server/**` and `/api/**` are denied in the worker's navigation route, no runtime
+cache is configured, and cross-origin requests (Sentry, hCaptcha) never reach it. A signed-in
+response is therefore never replayed from disk, and signing out needs no cache purge.
+
+A tab that was already open keeps the release it loaded. The worker parks the new release as
+*waiting* rather than swapping it in, and the app offers "A new version is ready — Reload"; until
+someone accepts, that tab (and its API paths, which are the ones it shipped with) stays coherent.
+A new tab or a reload picks up the new release at once.
+
+That only works while the worker script is revalidated. **`/sw.js` and `/manifest.webmanifest` must
+be served with `Cache-Control: no-cache`** in the nginx vhost — a long-lived cache would freeze the
+worker and the prompt would never appear. Check it with:
+
+```sh
+curl -fsSI "$BASE/sw.js" | grep -i '^cache-control'
+```
+
 ## 3. Health checks
 
 Three checks cover the page, the API and one hashed asset. Each command is read-only and needs no

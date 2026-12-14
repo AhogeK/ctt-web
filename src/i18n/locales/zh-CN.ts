@@ -75,6 +75,11 @@ const zhCN: Messages = {
     accountSuspended: '账号已停用，请联系支持。',
     sessionSuspicious: '安全提醒：检测到异常活动，请重新登录。',
   },
+  pwa: {
+    updateAvailable: '新版本已就绪',
+    updateAvailableBody: '刷新即可切换到新版本；在你刷新之前，当前页面保持原样。',
+    reload: '刷新',
+  },
   oauth: {
     bind: {
       auth006: '账号尚未激活，请先完成邮箱验证。',
