@@ -78,3 +78,17 @@ this way inside two minutes.
   build host to `dogyun-hk` cannot work; clone `origin/master` at the target commit (run
   `check-master-clean.mjs` before building) and stream the release directory with `tar` from a
   workstation that reaches both hosts.
+
+## 7. Error reporting (Sentry)
+
+- The SDK is opt-in: `VITE_SENTRY_DSN` is read at build time; with no DSN there is no SDK chunk and no
+  request. Release identity is `<package version>+<short sha>`; source maps upload only on a `push` to
+  master when `SENTRY_AUTH_TOKEN` is present, so PR builds skip.
+- **The document CSP has two owners.** The ingest origin must be in `connect-src` in **both** the
+  `index.html` meta tag and every one of the six vhost locations. Fixing only the header leaves the meta
+  tag blocking the request: the SDK captures the error and the browser drops the envelope silently.
+  Verify both surfaces — `curl -s https://ctt.ahogek.com/ | grep -o 'connect-src[^;]*'` and `curl -sI`.
+- A live event proves the whole chain, not just the capture. Capture without delivery looks identical in
+  the browser console (no error), which is why the synthetic-error acceptance includes the CSP check.
+- **Billing:** Developer plan (free), no payment method on file; overage drops events instead of billing.
+  An event cap is not a spend risk.

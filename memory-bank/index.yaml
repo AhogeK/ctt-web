@@ -238,5 +238,7 @@ entries:
       - '翻转/回滚怎么做，为什么不 reload'
       - '安全头为什么必须在每个 location 重复整组'
       - '切流演练证据（时间戳、瞬时 TLS 失败）'
-    read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建'
+      - 'Sentry 捕获到了但项目里没有事件（ingest origin 要改哪两处 CSP）'
+      - '错误事件的 release 身份怎么来、source map 谁上传'
+    read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报'
     source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'

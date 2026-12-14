@@ -1,3 +1,11 @@
+- **生产发布 0.79.3 + Sentry 端到端验收（2026-12-15）**：`0.79.3-4e2de7d00564`（commit `4e2de7d00564…`）
+  落盘并翻链，entry `/assets/index-ClK0yU9j.js`、`indexSha256 1b9f9eb4…1969a845`、146 文件，**未 reload**；
+  `0.79.2`/`0.79.1`/`0.79.0`/`0.78.3` 留作回滚。release 身份 `<version>+<shortsha>`（本次 `0.79.3+4e2de7d`）。
+  生产页抛 `ctt-sentry-verify-0.79.3` → Sentry `javascript-vue` 记为 `JAVASCRIPT-VUE-2`，**P7.6 ☑、#8 关闭**。
+  **CSP 教训**：首个带 DSN 的构建 SDK 捕获到错误却投递被拦——`connect-src` 缺 ingest origin；修复必须取
+  **两处 CSP 的交集**（`index.html` meta + vhost 六个 location），只改 HTTP 头不够。vhost 备份
+  `ctt-server.conf.bak-1797270556`；`VITE_SENTRY_DSN` 是仓库变量、`SENTRY_AUTH_TOKEN`（`org:ci`）是 secret；
+  Developer 免费计划、无支付方式，超额丢弃事件不扣费。残差：真实事件 `JAVASCRIPT-VUE-1`（对象当异常）待观察。
 - **生产发布 0.79.1（2026-12-14）**：`0.79.1-27bab0f216ea`（commit `27bab0f216ea…`）16:26:45Z 落盘并翻链，
   entry `/assets/index-BUEKeF2U.js`、`indexSha256 52b7b02b…`、145 文件，**未 reload**；回滚目标
   `0.79.0-b44a0cba1bdd` / `0.78.3-725cb9696062`。首次走 build host 临时 clone + `tar` 两跳；staging root
@@ -155,7 +163,7 @@
 - **实测量到的硬失败**：生产构建首屏 JS **508.0 kB gzip**（预算 200 kB）。构成：vendor-echarts 202.5 · vendor 194.0 ·
   feature-auth 83.2（`App.vue` 静态 import `TermsDialog`）· feature-dashboard 23.6（entry 里有一条
   `import{ T } from feature-dashboard` 的静态边）· 其余合计 ~5。p74 负责真正削减，不靠抬预算。
-- **阻塞（用户侧）**：Sentry DSN · Project 看板（`gh` token 缺 `read:project`）·
+- **阻塞（用户侧）**：Project 看板（`gh` token 缺 `read:project`）·
   生产的 edge/sudo 切换（走 `ctt-sudo-ops:0.0`）。
 - **P7.3 生产认证**：issue #2 已关闭（OAuth / Passkey / TOTP / 恢复码四条 PASS），两条 follow-up 见 `progress.md`。
 - 验证（最近一次全量 **2026-12-13**；`check:i18n` 于 2026-12-14 复跑 **1124 键** ✓）：单测 **1803** ·

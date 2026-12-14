@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (frontend cutover 2026-12-13 · 0.79.1 live 2026-12-14) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (cutover 2026-12-13 · 0.79.3 live 2026-12-15) | 1.0.0 |
 
 ## E2E Coverage
 
@@ -159,11 +159,9 @@
 
 ## 2026-12-14：master 守卫 · captcha 语言 · 品牌全称 · Renovate
 
-- **#47 `219b528` master 同步守卫**：`scripts/check-master-clean.mjs` 读 ref 的根条目，按 `AGENT_ONLY_PATHS`
-  （11 条）逐条点名；6 条 node 测试并入 `test:unit`；CI 只在 master 的 PR / push / dispatch 跑（develop 仍只跑
-  手动快检）。清单在脚本、`AGENTS.md`、`docs/release.md` 三处逐字一致；入口用 `realpathSync(argv[1])` 比较，
-  堵住 symlink 下静默 exit 0 的 fail-open。master `fa7308f` 已清 701 个 agent 文件（tracked 1300→599），
-  守卫答 CONFIRM。
+- **#47 `219b528` master 同步守卫**：`scripts/check-master-clean.mjs` 按 `AGENT_ONLY_PATHS`（11 条）逐条点名，
+  6 条 node 测试进 `test:unit`，清单在脚本 / `AGENTS.md` / `docs/release.md` 三处逐字一致；入口用
+  `realpathSync` 比较堵 symlink fail-open。master `fa7308f` 清 701 个 agent 文件（1300→599），守卫答 CONFIRM。
 - **#48 `77219e3` hCaptcha 跟随界面语言**：`zh-CN`/`zh-TW` → `zh` 的映射只在 `src/lib/hcaptcha/` 一处；切语言时
   移除并重注入 api.js、清 `window.hcaptcha` 与旧 token；跨路由 mount 先核对已载语言；两次加载都失败时 widget 内
   给重试按钮与本地化 `role=alert`（i18n 1124 键两侧对齐）。**库的 load promise 只 settle 一次**是重挂载空白的真因
@@ -179,20 +177,24 @@
 
 ## 发布 0.79.1（2026-12-14）
 
-| Version | Carried |
-| --- | --- |
-| `0.79.1-27bab0f216ea` | hCaptcha 跟随界面语言 · 认证视图全称 · Renovate · 依赖安全更新 |
+- **0.79.1-27bab0f216ea**：16:26:45Z 落盘、翻链，entry `/assets/index-BUEKeF2U.js`、`indexSha256 52b7b02b…`、
+  145 文件；三处同值、未 reload。内容：hCaptcha 跟随界面语言 · 认证视图全称 · Renovate · 依赖安全更新。
+- **runbook 偏差（已改文档）**：staging root 实为 `/srv/ctt-web`；build host 无 checkout、无到接入机的 `ssh`
+  ⇒ 临时 clone `origin/master` 目标 commit（先 `check-master-clean`）+ `tar` 两跳传输。
 
-- **上线**：commit `27bab0f216ea…`，16:26:45Z 落盘、翻链，entry `/assets/index-BUEKeF2U.js`，
-  `indexSha256 52b7b02b…`，145 文件；`release.json` / 访问机 `index.html` / 线上 `curl` 三处同值；未 reload。
-- **回滚目标**：`0.79.0-b44a0cba1bdd`、`0.78.3-725cb9696062`（三个真实目录在盘）。
-- **runbook 偏差（已改文档）**：staging root 实为 `/srv/ctt-web`；build host 无 checkout、无到接入机的
-  `ssh` ⇒ 临时 clone `origin/master` 目标 commit（先 `check-master-clean`）+ `tar` 两跳传输。
+## 发布 0.79.3 · P7.6 收口（2026-12-15）
+
+- **0.79.3-4e2de7d00564**：entry `/assets/index-ClK0yU9j.js`、`indexSha256 1b9f9eb4…1969a845`、146 文件；翻链未 reload；
+  `0.79.2`/`0.79.1`/`0.79.0`/`0.78.3` 留作回滚。master 同步 #58（`4e2de7d`）；首次构建漏注 DSN 已删坏产物重建。
+- **Sentry 端到端**：生产抛 `ctt-sentry-verify-0.79.3` → `JAVASCRIPT-VUE-2`；release `<version>+<shortsha>`；
+  source map 只在 master push 由 `SENTRY_AUTH_TOKEN`（`org:ci`）上传；#8 关闭，P7.6 ☑。
+- **CSP 缺口**：`connect-src` 缺 ingest origin ⇒ SDK 捕获但投递被拦；修复取两处 CSP 交集（meta + vhost 六 location），
+  只改头不够。备份 `ctt-server.conf.bak-1797270556`。**计费**：Developer 免费、无卡，超额丢弃不扣费。
+- **待观察**：`JAVASCRIPT-VUE-1`（对象当异常，含 `statusCode`/`statusMessage`）为真实事件，未排查。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
   新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。
-- [x] **session-discipline 1.1.0→1.1.5**：汇报形状两处漏网 + 拒绝后完整重发；词表补「评审/看什么/算错」；批准含命令的计划=授权（R6 ✓）；停机句全量重发 ⇒ 契约 **60**。
-- [x] **v0.36.1 (2026-09-11)** 阻止 pnpm 隐式安装污染受控配置 — `verifyDepsBeforeRun: warn`（只报告不写入；`error` 会被版本号变更误触发）✓。
+
 ## Backlog
 - [ ] **统计页手机端（10-11 · v0.55.29 · 待评估）**：列表/过滤栏/时长✓；热力图 ⇒ 条带（锚今天/整年）；周时段/柱/时段 ⇒ 减负（条/线/2×2）；悬停片/点选 ⇒ 不出/可恢复；桌面零变化；验证 ✓。

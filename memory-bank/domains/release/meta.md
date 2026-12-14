@@ -6,8 +6,9 @@
 is switched and rolled back, and who owns the security headers on the document path.
 
 Owned facts: access-host topology, release-tree layout (`releases/<version>-<short-sha>` + `current`),
-where production repeats the security header set, and the cutover drill record. Header values and the
-`add_header` inheritance rule live in `docs/security.md` §2–§3.
+where production repeats the security header set, the cutover drill record, and the browser-side
+observability path — Sentry ingest allowance in the document CSP, release identity and source-map upload.
+Header values and the `add_header` inheritance rule live in `docs/security.md` §2–§3.
 
 Not this domain: the backend API (`backend-contract`), the build and bundle budget (CI gates), local
 `pnpm dev`, and the release procedure itself — that is `docs/release.md`, this domain only points at it.
@@ -28,11 +29,12 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-14 16:35Z** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.79.1-27bab0f216ea` (commit `27bab0f…`, entry `/assets/index-BUEKeF2U.js`), the six headers are
-live on `/`, and the P7.7 release backup `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` was
-recorded at the cutover. The vhost lives on the host, not in this repo — re-read it there (R24)
-before trusting a config claim after an ops change.
+Checked **2026-12-15** against `https://ctt.ahogek.com/`: `release.json` reads
+`0.79.3-4e2de7d00564` (commit `4e2de7d…`, entry `/assets/index-ClK0yU9j.js`), the six headers are
+live on `/` and both the header and meta `connect-src` carry the Sentry ingest origin. Backups
+`ctt-server.conf.bak-1797175775` (pre-cutover) and `ctt-server.conf.bak-1797270556` (before the
+Sentry CSP edit) remain on the host. The vhost lives on the host, not in this repo — re-read it there
+(R24) before trusting a config claim after an ops change.
 
 ## Doc currency
 

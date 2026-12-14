@@ -40,3 +40,12 @@
 
 This is S2's failure mode, not a new bug: a `location` that declares any `add_header` lost the
 inherited set. Re-add all six there, then verify that route alone before re-checking the rest.
+
+## S6. Errors are captured but Sentry stays empty
+
+1. Check `connect-src` on **both** surfaces — the `index.html` meta tag and the live HTTP header.
+   The SDK can capture an error while the browser blocks the ingest request; the console shows nothing.
+2. An origin present in one surface and missing in the other is the defect: edit the meta tag and all
+   six vhost locations together (`docs/security.md` §1–§3).
+3. Confirm with a synthetic production error: the event must arrive with release
+   `<version>+<shortsha>`. A blocked envelope is invisible client-side, so capture alone proves nothing.

@@ -27,11 +27,11 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.79.1-27bab0f216ea`, commit `27bab0f…`,
-  entry `/assets/index-BUEKeF2U.js`, `indexSha256 52b7b02b…`, `createdAt` `2026-12-14T16:26:45Z`;
-  flipped with no reload.
-- Three directories are real: `releases/0.79.1-27bab0f216ea` (served), `0.79.0-b44a0cba1bdd` and
-  `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them:
+- `GET https://ctt.ahogek.com/release.json` — `0.79.3-4e2de7d00564`, commit `4e2de7d…`,
+  entry `/assets/index-ClK0yU9j.js`, `indexSha256 1b9f9eb4…1969a845`; flipped with no reload on
+  2026-12-15, 146 files.
+- Five directories are real: `releases/0.79.3-4e2de7d00564` (served), `0.79.2`, `0.79.1-27bab0f216ea`,
+  `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them:
   `release.sh --keep 5` keeps five newest releases, and the served directory is never pruned even
   when it falls outside that window.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -45,6 +45,10 @@
 - **`0.79.1-27bab0f216ea`** (2026-12-14 16:26:45Z) — hCaptcha language, full product name, Renovate,
   dependency security updates. First publish through clone → build → `tar`; 145 files on both hosts,
   `index.html` hash agreed at all three points (`release.json`, access disk, live `curl`).
+- **`0.79.2`** — version bump only; published between the 0.79.1 and 0.79.3 builds.
+- **`0.79.3-4e2de7d00564`** (2026-12-15) — Sentry ingest origin added to `connect-src` in the meta tag and
+  all six vhost locations (`3d79d66`), plus the version bump. First build missed `VITE_SENTRY_DSN`; the
+  artifact was rebuilt with the repo variable before publish. 146 files; entry hash agreed live.
 
 ## Drill log (P7.7 · 2026-12-13)
 
@@ -62,4 +66,12 @@
 - Operations, health checks and failure triage — `docs/operations.md`
 - Release tooling — `scripts/release.sh`, `scripts/rollback.sh`
 - Ownership — issue #7 · tooling PR — #28 · header evidence gap (pre-cutover) — issue #33
-- Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-13 16:10Z
+- Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-15 (CSP includes the Sentry ingest origin)
+
+## Error reporting (Sentry)
+
+- Project — `javascript-vue`; ingest origin — `https://o4512601085640704.ingest.us.sentry.io`
+- Build switch — repo variable `VITE_SENTRY_DSN`; upload credential — secret `SENTRY_AUTH_TOKEN` (job `org:ci`)
+- Release identity — `<version>+<shortsha>` (e.g. `0.79.3+4e2de7d`)
+- Verified — 2026-12-15: production threw `ctt-sentry-verify-0.79.3`, recorded as `JAVASCRIPT-VUE-2`, issue #8 closed
+- Billing — Developer plan (free), no payment method; overage drops events
