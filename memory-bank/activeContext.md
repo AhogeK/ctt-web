@@ -1,3 +1,7 @@
+- **生产发布 0.79.1（2026-12-14）**：`0.79.1-27bab0f216ea`（commit `27bab0f216ea…`）16:26:45Z 落盘并翻链，
+  entry `/assets/index-BUEKeF2U.js`、`indexSha256 52b7b02b…`、145 文件，**未 reload**；回滚目标
+  `0.79.0-b44a0cba1bdd` / `0.78.3-725cb9696062`。首次走 build host 临时 clone + `tar` 两跳；staging root
+  实为 `/srv/ctt-web`，两处 runbook 偏差已写进 `docs/release.md` §1/§2/§3.3 与 `domains/release/`。
 - **2026-12-14 的四笔合并与生产验收收口**：#47 `219b528` 给 master 加发布前守卫（`scripts/check-master-clean.mjs`
   + 6 条 node 测试进 `test:unit`；CI 只在 master 的 PR / push / dispatch 跑），11 条 agent-only 路径在脚本 /
   `AGENTS.md` / `docs/release.md` 三处逐字一致，入口用 realpath 比较堵 symlink fail-open；master `fa7308f`

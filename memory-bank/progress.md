@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (frontend cutover 2026-12-13) | 1.0.0 |
+| Production Deploy                 | 🚧 Partial (frontend cutover 2026-12-13 · 0.79.1 live 2026-12-14) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -176,6 +176,18 @@
   `ignorePaths` 17 条。**边界**：Renovate 只读默认分支 master 的配置 ⇒ 先同步到 master 再安装 App（owner 操作）。
 - **issue #2 生产验收已关闭**：GitHub OAuth / Passkey / TOTP / 恢复码四条 PASS；follow-up 两条 —— 关闭 2FA 后的
   单步登录待 #48 部署后复跑；真实 token 注册正向路径未独立复跑。
+
+## 发布 0.79.1（2026-12-14）
+
+| Version | Carried |
+| --- | --- |
+| `0.79.1-27bab0f216ea` | hCaptcha 跟随界面语言 · 认证视图全称 · Renovate · 依赖安全更新 |
+
+- **上线**：commit `27bab0f216ea…`，16:26:45Z 落盘、翻链，entry `/assets/index-BUEKeF2U.js`，
+  `indexSha256 52b7b02b…`，145 文件；`release.json` / 访问机 `index.html` / 线上 `curl` 三处同值；未 reload。
+- **回滚目标**：`0.79.0-b44a0cba1bdd`、`0.78.3-725cb9696062`（三个真实目录在盘）。
+- **runbook 偏差（已改文档）**：staging root 实为 `/srv/ctt-web`；build host 无 checkout、无到接入机的
+  `ssh` ⇒ 临时 clone `origin/master` 目标 commit（先 `check-master-clean`）+ `tar` 两跳传输。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

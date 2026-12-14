@@ -8,7 +8,10 @@
 | `local-home-ubuntu` | home edge — Caddy | `/ctt-server/*` only, reverse-proxied |
 
 The frontend publishes; the backend no longer writes the SPA tree. The release tree lives **outside**
-the checkout: `RELEASE_ROOT=/var/www/ctt.ahogek.com` on the access host.
+the checkout: `RELEASE_ROOT=/srv/ctt-web` on the build host for `release.sh`, and
+`/var/www/ctt.ahogek.com` on the access host for nginx. The build host has no standing checkout and
+no `ssh` route to the access host, so a publish clones `origin/master` at the target commit, builds
+and stages there, then a workstation streams the directory with `tar` over two `ssh` connections.
 
 ## 2. nginx vhost
 
@@ -34,7 +37,8 @@ domain owns is where production applies them:
 ## 4. Publishing a release
 
 ```bash
-RELEASE_ROOT=/var/www/ctt.ahogek.com scripts/release.sh <commit-ish>
+# on the build host, inside the throwaway clone
+RELEASE_ROOT=/srv/ctt-web scripts/release.sh <commit-ish>
 ```
 
 Gates (`install`, `build`, `check:bundle`), staging and the atomic rename are `docs/release.md`
@@ -48,10 +52,12 @@ curl -sI "https://ctt.ahogek.com$entry"     # 200; the entry release.json names
 
 ## 5. Rollback
 
-One symlink flip — no build, no gate, no `nginx -s reload` (P4):
+One symlink flip — no build, no gate, no `nginx -s reload` (P4). The access host has no checkout, so
+the production rollback is the explicit `ssh` rename in `docs/release.md` §4; `rollback.sh` only
+works where a checkout and the root are colocated (the build host's staging root, not production):
 
 ```bash
-RELEASE_ROOT=/var/www/ctt.ahogek.com scripts/rollback.sh --previous
+RELEASE_ROOT=/srv/ctt-web scripts/rollback.sh --previous
 ```
 
 Confirm `release.json` and the entry `200` afterwards. The P7.7 drill flipped `current` four times
@@ -65,3 +71,10 @@ this way inside two minutes.
 - **Editing one location** — the six headers live in six locations (§3); the missing route reports it.
 - **Chasing a lone `TLS unexpected eof`** — one handshake failed at 15:54Z during the drill and the
   immediate retries were clean. A single handshake error on a busy cutover is noise until it repeats.
+- **Assuming a staging root from the runbook** — the real one is `/srv/ctt-web`;
+  `/srv/ctt-web-staging` never existed on the build host. `docs/release.md` now names the real path
+  in every command, and the memory baseline records it once.
+- **Assuming a build-host checkout and an `ssh` route** — neither exists. `rsync`/`ssh` from the
+  build host to `dogyun-hk` cannot work; clone `origin/master` at the target commit (run
+  `check-master-clean.mjs` before building) and stream the release directory with `tar` from a
+  workstation that reaches both hosts.

@@ -8,6 +8,15 @@
   `/ctt-server/*`. It does not serve the SPA and must not get a static `root`.
 - **Origin** — `https://ctt.ahogek.com` (DNS resolves to the access host).
 
+## Paths (build host)
+
+- Staging root — `/srv/ctt-web/` (`releases/<name>/` + a local `current`). The stray
+  `/srv/ctt-web-staging` in older notes and in `docs/release.md` before 2026-12-14 never existed.
+- No standing checkout: each publish clones `origin/master` at the target commit into a throwaway
+  directory (last one: `~/ctt-web-release-build`, removed afterwards).
+- No `ssh` route to the access host. Transport runs from the workstation as one `tar` stream over
+  two `ssh` connections; `rsync` between the two release hosts does not work.
+
 ## Paths (access host)
 
 - Release tree — `/var/www/ctt.ahogek.com/`
@@ -18,15 +27,24 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.79.0-b44a0cba1bdd`, commit `b44a0cb…`,
-  entry `/assets/index-ryJTK0AG.js`, `indexSha256 908385c1…`, `createdAt` `2026-12-13T17:35:35Z`
-  (matches `last-modified`); `current` was flipped at **17:36:11Z** with no reload.
-- Both directories are real: `releases/0.79.0-b44a0cba1bdd` (served) and `0.78.3-725cb9696062`
-  (the rollback target). Retention counts them: `release.sh --keep 5` keeps five newest releases,
-  and the served directory is never pruned even when it falls outside that window.
+- `GET https://ctt.ahogek.com/release.json` — `0.79.1-27bab0f216ea`, commit `27bab0f…`,
+  entry `/assets/index-BUEKeF2U.js`, `indexSha256 52b7b02b…`, `createdAt` `2026-12-14T16:26:45Z`;
+  flipped with no reload.
+- Three directories are real: `releases/0.79.1-27bab0f216ea` (served), `0.79.0-b44a0cba1bdd` and
+  `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them:
+  `release.sh --keep 5` keeps five newest releases, and the served directory is never pruned even
+  when it falls outside that window.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
   `/assets/*`, the SPA fallback, the error pages. Values and the rule: `docs/security.md` §2–§3.
 - `open_file_cache` unset (nginx default `off`) — a symlink flip is served on the next request, no reload.
+
+## Publish log
+
+- **`0.79.0-b44a0cba1bdd`** (2026-12-13 17:35:35Z) — opt-in error reporting, landing-page count
+  fix, `rollback.sh` usage. First second release on disk.
+- **`0.79.1-27bab0f216ea`** (2026-12-14 16:26:45Z) — hCaptcha language, full product name, Renovate,
+  dependency security updates. First publish through clone → build → `tar`; 145 files on both hosts,
+  `index.html` hash agreed at all three points (`release.json`, access disk, live `curl`).
 
 ## Drill log (P7.7 · 2026-12-13)
 

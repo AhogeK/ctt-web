@@ -28,13 +28,15 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-13 16:10Z** against `https://ctt.ahogek.com/` and the P7.7 drill record on the
-access host: `release.json` reads `0.78.3-725cb9696062`, the six headers are live on `/`, and the
-release backup `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` exists. The vhost lives on the host,
-not in this repo — re-read it there (R24) before trusting a config claim after an ops change.
+Checked **2026-12-14 16:35Z** against `https://ctt.ahogek.com/`: `release.json` reads
+`0.79.1-27bab0f216ea` (commit `27bab0f…`, entry `/assets/index-BUEKeF2U.js`), the six headers are
+live on `/`, and the P7.7 release backup `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775` was
+recorded at the cutover. The vhost lives on the host, not in this repo — re-read it there (R24)
+before trusting a config claim after an ops change.
 
 ## Doc currency
 
 `docs/release.md`, `docs/operations.md`, `docs/security.md` and `README.md` were corrected for the
-post-cutover state by #36 (2026-12-13), after this baseline. No drift is known at the baseline;
-re-read the doc on the host question (R24) before trusting a config claim after an ops change.
+post-cutover state by #36 (2026-12-13), then for the `0.79.1` publish on 2026-12-14: the live
+version, the real staging root (`/srv/ctt-web`) and the clone-and-`tar` transport. Re-read the doc
+on the host question (R24) before trusting a config claim after an ops change.
