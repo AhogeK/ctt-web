@@ -18,9 +18,11 @@
       "enabled": false
     },
     {
-      "description": "zod updates stay allowed, but they arrive with a manual step: pnpm-workspace.yaml pins peerDependencyRules.allowedVersions.zod to '^4.4.3' because @vee-validate/zod still declares a zod ^3.24.0 peer. When zod moves past that floor, the reviewer must bump the allowedVersions entry in the same pull request or `pnpm install` starts warning again; zod can never go back to 3.x because 14 files use z.iso.datetime/z.email/z.uuid/z.url.",
+      "description": "zod updates stay allowed, but they arrive with a manual step: pnpm-workspace.yaml pins peerDependencyRules.allowedVersions.zod to '^4.4.3' because @vee-validate/zod still declares a zod ^3.24.0 peer. The reminder travels in the pull request body, the only channel left once the dependency dashboard is disabled; zod can never go back to 3.x because 14 files use z.iso.datetime/z.email/z.uuid/z.url.",
       "matchPackageNames": ["zod"],
-      "enabled": true
+      "prBodyNotes": [
+        "zod is allowed to move, but `pnpm-workspace.yaml` holds `peerDependencyRules.allowedVersions.zod: '^4.4.3'` to absorb @vee-validate/zod's lagging `zod ^3.24.0` peer. If this pull request takes zod past that floor, update that entry in the same pull request (AGENTS.md section 4.7), or `pnpm install` starts warning again. zod cannot go back to 3.x: 14 files use `z.iso.datetime`, `z.email`, `z.uuid` or `z.url`."
+      ]
     },
     {
       "description": "pnpm-workspace.yaml is a hand-written contract, not a manifest Renovate may rewrite: it holds the byte-identical allowedVersions entries that unblock the vite/vitest/zod peer graph plus the minimumReleaseAgeExclude allow-list for deliberately early versions. Disabled for every datasource, so no bot edit can quietly change a peer allowance.",
@@ -72,9 +74,24 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["major"],
       "groupName": "github actions majors"
+    },
+    {
+      "description": "config:recommended carries :semanticPrefixFixDepsChoreOthers, whose rule for the dependencies depType rewrites every runtime bump to fix(deps). AGENTS.md section 4.7 requires chore(deps) for automated bumps, so this rule runs after the presets and restores chore for runtime dependencies; dev dependencies and lockfile maintenance already commit as chore.",
+      "matchDepTypes": ["dependencies"],
+      "semanticCommitType": "chore"
     }
   ],
   "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**",
     "dist/**",
     "memory-bank/**",
     ".plans/**",
