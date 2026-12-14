@@ -333,8 +333,10 @@ the rule exists to catch a client key from another project, and the allowlist ca
 
 ### Enabling it
 
-1. Build with `VITE_SENTRY_DSN` set to the project's DSN. Nothing else is required; the initialiser
-   reads it after the app mounts and imports the SDK dynamically, so it cannot delay first paint.
+1. Build with `VITE_SENTRY_DSN` set to the project's DSN. Nothing else is required as long as the
+   page is served from a deployed origin; the initialiser reads the DSN after the app mounts and
+   imports the SDK dynamically, so it cannot delay first paint. A local host disables reporting even
+   with the DSN set (see below).
 2. Add the DSN's origin to `connect-src` in **both** the `index.html` meta tag and the origin
    response header from section 2 — this deployment's value is
    `https://o4512601085640704.ingest.us.sentry.io`, already present in both. The policy is `'self'`
@@ -345,8 +347,12 @@ the rule exists to catch a client key from another project, and the allowlist ca
    DSN turns on a third-party error processor; `dataCollection` and the scrubber limit what it
    receives, not whether it receives anything.
 
-Without `VITE_SENTRY_DSN` the initialiser returns before importing the SDK: no network request, no
-console output, no error. Local development and previews need no account and no `.env` entry.
+The initialiser returns before importing the SDK when `VITE_SENTRY_DSN` is empty **or** when the
+page is served from a local host — `localhost`, `127.0.0.1`, `[::1]` or `0.0.0.0`. Either way there
+is no network request, no console output and no error. Without the host check, a preview or an
+end-to-end run of a production build would report into the deployed project: localhost issues in
+its dashboard and its quota spent. The rule is a locality blacklist, so every deployed origin still
+reports. Local development and previews need no account and no `.env` entry.
 
 ### Verifying the release
 
