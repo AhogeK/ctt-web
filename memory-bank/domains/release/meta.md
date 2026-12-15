@@ -32,7 +32,9 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Verification baseline
 
 Checked **2026-12-15** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.80.0-f8c72b5f9eb8` (commit `f8c72b5…`, entry `/assets/index-C_khcvCd.js`), the six headers are
+`0.80.0-c2e1c7a7308b` (commit `c2e1c7a…`, entry `/assets/index-BPBPxx6E.js`, indexSha256
+`33af9562…`, createdAt 15:31:02Z; seven releases on disk, rollback predecessor
+`0.80.0-f8c72b5f9eb8`), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with the headers repeated and `Cache-Control: no-cache` and the
 manifest type `application/manifest+json`. The 0.80.0 health audit also passed on `/assets/*`, a 404
@@ -49,7 +51,8 @@ post-cutover state by #36 (2026-12-13), then for the `0.79.1` publish on 2026-12
 version, the real staging root (`/srv/ctt-web`) and the clone-and-`tar` transport. #73 (`eb0e837`)
 synced README, docs and `.plans/` to the live `0.80.0` (six releases on disk, rollback predecessor
 `0.79.3-4e2de7d00564`, five post-cutover publishes, corrected 2026-12-15 dates; historical drill logs
-untouched) after a plan drift audit found 7 stale statements. `docs/operations.md`
+untouched) after a plan drift audit found 7 stale statements; #78 then synced master. The live
+release has since moved to `0.80.0-c2e1c7a7308b` (docs still name `0.80.0-f8c72b5f9eb8`). `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change.

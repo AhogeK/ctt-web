@@ -27,10 +27,12 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.0-f8c72b5f9eb8`, commit `f8c72b5…`,
-  entry `/assets/index-C_khcvCd.js`, `indexSha256 c2ba9d13…`; flipped with no reload on 2026-12-15.
-- Six directories are real: `releases/0.80.0-f8c72b5f9eb8` (served), `0.79.3-4e2de7d00564`,
-  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets,
+- `GET https://ctt.ahogek.com/release.json` — `0.80.0-c2e1c7a7308b` (master `c2e1c7a`, PR #78
+  filtered sync), entry `/assets/index-BPBPxx6E.js`, `indexSha256 33af9562…`, createdAt
+  2026-12-15T15:31:02.343Z; served `index.html` hash matches `release.json`.
+- Seven directories are real: `releases/0.80.0-c2e1c7a7308b` (served), `0.80.0-f8c72b5f9eb8`
+  (rollback predecessor), `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`,
+  `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets,
   newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases, and the served
   directory is never pruned even when it falls outside that window.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
@@ -51,6 +53,12 @@
   all six vhost locations (`3d79d66`), plus the version bump. First build missed `VITE_SENTRY_DSN`; the
   artifact was rebuilt with the repo variable before publish. 146 files; entry hash agreed live.
 
+- **`0.80.0-f8c72b5f9eb8`** (2026-12-15) — PWA release; entry `/assets/index-C_khcvCd.js`,
+  `indexSha256 c2ba9d13…`; rollback target `0.79.3-4e2de7d00564`.
+- **`0.80.0-c2e1c7a7308b`** (2026-12-15T15:31:02Z) — docs/deps refresh sync from master PR #78
+  (`c2e1c7a`); entry `/assets/index-BPBPxx6E.js`, `indexSha256 33af9562…`. Seven releases on disk;
+  rollback predecessor `0.80.0-f8c72b5f9eb8`.
+
 ## Drill log (P7.7 · 2026-12-13)
 
 - Four `current` flips between **15:52Z and 15:53Z**; each verified with `/release.json` + entry `200`.
@@ -69,7 +77,8 @@
 - Ownership — issue #7 · tooling PR — #28 · header evidence gap (pre-cutover) — issue #33
 - Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-15 (CSP includes the Sentry ingest origin);
   the 0.80.0 health audit checked `/`, `/assets/*`, 404, SPA fallback, `/sw.js` and `/manifest.webmanifest`
-- Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to the live 0.80.0
+- Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
+  memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`
 
 ## Error reporting (Sentry)
 
