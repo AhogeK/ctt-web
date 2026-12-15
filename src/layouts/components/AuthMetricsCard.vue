@@ -14,8 +14,8 @@ const tilt = useCardTilt({
 })
 
 /** The spotlight gradient is an SVG <radialGradient>, whose coordinates must be unitless numbers. */
-const rawSheenX = computed(() => parseFloat(tilt.sheenX.value) || 0)
-const rawSheenY = computed(() => parseFloat(tilt.sheenY.value) || 0)
+const rawSheenX = computed(() => Number.parseFloat(tilt.sheenX.value) || 0)
+const rawSheenY = computed(() => Number.parseFloat(tilt.sheenY.value) || 0)
 
 /** Sparkline data: 12 weeks of activity levels (percentage heights) */
 const sparklineData = [35, 55, 20, 70, 45, 85, 60, 40, 90, 50, 75, 30]

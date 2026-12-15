@@ -27,7 +27,7 @@ const resendEmail = ref('')
 
 const handleResend = () => {
   if (resendEmail.value.trim()) {
-    resend(resendEmail.value.trim())
+    void resend(resendEmail.value.trim())
   }
 }
 

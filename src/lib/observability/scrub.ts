@@ -31,7 +31,97 @@ export function scrubPayload<T>(payload: T): T {
 /** Text substituted for every value that must not leave the browser. */
 export const REDACTED = '[Filtered]'
 
-const EMAIL = /(?:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z0-9._%+-]+%40[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g
+const LOCAL_CHAR = /[A-Za-z0-9._%+-]/
+const LABEL_CHAR = /[A-Za-z0-9-]/
+const LETTER = /[A-Za-z]/
+
+/**
+ * Replaces email addresses in arbitrary text with {@link REDACTED}.
+ *
+ * Matching with `[A-Za-z0-9._%+-]+` before an `@` or `%40` separator is quadratic on long
+ * non-matching runs because the engine retries the same tail from every start position. This
+ * scanner visits every character a bounded number of times, so its cost stays linear.
+ *
+ * An address is `local@domain.tld` or `local%40domain.tld`, with local characters in
+ * `[A-Za-z0-9._%+-]`, domain labels in `[A-Za-z0-9-]`, and a final label of at least two ASCII
+ * letters.
+ *
+ * @param value - Text that may embed addresses
+ * @returns The text with every address replaced
+ */
+export function redactEmailAddresses(value: string): string {
+  const length = value.length
+  let result = ''
+  let copied = 0
+  let localStart = -1
+  let index = 0
+
+  while (index < length) {
+    const char = value[index]
+    if (LOCAL_CHAR.test(char!)) {
+      if (localStart === -1) localStart = index
+      // `%40` itself only uses local characters, so it can be the separator as well as payload.
+      if (
+        char === '%' &&
+        value[index + 1] === '4' &&
+        value[index + 2] === '0' &&
+        localStart !== -1 &&
+        localStart < index &&
+        localStart >= copied
+      ) {
+        const end = matchDomainEnd(value, index + 3)
+        if (end !== -1) {
+          result += value.slice(copied, localStart) + REDACTED
+          copied = end
+          index = end
+          localStart = -1
+          continue
+        }
+      }
+      index += 1
+      continue
+    }
+    if (char === '@' && localStart !== -1 && localStart < index && localStart >= copied) {
+      const end = matchDomainEnd(value, index + 1)
+      if (end !== -1) {
+        result += value.slice(copied, localStart) + REDACTED
+        copied = end
+        index = end
+        localStart = -1
+        continue
+      }
+    }
+    localStart = -1
+    index += 1
+  }
+
+  return copied === 0 ? value : result + value.slice(copied)
+}
+
+/**
+ * Finds the end of the greedy domain match starting at `start`, or `-1` when there is none.
+ *
+ * A full match ends at the last `.`-separated label whose leading letters number at least two,
+ * mirroring a greedy label chain followed by `\.[A-Za-z]{2,}`.
+ */
+function matchDomainEnd(value: string, start: number): number {
+  const length = value.length
+  let index = start
+  if (index >= length || !LABEL_CHAR.test(value[index]!)) return -1
+  while (index < length && LABEL_CHAR.test(value[index]!)) index += 1
+
+  let end = -1
+  while (index < length && value[index] === '.') {
+    index += 1
+    if (index >= length || !LABEL_CHAR.test(value[index]!)) break
+    const labelStart = index
+    let lettersEnd = index
+    while (lettersEnd < length && LETTER.test(value[lettersEnd]!)) lettersEnd += 1
+    if (lettersEnd - labelStart >= 2) end = lettersEnd
+    while (index < length && LABEL_CHAR.test(value[index]!)) index += 1
+  }
+  return end
+}
 
 /** Header names whose value is a credential or a session. */
 const HEADER_KEY = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)$/i
@@ -93,7 +183,7 @@ function scrubValue(value: unknown, mode: ScrubMode): unknown {
   for (const [childKey, childValue] of Object.entries(value)) {
     // A key can itself be an address: `{ 'jane@example.com': { attempts: 3 } }` is a real shape
     // in error context objects, and only the value path would miss it.
-    const key = childKey.replace(EMAIL, REDACTED)
+    const key = redactEmailAddresses(childKey)
     if (isSecretKey(key, mode)) {
       out[key] = REDACTED
       continue
@@ -124,8 +214,7 @@ function nextMode(key: string, mode: ScrubMode): ScrubMode {
  * @returns Text with credentials and addresses replaced
  */
 function scrubString(value: string): string {
-  return value
-    .replace(EMAIL, REDACTED)
+  return redactEmailAddresses(value)
     .replace(STORAGE_ASSIGNMENT, (_match, key: string) => `${key}=${REDACTED}`)
     .replace(AUTH_SCHEME, (_match, scheme: string) => `${scheme} ${REDACTED}`)
     .replace(AUTH_HEADER_TEXT, (_match, key: string) => `${key}: ${REDACTED}`)
