@@ -93,9 +93,11 @@ function onEndChange(event: Event): void {
   <div class="filter-bar flex flex-wrap items-end gap-4">
     <!-- Date range preset -->
     <div class="filter-block flex flex-col gap-1.5">
-      <Label class="filter-label text-xs text-muted-foreground">{{ t('dashboard.filters.period') }}</Label>
+      <Label id="filter-period-label" class="filter-label text-xs text-muted-foreground">
+        {{ t('dashboard.filters.period') }}
+      </Label>
       <Select :model-value="selectValue" @update:model-value="onPresetChange">
-        <SelectTrigger class="filter-trigger w-44">
+        <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-period-label">
           <CalendarRange class="filter-leading-icon mr-2 h-4 w-4 text-muted-foreground" />
           <SelectValue />
         </SelectTrigger>
@@ -162,9 +164,11 @@ function onEndChange(event: Event): void {
 
     <!-- Device filter -->
     <div class="filter-block filter-block--device flex flex-col gap-1.5">
-      <Label class="filter-label text-xs text-muted-foreground">{{ t('dashboard.filters.device') }}</Label>
+      <Label id="filter-device-label" class="filter-label text-xs text-muted-foreground">
+        {{ t('dashboard.filters.device') }}
+      </Label>
       <Select :model-value="deviceValue" @update:model-value="onDeviceChange">
-        <SelectTrigger class="filter-trigger w-44">
+        <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-device-label">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -183,9 +187,11 @@ function onEndChange(event: Event): void {
     <!-- IDE filter (mutually exclusive with the device filter server-side;
          the parent clears the other one on change) -->
     <div class="filter-block flex flex-col gap-1.5">
-      <Label class="filter-label text-xs text-muted-foreground">{{ t('dashboard.filters.ide') }}</Label>
+      <Label id="filter-ide-label" class="filter-label text-xs text-muted-foreground">
+        {{ t('dashboard.filters.ide') }}
+      </Label>
       <Select :model-value="ideValue" @update:model-value="onIdeChange">
-        <SelectTrigger class="filter-trigger w-44">
+        <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-ide-label">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

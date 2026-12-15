@@ -8,6 +8,7 @@ import { isApiError, mapApiErrorCode } from '@/lib/utils/api-error'
 import { RouteNames } from '@/router/route-names'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useResendVerification } from '../composables/useResendVerification'
 
@@ -161,7 +162,9 @@ onUnmounted(() => {
         >
           {{ t('auth.verify.needNewLink') }}
         </p>
+        <Label for="resend-email" class="sr-only">{{ t('auth.verify.emailPlaceholder') }}</Label>
         <Input
+          id="resend-email"
           :class="
             cn(
               'h-11 rounded-md border border-border bg-white text-foreground',

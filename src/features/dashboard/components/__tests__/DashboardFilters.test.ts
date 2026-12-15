@@ -111,6 +111,21 @@ describe('DashboardFilters', () => {
     expect(wrapper.emitted('update:device')).toEqual([['dev-1'], [null]])
   })
 
+  it('names every select trigger through its visible label', () => {
+    const wrapper = mountFilters()
+    const triggers = wrapper.findAll('[role="combobox"]')
+
+    expect(triggers).toHaveLength(3)
+    expect(triggers.map((trigger) => trigger.attributes('aria-labelledby'))).toEqual([
+      'filter-period-label',
+      'filter-device-label',
+      'filter-ide-label',
+    ])
+    expect(wrapper.get('#filter-period-label').text()).toBe('Period')
+    expect(wrapper.get('#filter-device-label').text()).toBe('Device')
+    expect(wrapper.get('#filter-ide-label').text()).toBe('IDE')
+  })
+
   it('maps IDE select values to null for "all"', () => {
     const wrapper = mountFilters({ ideName: 'IntelliJ IDEA' })
     const ideSelect = wrapper.findAllComponents(Select)[2]

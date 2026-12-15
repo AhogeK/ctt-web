@@ -221,9 +221,12 @@ const preventDismissal = useDismissalGuard(() => codes.value.length > 0 || isPen
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <Label>{{ t('settings.twoFactor.setup.secretLabel') }}</Label>
+          <h3 id="two-factor-secret-label" class="text-sm leading-none font-medium">
+            {{ t('settings.twoFactor.setup.secretLabel') }}
+          </h3>
           <code
             data-testid="two-factor-secret"
+            aria-labelledby="two-factor-secret-label"
             class="block break-all rounded-md border border-border bg-secondary/40 p-3 font-mono text-sm text-foreground"
           >
             {{ setupSecret }}
