@@ -62,6 +62,15 @@ describe('TwoFactorSetupDialog', () => {
     expect(wrapper.get('[data-testid="two-factor-secret"]').text()).toBe(SECRET)
     expect(wrapper.get('[data-testid="two-factor-uri"]').attributes('href')).toBe(SETUP.otpauthUri)
 
+    // The setup key is a read-only value, not a form control: it is named by a heading, not a <label>.
+    const secret = wrapper.get('[data-testid="two-factor-secret"]')
+    const secretLabelId = secret.attributes('aria-labelledby')
+    expect(secretLabelId).toBeTruthy()
+    const secretHeading = wrapper.get(`#${secretLabelId}`)
+    expect(secretHeading.element.tagName).toBe('H3')
+    expect(secretHeading.text()).toBe('Setup key')
+    expect(wrapper.find('label').exists()).toBe(false)
+
     // The code itself has to be scannable, not just the key: the plate is white in both themes.
     const qr = wrapper.get('[data-testid="two-factor-qr"]')
     // Canvas rather than SVG: the modules land on whole pixels, which scanners read more reliably.

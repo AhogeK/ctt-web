@@ -202,6 +202,33 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     wrapper.unmount()
   })
 
+  it('groups the permissions and expiration controls in labelled fieldsets', async () => {
+    const wrapper = mount(CreateApiKeyDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const fieldsets = wrapper.findAll('fieldset')
+    expect(fieldsets.map((fieldset) => fieldset.find('legend').text())).toEqual(['Permissions', 'Expiration'])
+    expect(wrapper.get('#api-key-name').attributes('aria-label')).toBe('Name')
+
+    const customButton = wrapper.findAll('button').find((b) => b.text().includes('Custom'))!
+    await customButton.trigger('click')
+    await flushPromises()
+    const permissions = wrapper.findAll('fieldset')[0]!
+    expect(permissions.findAll('input[type="checkbox"]').length).toBeGreaterThan(0)
+
+    // The custom date input is opened from the Expiration group and carries its own name.
+    const customDateButton = wrapper.findAll('button').find((b) => b.text().includes('Custom date'))!
+    await customDateButton.trigger('click')
+    await flushPromises()
+    const dateInput = wrapper.get('#api-key-expires')
+    expect(dateInput.attributes('aria-label')).toBe('Custom date')
+    expect(wrapper.findAll('fieldset')[1]!.find('#api-key-expires').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('keeps scopes defined when toggling Custom -> Recommended (unregister regression)', async () => {
     const wrapper = mount(CreateApiKeyDialog, {
       props: { open: true },
