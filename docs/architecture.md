@@ -4,17 +4,17 @@
 
 | Layer        | Technology                                      |
 | ------------ | ----------------------------------------------- |
-| Framework    | Vue 3.6 (beta) + TypeScript 6.0 (Strict mode)   |
+| Framework    | Vue 3.5.47 + TypeScript 6.0 (Strict mode)       |
 | Build        | Vite 8 (Rolldown engine)                        |
 | Routing      | Vue Router 5 (feature-based modules)            |
 | Server State | TanStack Query v5                               |
 | Global State | Pinia 4 (auth store with JWT management)        |
-| UI           | Radix Vue + shadcn-vue + Tailwind CSS v4        |
+| UI           | Reka UI + shadcn-vue + Tailwind CSS v4          |
 | HTTP         | ofetch (centralized instance with interceptors) |
 | Validation   | Vee-Validate + Zod                              |
 | Captcha      | hCaptcha Free Tier (@hcaptcha/vue3-hcaptcha)    |
 | Charts       | Apache ECharts + vue-echarts                    |
-| Icons        | Iconify Vue                                     |
+| Icons        | @lucide/vue                                     |
 | i18n         | Vue I18n v11                                    |
 
 ## Directory Structure
@@ -22,7 +22,8 @@
 ```text
 public/                 # Static files served verbatim (referenced from index.html)
 ├── theme.js            # First-paint theme bootstrap (external: the CSP is script-src 'self')
-└── favicon.{ico,svg}
+├── favicon.{ico,svg}
+└── pwa-{192x192,512x512,maskable-512x512}.png
 
 src/
 ├── features/           # Feature modules
@@ -32,6 +33,7 @@ src/
 │   ├── devices/        # Device management (DeviceListView)
 │   ├── landing/        # Public landing page (LandingView: staged hero + one arriving beat)
 │   ├── leaderboard/    # Leaderboard rankings (LeaderboardView)
+│   ├── legal/          # Public legal pages (PrivacyView + terms/privacy copy in content/)
 │   └── settings/       # User settings (ProfileView, SecurityView, PreferencesView, ApiKeysView)
 ├── layouts/            # Layout components
 │   ├── AuthLayout.vue  # Login/Register layout (minimal, centered)
@@ -44,7 +46,7 @@ src/
 ├── lib/                # Core utilities
 │   ├── api/            # API layer (instance.ts, auth.ts)
 │   ├── schemas/        # Zod schemas (auth.schema.ts)
-│   └── utils.ts        # Utility functions (cn, etc.)
+│   └── utils/          # Utility functions (cn, etc.; barrel in index.ts)
 ├── stores/             # Pinia stores
 │   ├── auth.ts         # Auth store (JWT token management)
 │   ├── theme.ts        # Theme store (light/dark/auto, VueUse persistence)
@@ -61,6 +63,7 @@ src/
 │       ├── landing.ts  # / (public landing + MarketingLayout)
 │       ├── oauth.ts    # /oauth/callback, /oauth/error (rendered inside AuthLayout)
 │       ├── leaderboard.ts # /leaderboard
+│       ├── legal.ts    # /privacy
 │       └── settings.ts # /settings/{profile,security,devices,preferences,api-keys} in the sidebar; /settings → profile
 └── views/              # Top-level views (exception pages only;
     └── Exception/      # feature views live under features/)

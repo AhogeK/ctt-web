@@ -117,8 +117,7 @@ RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 <commit-ish>
 The gates run in this order and stop the release on the first failure:
 
 1. `pnpm install --frozen-lockfile`
-2. `pnpm build` (type-check plus the production build)
-3. `pnpm check:bundle` (the initial-JavaScript budget)
+2. `pnpm build` (type-check, production build, and the initial-JavaScript budget via `check:bundle`)
 
 After the gates, the script prints:
 
