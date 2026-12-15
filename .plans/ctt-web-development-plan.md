@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（991 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-16 随 0.80.0 交付，Sonar 待 owner） | 生产 0.80.0 · Sentry/PWA 已验收；Renovate 已核（#55 关闭 / #56 合入）；安全头归后端，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-15 随 0.80.0 交付，Sonar 待 owner） | 生产 0.80.0 · Sentry/PWA 已验收；Renovate 已核（#55 关闭 / #56 合入）；安全头归后端，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1380,7 +1380,7 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-16 交付）
+### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-15 交付）
 
 > **现状**：生产静态产物由前端发布流程持有（`current` = `0.80.0-f8c72b5f9eb8`，
 > `0.79.3`、`0.79.2`、`0.79.1`、`0.79.0` 与 `0.78.3` 留作回滚），后端只保留 `/ctt-server/*` API 路由；
@@ -1509,7 +1509,7 @@ stateDiagram-v2
 
 #### 7.9 首发后的增强项 ⬜（PWA 已交付；Sonar 待 owner）
 
-- [x] PWA（2026-12-16 · 随 `0.80.0` 上线）：`vite-plugin-pwa` + Workbox，`registerType: 'prompt'`（`autoUpdate` 会在
+- [x] PWA（2026-12-15 · 随 `0.80.0` 上线）：`vite-plugin-pwa` + Workbox，`registerType: 'prompt'`（`autoUpdate` 会在
   部署瞬间整页刷新，丢半写的 API Key、打开的对话框与滚动位置）+ 每小时检查一次更新；预缓存只有构建产物
   （`js/css/html/svg/png/ico/woff/woff2/webmanifest`，忽略 `.map`），`runtimeCaching: []`，`skipWaiting`/`clientsClaim`
   关闭；导航兜底 `/index.html`，denylist 为 `/ctt-server`、`/api`、`/release.json`；跨源请求（Sentry、hCaptcha）不经过 worker。
@@ -1526,19 +1526,21 @@ stateDiagram-v2
   覆盖不了的明说。**外部阻塞：需 owner 注册 SonarQube Cloud 项目并给出 token**，前端侧无自助路径。
 - [x] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
   （2026-12-15：配置已随 #51 合入 master，`app/renovate` 开出 #55/#56，但无 check、无合并，生效待核。）
-  （2026-12-16 复核：生效已确认。#56（@tsconfig/node24 → 24.0.6 patch）2026-12-14T17:10:46Z 合入 develop
+  （2026-12-15 复核：生效已确认。#56（@tsconfig/node24 → 24.0.6 patch）2026-12-14T17:10:46Z 合入 develop
   （`946730f`）；#55（node24 → node26 replacement）17:11:10Z 关闭，未合入。关闭后由 `0a82d29` 在
   `.github/renovate.json` 增加 rule：`matchPackageNames: ["@tsconfig/node24"]` +
   `matchUpdateTypes: ["replacement"]` + `enabled: false`——engines 仍允许 ≥20.19/≥22.12、CI 钉 22，
   换 node26 base 会把 target/lib 抬到 es2025 并丢掉 `strict`，属人工决策。提交前缀均为 `chore(deps)`。
-  截至 2026-12-16 无新 renovate PR / 分支，属正常（当前依赖无可用更新或未到上限）。）
+  同日 Renovate 开出并合入 #62（@types/node → 26.6.12）、#63（eslint-plugin-playwright → 2.12.3）、
+  #66（tailwind-merge → 3.7.3）、#67（@playwright/test → 1.66.0）；#63 因 2.12.3 发布仅 32 分钟违反
+  pnpm 12 内置 `minimumReleaseAge`，由 #68（`9689e85`）回退到 2.12.2。）
 
-#### 7.10 发布就绪状态（2026-12-16）
+#### 7.10 发布就绪状态（2026-12-15）
 
 - **线上**：`current` = `0.80.0-f8c72b5f9eb8`（entry `/assets/index-C_khcvCd.js`，`indexSha256 c2ba9d13…`）；
   `/release.json` 的 version / commit / entry / hash 与线上 `curl` 一致；回滚目标 `0.79.3-4e2de7d00564` 及更早的
   `0.79.2`、`0.79.1`、`0.79.0`、`0.78.3` 留在盘上，回滚只切 symlink（P7.2 / P7.7 已演练）。
-- **2026-12-16 发布记录（0.80.0）**：内容为 PWA（§7.9 第一项）、Sentry localhost 守卫（#60）、日额度 429 文案（#61）、
+- **2026-12-15 发布记录（0.80.0）**：内容为 PWA（§7.9 第一项）、Sentry localhost 守卫（#60）、日额度 429 文案（#61）、
   Lighthouse 门稳定化（#65）、依赖五笔（#62/#63/#66/#67/#68）与 master 同步（#69）。PWA 的两个新 location 与
   manifest MIME 修都在同一次 vhost 改动里；实测 SW `active`/`controller` 为 true、manifest 200、六头齐全。
 - **2026-12-15 发布记录（0.79.3）**：0.79.3 是 P7.6 的生产验收版本（0.80.0 的回滚目标）；master 同步 PR #58（`4e2de7d`）通过
@@ -1552,24 +1554,26 @@ stateDiagram-v2
 - **master 与 develop**：产品路径（`src`、`public`、`scripts`、`.github`、依赖与文档）逐字节一致；
   `origin/master` 不含任何 agent 文件（#46 清掉 701 个），每笔同步的 `check-master-clean` 守卫均绿
   （#52 / #53 / #58 / #69；master `f8c72b5` 即 0.80.0 的同步落点）。
-- **Renovate（已生效，2026-12-16 核实）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56。
+- **Renovate（已生效，2026-12-15 核实）**：配置随 #51 合入 master，`app/renovate` 于 2026-12-14T17:01Z 开出 #55 / #56。
   历史观察（2026-12-15）：两条分支当时都没有 check、也没有合并，没有任何 renovate 改动进入 develop，故未写成「已生效」。
   复核：#56 于 2026-12-14T17:10:46Z 由 owner 合入 develop（`946730f`，`chore(deps)`），是 renovate 的第一笔落地；
   #55（node24 → node26 replacement）17:11:10Z 关闭，改由 `0a82d29` 的 rule 永久禁用该 replacement。
-  截至 2026-12-16 无新 renovate PR / 分支，属正常：当前依赖无可用更新或未到上限。
+  同日 Renovate 开出并合入 #62（@types/node，19:19:56Z）、#63（eslint-plugin-playwright，19:15:03Z）、
+  #66（tailwind-merge，19:25:48Z）、#67（@playwright/test，19:28:43Z）；#63 随即由 #68（19:18:03Z，`9689e85`）
+  回退 `eslint-plugin-playwright` 至 2.12.2。
 - **未合并**：无 open PR（#56 已合入、#55 已关闭并加 rule 抑制）；远端残留 `renovate/tsconfig-node24-replacement`
   分支（#55 关闭后未清理），不影响其他 PR。
 - **需 owner**：P7.6 已无阻塞（#8 关闭；DSN、上传 token、CSP 均已就位并端到端验证）；
   API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
   P7.9 的 Sonar 也是 owner 侧：需注册 SonarQube Cloud 项目并提供 token，否则该项保持未做。
-- **已修复（2026-12-16，随 0.80.0 上线）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
+- **已修复（2026-12-15，随 0.80.0 上线）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
   `release=0.79.3+4b6ddef` 的本地 preview 事件，不是生产用户。根因：本地/测试构建带 DSN 时会把事件写进生产
   Sentry 项目。#60 让 localhost / 127.0.0.1 / ::1 / 0.0.0.0 完全不加载 SDK，preview 与 e2e 不再污染生产信号。
-- **事故 1（清单）：14 个已合 PR 带着未勾项合并（2026-12-16）**：合并前没人跑清单检查，14 个 PR 的 `- [ ]` 原样
+- **事故 1（清单）：14 个已合 PR 带着未勾项合并（2026-12-15）**：合并前没人跑清单检查，14 个 PR 的 `- [ ]` 原样
   进了 develop。已加 AGENTS 硬规则——合并前 `grep -c '^- \[ \]'` 必须为 0——并把 14 个 PR 的勾选回填。
   同源一条：#57 合并后 master run 实际因 Lighthouse TBT 350 ms 红，而 PR run 是绿的；PR 绿不是合并后的证据
   （#65 的三次中位数正是从此而来）。
-- **事故 2（供应链接口）：Renovate 推送了刚发布 32 分钟的包（2026-12-16）**：`eslint-plugin-playwright` 2.12.3
+- **事故 2（供应链接口）：Renovate 推送了刚发布 32 分钟的包（2026-12-15）**：`eslint-plugin-playwright` 2.12.3
   发布 32 分钟即进 PR，违反 pnpm 12 内置的 `minimumReleaseAge`（**是 pnpm 内置策略，不是 `pnpm-workspace.yaml`
   里的数字规则**），develop 的 frozen install 直接失败。已回退 2.12.2（#68）。教训：Renovate 不认识这条内置门槛，
   新包 PR 合入前必须过 frozen install，「只开小 PR」不等于安全。
