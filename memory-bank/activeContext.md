@@ -1,3 +1,11 @@
+- **vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）**：PR #91（`d544fc8`）`5.4.0 exact → 5.7.1`，并移除
+  `.github/renovate.json` 的 vue-router hold 规则（回 vue ecosystem 组）。根因：vue-router 5.5.0 scroll
+  restoration 从内存 `Map` 改为 `sessionStorage`（`save scroll positions in sessionStorage instead of
+  history.state`），同 URL reload 恢复滚动；landing reveal e2e 以 `page.goto('/')` 假设页顶。修法：
+  `e2e/landing/composition.spec.ts` 加 `loadFreshPage`（reload 前 `scrollTo(0,0)`，断言未改）；已核实 reveal
+  逻辑对恢复滚动渲染正确（屏内 band `opacity:1`/`in`）。PR head 门禁全绿：frozen install、peers、
+  type-check、unit（156 文件/1932 测）、lint、i18n、build、e2e 205。pnpm 12.29.0 见 #87（`b7c3bd3`）。
+
 - **依赖收口 PR #70/#83 · master 同步 #86/#84（2026-12-16）**：PR #83（`734160e`）`eslint-plugin-oxlint`
   `~1.97.0 → ~1.98.0`；PR #70（`af0d787`）`eslint-plugin-playwright 2.12.2 → 2.12.3`（等满 pnpm
   `minimumReleaseAge` 24h 门，18:47Z 通过）；两笔均 devDependency、本地门禁绿。PR #86（master `d2849dc`）
@@ -5,22 +13,19 @@
   `check-master-clean` 通过、与 develop 字节一致。**未重新发布生产**（仅 devDeps，bundle 未变）。
   SonarCloud AutoScan 已在 PR/push 生效（P7.9 完成）；PR #84 合入 master `d7dedd8`（`docs/dev-handbook.md` AutoScan 行）。
   Renovate 队列：#72 `@lucide/vue` 1.92.0 于 2026-12-16T06:10Z 清；#85 `tw-animate-css` 1.5.0 于
-  2026-12-16T08:07Z 清；`vue-router` 仍钉 5.4.0（issue #77）。
+  2026-12-16T08:07Z 清；`vue-router` 已解钉 5.7.1（PR #91 / #77 关，见上）。
 
 - **SonarQube Cloud 接入（2026-12-16 · P7.9 收口）**：org `ahogek`（Free 计划、无支付方式），GitHub App 仅授权
   `ctt-web` 仓库；项目 `AhogeK_ctt-web`（公开）走 AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、
   无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues、重复率 8.9%、覆盖率暂无数据、
   安全评级 C、1 条分析 warning、质量门禁未计算。推送即自动分析，PR 新推送同跑。
 
-- **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · issue #77（2026-12-15）**：线上 `release.json` 实读
-  `0.80.0-c2e1c7a7308b`（master `c2e1c7a`、PR #78 过滤式同步；entry `/assets/index-BPBPxx6E.js`、
-  `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘、回滚前驱 `0.80.0-f8c72b5f9eb8`）。
-  PR #75（`bbebdb4`）合并十二月依赖刷新：vue 3.5.47 · vue-i18n 11.5.0 · vue-echarts 8.4.0 ·
-  vue-sonner 2.1.0 · vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；
-  `vue-router` 精确钉 5.4.0（5.5.0+ 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；issue #77
-  记待适配/解钉，是 hold 非 fix）。Renovate #76（vue-i18n 11.5.1 + router 5.7.1）仍开放且会重破；
-  11.5.1 于 05:18Z 发布，24h 门 2026-12-16T05:18Z 后清。**pnpm 12.11.2 内置 `minimumReleaseAge` 24h**
-  ⇒ 过新包 frozen install 被拦（#70/#72 至今未合印证）。#73 文档同步 / #74 记忆同步已合。
+- **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75（2026-12-15）**：线上 `release.json` 实读 `0.80.0-c2e1c7a7308b`
+  （master `c2e1c7a`、PR #78 过滤式同步；entry `/assets/index-BPBPxx6E.js`、`indexSha256 33af9562…`、createdAt
+  15:31:02Z；七版在盘、回滚前驱 `0.80.0-f8c72b5f9eb8`）。PR #75（`bbebdb4`）：vue 3.5.47 · vue-i18n 11.5.0 ·
+  vue-echarts 8.4.0 · vue-sonner 2.1.0 · vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；
+  `vue-router` 当时精确钉 5.4.0 规避 #77（已于 2026-12-16 解钉，见上）；pnpm 12.11.2 内置
+  `minimumReleaseAge` 24h ⇒ 过新包 frozen install 被拦。#73 文档同步 / #74 记忆同步已合。
 
 - **文档同步 #73 + 生产健康与计划漂移审计（2026-12-15/16）**：PR #73（`eb0e837`）把 README /
   `docs/operations.md` / `docs/release.md` / `docs/security.md` / 开发计划的现状声明同步到线上
@@ -169,8 +174,8 @@
 - **阻塞（用户侧）**：Project 看板（`gh` token 缺 `read:project`）·
   生产的 edge/sudo 切换（走 `ctt-sudo-ops:0.0`）。
 - **P7.3 生产认证**：issue #2 已关闭（OAuth / Passkey / TOTP / 恢复码四条 PASS），两条 follow-up 见 `progress.md`。
-- 验证（最近一次全量 **2026-12-13**；`check:i18n` 于 2026-12-14 复跑 **1124 键** ✓）：单测 **1803** ·
-  E2E **194** · type-check / build / `pnpm lint` 零输出 ✓。
+- 验证（最近一次全量 **2026-12-16** PR #91；`check:i18n` 清 340 文件/1128 键 ✓）：单测 **1932**（156 文件）·
+  E2E **205** · type-check / build / `pnpm lint` 零输出 ✓。
 
 ## Archived History
 

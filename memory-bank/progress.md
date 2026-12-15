@@ -157,9 +157,7 @@
   `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘，回滚前驱 `0.80.0-f8c72b5f9eb8`。
 - **PR #75（`bbebdb4`）**：vue 3.5.47 · vue-i18n 11.5.0 · vue-echarts 8.4.0 · vue-sonner 2.1.0 ·
   vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；`vue-router` 精确钉 5.4.0。
-- **issue #77**：vue-router 5.5.0–5.7.1 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；5.4.0 过；
-  钉住是 hold 非 fix，待适配后解钉。Renovate #76 带 router 5.7.1 会重破，且 vue-i18n 11.5.1（05:18Z 发布）
-  的 24h 门 2026-12-16T05:18Z 才清。
+- **issue #77**：vue-router 5.5.0+ 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；曾钉 5.4.0，PR #91 解钉 5.7.1（见下）。
 - **pnpm `minimumReleaseAge`**：12.11.2 内置 24h，过新包在 frozen install 被拦；#70 等满 24h 门后合并（见下），#72 待清。
 
 ## 文档同步 #73 与审计（2026-12-15/16）
@@ -184,7 +182,13 @@
 - **PR #84（master `d7dedd8`）**：`docs/dev-handbook.md` 补 SonarCloud AutoScan 说明；AutoScan 已在 PR/push 生效。
 - **无生产重发布**：仅 devDependencies，bundle 未变。
 - **Renovate 队列**：#72 `@lucide/vue` 1.92.0 清于 2026-12-16T06:10Z；#85 `tw-animate-css` 1.5.0 清于
-  2026-12-16T08:07Z；`vue-router` 仍钉 5.4.0（issue #77）。
+  2026-12-16T08:07Z；`vue-router` 已解钉 5.7.1（PR #91 / #77 关，见下）。
+
+## vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）
+- **PR #91（`d544fc8`）**：`vue-router` `5.4.0` → `5.7.1`；移除 Renovate hold 规则（回 vue ecosystem 组）；pnpm 12.29.0 见 #87。
+- **根因/修法**：vue-router 5.5.0 将 scroll restoration 由内存 Map 改为 sessionStorage（同 URL reload 恢复滚动）；
+  `e2e/landing/composition.spec.ts` 加 `loadFreshPage`（reload 前 `scrollTo(0,0)`，断言未改），已核实 reveal 渲染正确。
+- **验证（PR head）**：frozen install · peers · type-check · unit 156 文件/1932 · lint · i18n · build · e2e 205 ✓。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
