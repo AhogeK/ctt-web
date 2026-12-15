@@ -32,7 +32,7 @@ release_repo_root() {
 release_ordered_dirs() {
   local releases=$1 dir
   while IFS= read -r dir; do
-    [ -n "$dir" ] || continue
+    [[ -n "$dir" ]] || continue
     printf '%s\n' "${dir%/}"
   done < <(ls -1dt -- "$releases"/*/ 2>/dev/null || true)
 }
@@ -56,7 +56,7 @@ release_rename_atomic() {
 release_flip_current() {
   local root=$1 target=$2 current tmp
   current="$root/current"
-  if [ -e "$current" ] && [ ! -L "$current" ]; then
+  if [[ -e "$current" ]] && [[ ! -L "$current" ]]; then
     die "$current exists and is not a symlink; refusing to replace it"
   fi
 
@@ -78,8 +78,8 @@ release_prune() {
   served=$(readlink -- "$root/current" 2>/dev/null || true)
   while IFS= read -r dir; do
     count=$((count + 1))
-    [ "$count" -le "$keep_total" ] && continue
-    if [ -n "$served" ] && [ "$dir" = "$root/$served" ]; then
+    [[ "$count" -le "$keep_total" ]] && continue
+    if [[ -n "$served" ]] && [[ "$dir" = "$root/$served" ]]; then
       continue
     fi
     rm -rf -- "$dir"
@@ -92,10 +92,10 @@ release_print_summary() {
   if ! rel=$(readlink -- "$root/current"); then
     die "$root/current is not a symlink"
   fi
-  [ -n "$rel" ] || die "$root/current is an empty symlink"
+  [[ -n "$rel" ]] || die "$root/current is an empty symlink"
   dir="$root/$rel"
-  [ -d "$dir" ] || die "current points at a missing release: $rel"
-  [ -f "$dir/index.html" ] || die "release $rel is incomplete (no index.html)"
+  [[ -d "$dir" ]] || die "current points at a missing release: $rel"
+  [[ -f "$dir/index.html" ]] || die "release $rel is incomplete (no index.html)"
   name=${dir##*/}
   version=${name%-*}
   sha=${name##*-}
@@ -104,7 +104,7 @@ release_print_summary() {
   printf 'version: %s\n' "$version"
   printf 'sha: %s\n' "$sha"
   printf 'readlink current: %s\n' "$rel"
-  if [ -n "$entry" ]; then
+  if [[ -n "$entry" ]]; then
     printf 'entry: %s\n' "$entry"
   fi
 }
