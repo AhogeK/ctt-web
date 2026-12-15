@@ -63,18 +63,6 @@
   图标底色改用文档的**安全紫** `#7a7fad`（新增 token `--color-security`），免得安全控件借品牌色被读成行动号召 ✓。
 - 全量：单测 **1717** · E2E **181** · type-check / build / lint 零输出 / `check:i18n` 1068 键 ✓。
 
-## 表单校验文案（2026-11-02 · v0.74.1）
-- 登录第二步空提交露出 `Invalid input: expected string, received undefined`：`z.string()` 基类型先于 `.min()` 跑，
-  未触碰的字段是 `undefined` ⇒ 基类型失败、消息是 Zod 英文原文（与界面语言无关）✓。
-- 修法：基类型与最小长度各写一次惰性消息；覆盖密码、2FA 码、确认密码、显示名、作用域、同意条款、API Key 名称、删除账号 ✓。
-- 类级测试 `src/lib/schemas/__tests__/form-messages.test.ts` 守住"表单 schema 不得回退到 Zod 原文"（已证明会红）✓；
-  同时把 `SetPasswordDialog.form.test` 里"断言出现 Invalid input"的错误预期改成词条句子 ✓。
-- 审查补齐：`LoginForm` 邮箱文案改为惰性（切语言后消息跟随，单测比对两次提交 + 登录页 E2E 覆盖）；删除账号确认邮箱补基类型消息；
-  `docs/dev-handbook.md` 与 `domains/i18n/practices.md` 的示例纠正为"基类型 + 规则各写一次" ✓。
-- 邮箱文案顺序：格式检查不再替空值回答（注册 / 找回密码 / 登录 / 改邮箱四个字段改 `.pipe` 写法），两条旧断言改真；
-  删除账号对话框补空提交单测（密码 / 确认邮箱两支）✓。
-- 全量：单测 **1735** · E2E **185**（含 2FA 中英空提交、登录页跨语言空提交）✓。
-
 ## 登录步骤切换不再跳（2026-11-02 · v0.74.2）
 - 密码路径：实测排除整页重载与 Suspense 回退，真因是**卡片高度差**（676 → 564）+ 垂直居中 ⇒ 一帧内缩 112px、下移 55px ✓；
   `AuthLayout.vue` 改为切换前量高度、220ms 过渡到新高度，减少动效由全局规则瞬间完成；E2E 逐帧断言，去掉过渡会红 ✓。
@@ -188,6 +176,12 @@
 - **计划漂移审计**：7 处过期陈述由 #73 修正（Renovate 历史改为 #62/#63/#66/#67/#68；0.80.0 日期统一 2026-12-15）。
 - **0.80.0 生产健康审计通过**：`release.json` 与 served `index.html` hash 一致；六安全头覆盖 `/`、`/assets/*`、
   404、SPA fallback 以及 `/sw.js`、`/manifest.webmanifest`（后两者 `Cache-Control: no-cache`、MIME 正确）。
+
+## SonarQube Cloud 接入（2026-12-16 · P7.9 收口）
+- **owner 侧完成**：org `ahogek`（Free 计划、无支付方式）；GitHub App 仅授权 `ctt-web` 仓库；项目
+  `AhogeK_ctt-web`（公开）AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、无 `sonar-project.properties`。
+- **首轮分析**：63k LOC · 117 open issues（Overall code）· 重复率 8.9% · 覆盖率暂无数据 · 安全评级 C ·
+  1 条分析 warning · 质量门禁未计算；推送自动分析，PR 新推送同跑。详见开发计划 P7.9。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

@@ -30,7 +30,7 @@ Lookup facts about the working environment and project conventions. No judgement
 - Version bump semantics — fix → PATCH, feature → MINOR, breaking → MAJOR
 - Todo threshold — 3+ steps → todo list first (R10)
 
-## Lint gates (two, and they are not identical)
+## Lint / analysis surfaces (not identical)
 
 - `pnpm lint` — CLI / pre-commit — `vp lint . --fix` (oxlint +
   `plugins: [eslint, typescript, unicorn, oxc, vue, vitest]`); **auto-fixes**, so a violation never surfaces as an error
@@ -38,8 +38,11 @@ Lookup facts about the working environment and project conventions. No judgement
   actually enabled
 - SonarLint — IDE (editor) — A **different** rule set (SonarJS/SonarTS, e.g. `typescript:S5906`). It flags things
   the project lint does not, so an IDE squiggle is worth reading rather than assuming the CLI would have caught it
+- SonarQube Cloud — hosted — project `AhogeK_ctt-web`, org `ahogek` (Free plan), connected 2026-12-16 via
+  AutoScan zero-config: no `SONAR_TOKEN`, no CI/workflow change, no `sonar-project.properties`; pushes and PR
+  pushes analyzed automatically. First analysis: 63k LOC, 117 open issues, 8.9% duplication, rating C
 
-Both live in `vite.config.ts` (`lint.rules`); adding a rule is a one-line change but a config
+The first two live in `vite.config.ts` (`lint.rules`); adding a rule is a one-line change but a config
 decision, so confirm before doing it.
 
 ## Commands used routinely
