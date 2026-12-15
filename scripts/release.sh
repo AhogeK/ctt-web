@@ -30,20 +30,20 @@ The working tree must be clean and HEAD must resolve to <commit-ish>. Gates run:
 EOF
 }
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
   case "$1" in
     --repo)
-      [ $# -ge 2 ] || die "--repo needs a value"
+      [[ $# -ge 2 ]] || die "--repo needs a value"
       repo=$2
       shift 2
       ;;
     --root)
-      [ $# -ge 2 ] || die "--root needs a value"
+      [[ $# -ge 2 ]] || die "--root needs a value"
       root_arg=$2
       shift 2
       ;;
     --keep)
-      [ $# -ge 2 ] || die "--keep needs a value"
+      [[ $# -ge 2 ]] || die "--keep needs a value"
       keep=$2
       shift 2
       ;;
@@ -56,33 +56,33 @@ while [ $# -gt 0 ]; do
       die "unknown option: $1"
       ;;
     *)
-      [ -z "$ref" ] || die "expected exactly one commit-ish, got '$ref' and '$1'"
+      [[ -z "$ref" ]] || die "expected exactly one commit-ish, got '$ref' and '$1'"
       ref=$1
       shift
       ;;
   esac
 done
 
-[ -n "$ref" ] || {
+[[ -n "$ref" ]] || {
   usage >&2
   die "a commit-ish is required"
 }
 case "$keep" in
   '' | *[!0-9]*) die "--keep must be a positive integer, got '$keep'" ;;
 esac
-[ "$keep" -ge 1 ] || die "--keep must be at least 1"
+[[ "$keep" -ge 1 ]] || die "--keep must be at least 1"
 
 command -v git >/dev/null 2>&1 || die "git is required"
 command -v node >/dev/null 2>&1 || die "node is required"
 command -v pnpm >/dev/null 2>&1 || die "pnpm is required"
 
-[ -d "$repo" ] || die "checkout does not exist: $repo"
+[[ -d "$repo" ]] || die "checkout does not exist: $repo"
 # Make the checkout absolute before any cd: `$repo/dist` must still resolve after the script's own
 # `cd "$repo"`, and the default deployment root must not become `<checkout>/<checkout>`.
 repo=$(cd -- "$repo" && pwd)
 git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || die "$repo is not a git checkout"
 
-if [ -n "$(git -C "$repo" status --porcelain)" ]; then
+if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
   git -C "$repo" status --short >&2
   die "working tree at $repo is dirty; a release must be built from a clean checkout"
 fi
@@ -90,7 +90,7 @@ fi
 requested=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}") ||
   die "requested ref '$ref' is not a commit in $repo"
 head=$(git -C "$repo" rev-parse HEAD)
-[ "$head" = "$requested" ] ||
+[[ "$head" = "$requested" ]] ||
   die "HEAD ($head) is not the requested ref '$ref' ($requested)"
 
 # Resolve the deployment root from the invocation directory before any cd, so a relative --root is
@@ -112,10 +112,10 @@ if ! mkdir "$lock_dir" 2>/dev/null; then
 fi
 staging=
 cleanup() {
-  if [ -n "${staging:-}" ]; then
+  if [[ -n "${staging:-}" ]]; then
     rm -rf -- "$staging"
   fi
-  if [ -n "${lock_dir:-}" ]; then
+  if [[ -n "${lock_dir:-}" ]]; then
     rmdir "$lock_dir" 2>/dev/null || true
   fi
 }
@@ -136,16 +136,16 @@ run_gate "pnpm build" pnpm build
 # `build` runs type-check + build-only. The budget is a separate entry point here, so run it
 # explicitly: a release must never publish a bundle over budget, whether or not build chains it.
 run_gate "pnpm check:bundle" pnpm check:bundle
-[ -f "$repo/dist/index.html" ] || die "pnpm build produced no dist/index.html"
+[[ -f "$repo/dist/index.html" ]] || die "pnpm build produced no dist/index.html"
 
 version=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("package.json", "utf8")).version)')
-[ -n "$version" ] || die "cannot read version from $repo/package.json"
+[[ -n "$version" ]] || die "cannot read version from $repo/package.json"
 full_sha=$(git -C "$repo" rev-parse HEAD)
 short_sha=$(git -C "$repo" rev-parse --short=12 HEAD)
 name="$version-$short_sha"
 
 release_dir="$releases/$name"
-[ ! -e "$release_dir" ] ||
+[[ ! -e "$release_dir" ]] ||
   die "release $name already exists at $release_dir; release directories are immutable"
 
 # Stage inside releases/ so the final move is a rename on the same filesystem, and wait to move
@@ -153,7 +153,7 @@ release_dir="$releases/$name"
 staging=$(mktemp -d -- "$releases/.staging.XXXXXX")
 
 cp -R -- "$repo/dist/." "$staging/"
-[ -f "$staging/index.html" ] || die "copied artifact has no index.html"
+[[ -f "$staging/index.html" ]] || die "copied artifact has no index.html"
 chmod -R a+rX "$staging"
 
 # shellcheck disable=SC2016 # the single-quoted argument is JavaScript, not shell

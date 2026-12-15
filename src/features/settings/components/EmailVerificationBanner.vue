@@ -34,7 +34,7 @@ const buttonLabel = computed(() => {
 
 function handleResend() {
   if (email.value) {
-    resend(email.value)
+    void resend(email.value)
   }
 }
 </script>

@@ -118,7 +118,7 @@ The gates run in this order and stop the release on the first failure:
 
 1. `pnpm install --frozen-lockfile`
 2. `pnpm build` (type-check plus the production build)
-3. `pnpm check:bundle` (the initial-JavaScript budget)
+3. `pnpm check:bundle` (the initial-JavaScript budget, run explicitly so a release never publishes a bundle over budget even though `build` chains it)
 
 After the gates, the script prints:
 

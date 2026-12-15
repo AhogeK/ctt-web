@@ -41,13 +41,21 @@ describe('scrubEvent', () => {
         url: 'https://app.example.com/reset?email=jane.doe%40example.com',
       },
       breadcrumbs: [{ category: 'console', message: 'contact support@example.org for help' }],
-      extra: { contact: 'jane.doe@example.com' },
+      extra: {
+        contact: 'jane.doe@example.com',
+        short: 'a@b.com',
+        subdomain: 'foo.bar+baz@sub.example.co.uk',
+        encoded: 'user%40example.com',
+      },
     }
 
     const json = serialized(event)
 
     expect(json).not.toContain('jane.doe')
     expect(json).not.toContain('support@example.org')
+    expect(json).not.toContain('a@b.com')
+    expect(json).not.toContain('foo.bar+baz')
+    expect(json).not.toContain('user%40example.com')
     expect(json).toContain(REDACTED)
     expect(json).toContain('Reset failed for')
   })
@@ -82,6 +90,16 @@ describe('scrubEvent', () => {
     expect(json).not.toContain('abcdefghijklmnopqrstuvwxyz')
     expect(json).not.toContain('eyJhbGciOiJIUzI1NiJ9')
     expect(json).toContain('retry=1')
+  })
+
+  it('handles a long pathological non-email string in linear time', { timeout: 2_000 }, () => {
+    // The old `[local]+(?:@|%40)` regex took tens of seconds on this input, so the test times out
+    // there; the linear scanner redacts nothing and finishes in milliseconds.
+    const text = `a@${'a.'.repeat(50_000)}!`
+
+    const json = serialized({ message: text })
+
+    expect(json).toContain(text)
   })
 
   it('removes an email address used as an object key', () => {
