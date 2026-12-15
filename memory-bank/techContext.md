@@ -5,9 +5,9 @@
 | Layer         | Technology                             | Version      |
 | ------------- | -------------------------------------- | ------------ |
 | Build         | Vite+ (unified toolchain via `vp` CLI) | latest       |
-| Framework     | Vue 3 + TypeScript Strict              | ^3.6 (beta)  |
+| Framework     | Vue 3 + TypeScript Strict              | 3.5.47       |
 | TypeScript    | TypeScript 6.0.3                       | 6.0.3 (exact)|
-| Routing       | Vue Router                             | ^5           |
+| Routing       | Vue Router                             | 5.4.0 (exact)|
 | Server State  | TanStack Query                         | ^5           |
 | Global State  | Pinia                                  | ^3           |
 | UI            | Radix Vue (reka-ui) + shadcn-vue       | latest       |
@@ -16,7 +16,7 @@
 | HTTP          | ofetch                                 | ^1           |
 | Validation    | Vee-Validate + Zod                     | ^4 / ^4.3.6  |
 | Icons         | @iconify/vue (migrated from lucide-vue-next v0.10.5) | ^5 |
-| i18n          | Vue I18n                               | ^11          |
+| i18n          | Vue I18n                               | 11.5.0       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
 | Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.11.2      |
@@ -59,14 +59,11 @@
   It is **drift reporting, not a broken install**; `vp install` re-records the state and clears it (output
   `Lockfile is up to date · Already up to date`, so it adds nothing), and the tree stays clean. Measured: warning 1
   → 0, `node_modules/.modules.yaml` Sep 18 → Sep 20, `git status` 0 items.
-- Snapshot (2026-10-27, after `vp update -L`): **vite-plus + vite `1.4.0`** (bundled vite 8.3.5 /
-  rolldown 1.2.15 / oxc 0.155.0), typescript 6.0.3 (exact), vitest + @vitest/coverage-v8 5.0.5,
-  vue-tsc 3.3.13, @lucide/vue 1.61.0, @tanstack/vue-query 5.104.5, vue-i18n 11.4.16, reka-ui 2.11.0,
-  zod 4.6.7, @types/node 26.6.5, eslint-plugin-oxlint 1.89.0, eslint-plugin-vue 10.11.1, jsdom 30.1.3,
-  lint-staged 17.6.0, @playwright/test 1.64.1, @vueuse/core 15.0.0.
-  (Verified 2026-10-27: `peers check` clean · type-check · build · **1588/1588** unit · `check:i18n`
-  856 keys aligned · both lint engines exit 0 — the aggregate `pnpm lint` wrapper's ESLint JSON-parse
-  bug is pre-existing, not a lint failure.)
+- Snapshot (2026-12-15, 依赖刷新 #75): vue 3.5.47, vue-router **5.4.0 exact** (issue #77 hold —
+  5.5.0+ 同 URL reload 恢复滚动破落地页 reveal e2e), vue-i18n 11.5.0, vue-echarts 8.4.0,
+  vue-sonner 2.1.0, vite-plus 1.10.0 集群 (vitest 5.1.2), @testing-library/jest-dom 8.0.0, jsdom 31.3.0,
+  typescript 6.0.3 (exact), vue-tsc 3.4.1. pnpm 12.11.2 内置 `minimumReleaseAge` 24h：过新包 frozen install
+  被拦（Renovate #70/#72 held; #76 vue-i18n 11.5.1 24h 门 2026-12-16T05:18Z 后清）。
   Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
   - **`vite-plus` / `vite` left its prerelease** (`1.0.0-rc.0` → **`1.1.0`**, 2026-10-09): `-L` takes this
     package's latest even across prerelease boundaries, so once the RC period ended the stable line is what

@@ -192,6 +192,7 @@ before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物�
 - **A green PR run is not the post-merge run.** #57's master run failed on Lighthouse TBT (350 ms) while its
   PR run passed: the merge environment measures differently. Evidence about a PR is not evidence about
   `master`, and the Lighthouse gate now takes the median of three runs for exactly this.
-- **`minimumReleaseAge` is pnpm's own policy, not a workspace number.** Renovate proposed
-  `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen install failed;
-  it went back to 2.12.2 (#68). A dependency PR is safe only once `--frozen-lockfile` passes at its commit.
+- **`minimumReleaseAge` is pnpm 12.11.2's built-in 24h policy, not a workspace number.** Renovate
+  proposed `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen
+  install failed; it went back to 2.12.2 (#68). Confirmed by #70/#72 held until 24h; a dependency PR is
+  safe only once `--frozen-lockfile` passes at its commit.

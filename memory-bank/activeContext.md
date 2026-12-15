@@ -1,3 +1,13 @@
+- **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · issue #77（2026-12-15）**：线上 `release.json` 实读
+  `0.80.0-c2e1c7a7308b`（master `c2e1c7a`、PR #78 过滤式同步；entry `/assets/index-BPBPxx6E.js`、
+  `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘、回滚前驱 `0.80.0-f8c72b5f9eb8`）。
+  PR #75（`bbebdb4`）合并十二月依赖刷新：vue 3.5.47 · vue-i18n 11.5.0 · vue-echarts 8.4.0 ·
+  vue-sonner 2.1.0 · vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；
+  `vue-router` 精确钉 5.4.0（5.5.0+ 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；issue #77
+  记待适配/解钉，是 hold 非 fix）。Renovate #76（vue-i18n 11.5.1 + router 5.7.1）仍开放且会重破；
+  11.5.1 于 05:18Z 发布，24h 门 2026-12-16T05:18Z 后清。**pnpm 12.11.2 内置 `minimumReleaseAge` 24h**
+  ⇒ 过新包 frozen install 被拦（#70/#72 至今未合印证）。#73 文档同步 / #74 记忆同步已合。
+
 - **文档同步 #73 + 生产健康与计划漂移审计（2026-12-15/16）**：PR #73（`eb0e837`）把 README /
   `docs/operations.md` / `docs/release.md` / `docs/security.md` / 开发计划的现状声明同步到线上
   `0.80.0-f8c72b5f9eb8`（六版在盘、回滚前驱 `0.79.3-4e2de7d00564`、切流后五笔发布；历史演练记录未改）。

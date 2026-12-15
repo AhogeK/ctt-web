@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (cutover 2026-12-13 · 0.79.3 live 2026-12-15) | 1.0.0 |
+| Production Deploy                 | 🚧 Partial (cutover 2026-12-13 · 0.80.0 live 2026-12-15) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -41,19 +41,6 @@
 - **测试**：单测 1654 · E2E 175 · 两轴审查 14 条全部成立并已修（最重：blob 请求读不到错误码 ⇒ 429 文案从未生效）。
 - **工具链陷阱**：`playwright.config` 的 `webServer` 只跑 `preview`、不重建 ⇒ 一律走 `pnpm test:e2e` ✓。
 - 原文 → `archives/2026-12-14-activeContext-trim.md`。
-
-## 门禁：Sonar 等价规则进门禁（2026-10-28 · v0.70.1）
-- IDE 的 SonarLint 报 `typescript:S7760` ⇒ 查得 `S7760` 属**闭源** SonarTypeScript，开源工具链没有实现 ✗，
-  但 oxlint 有**行为等价**的 `unicorn/prefer-default-parameters` ✓ ⇒ 量误伤（既有代码**零命中**）+ 探针复现被拦 ⇒ 启用
-  （`vite.config.ts` 的 `lint.rules`）；**不启用** `unicorn/no-null`（API 层刻意用 `null`）。否决 `eslint-plugin-sonarjs`
-  （13 个传递依赖含重复 `typescript` · peer 风险 · **且不含 `S7760`**）；完整规则集只能走 SonarQube Cloud（记入第七阶段）。
-  顺带把 `pnpm lint` 从 4 条 warning 清到**零输出** ✓。规则化为 **R39** · 事实入 `techContext` · 贡献者向 `dev-handbook` §4.5 ✓。
-
-## docs/ 语种归位：开发手册改成英文（2026-10-28 · 纯文档轮 · 不升版本）
-- 触发：`docs/` 是面向开源读者、项目约定写英文，但 `dev-handbook.md` 漂成中英混排（994 行里 313 行含中日韩字符，连标题都是）。
-  做法：逐行译、**代码块只译注释**；校验用我自己的脚本（不采信子代理自述）：CJK 313 → **0**、全角标点 200 → **0**、
-  行 976 → 994（+18 = 新增 §4.5）、表格只增不减、代码块 **代码层改动 0**、无死链 ✓。
-  一处判断：§7.x 讲「怎么写中文文案」⇒ 中文例句改**英文释义**，精确原话以 `src/i18n/locales/zh-CN.ts` 为准 ✓。
 
 ## 两步验证登录（2026-11-01 · v0.73.0）
 - **契约回源**（源码 ✓）：密码步骤 `202` + 挑战对象；第二步 `POST /auth/login/2fa`；OAuth 回跳用 query 标记 + 片段带挑战 ✓。
@@ -184,6 +171,16 @@
 - **教训**：14 个已合 PR 带 `- [ ]` 合并（AGENTS 加合并前 `grep -c '^- \[ \]'` 必须 0）· Renovate 推了发布 32 分钟的
   `eslint-plugin-playwright` 2.12.3，违反 pnpm 12 **内置** `minimumReleaseAge`（不是 workspace 规则）⇒
   develop frozen install 红，回退 2.12.2（#68）。
+
+## 生产 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · issue #77（2026-12-15）
+- **线上 0.80.0-c2e1c7a7308b**：master `c2e1c7a`（PR #78 过滤式同步），entry `/assets/index-BPBPxx6E.js`、
+  `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘，回滚前驱 `0.80.0-f8c72b5f9eb8`。
+- **PR #75（`bbebdb4`）**：vue 3.5.47 · vue-i18n 11.5.0 · vue-echarts 8.4.0 · vue-sonner 2.1.0 ·
+  vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；`vue-router` 精确钉 5.4.0。
+- **issue #77**：vue-router 5.5.0–5.7.1 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；5.4.0 过；
+  钉住是 hold 非 fix，待适配后解钉。Renovate #76 带 router 5.7.1 会重破，且 vue-i18n 11.5.1（05:18Z 发布）
+  的 24h 门 2026-12-16T05:18Z 才清。
+- **pnpm `minimumReleaseAge`**：12.11.2 内置 24h，过新包在 frozen install 被拦；Renovate #70/#72 至今未合印证。
 
 ## 文档同步 #73 与审计（2026-12-15/16）
 - **PR #73（`eb0e837`）**：README / `docs/operations.md` / `docs/release.md` / `docs/security.md` 与开发计划同步到
