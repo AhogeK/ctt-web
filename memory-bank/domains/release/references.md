@@ -28,7 +28,7 @@
 ## What production serves now
 
 - `GET https://ctt.ahogek.com/release.json` — `0.80.0-f8c72b5f9eb8`, commit `f8c72b5…`,
-  entry `/assets/index-C_khcvCd.js`, `indexSha256 c2ba9d13…`; flipped with no reload on 2026-12-16.
+  entry `/assets/index-C_khcvCd.js`, `indexSha256 c2ba9d13…`; flipped with no reload on 2026-12-15.
 - Six directories are real: `releases/0.80.0-f8c72b5f9eb8` (served), `0.79.3-4e2de7d00564`,
   `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets,
   newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases, and the served
@@ -67,7 +67,9 @@
 - Operations, health checks and failure triage — `docs/operations.md`
 - Release tooling — `scripts/release.sh`, `scripts/rollback.sh`
 - Ownership — issue #7 · tooling PR — #28 · header evidence gap (pre-cutover) — issue #33
-- Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-15 (CSP includes the Sentry ingest origin)
+- Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-15 (CSP includes the Sentry ingest origin);
+  the 0.80.0 health audit checked `/`, `/assets/*`, 404, SPA fallback, `/sw.js` and `/manifest.webmanifest`
+- Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to the live 0.80.0
 
 ## Error reporting (Sentry)
 
