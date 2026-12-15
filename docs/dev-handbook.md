@@ -9,8 +9,8 @@
 The project uses **feature-based automatic route module discovery**:
 
 - `src/router/index.ts` loads every module file under `src/router/modules/` through `import.meta.glob('./modules/*.ts', { eager: true })`, with nothing to register by hand in `index.ts`
-- **Constant routes** (inline in `index.ts`): top-level routes such as the home page `/` and the 404 `/:pathMatch(.*)*`
-- **Feature routes** (the `modules/` directory): organized per feature module (auth, dashboard, settings, ...)
+- **Constant routes** (inline in `index.ts`): the 404 `/:pathMatch(.*)*` fallback only; routes such as the home page `/` live in `src/router/modules/landing.ts`
+- **Feature routes** (the `modules/` directory): organized per feature module (auth, dashboard, legal, settings, ...)
 
 After the router instance is created, `setupRouterGuards(router)` installs the global guards, which cover:
 
@@ -83,18 +83,20 @@ Defined in `src/types/vue-router.d.ts`. Every available field:
 | `title`        | `string`          | Yes      | Page title, used for the browser tab and the navigation menu                                                                          |
 | `titleKey`     | `string`          | No       | Message key for the title; when present the tab resolves it in the current language and only falls back to `title` when it is missing |
 | `requiresAuth` | `boolean`         | No       | Whether authentication is required; defaults to `false`                                                                               |
+| `guestOnly`    | `boolean`         | No       | Whether only unauthenticated visitors may see the route; authenticated visitors are sent to the dashboard                             |
 | `roles`        | `string[]`        | No       | RBAC role permissions (reserved)                                                                                                      |
 | `layout`       | `'auth' \| 'app'` | No       | Layout template to use                                                                                                                |
 | `hideInMenu`   | `boolean`         | No       | Whether to hide this route from the sidebar                                                                                           |
+| `name`         | `RouteName`       | No       | Type-safe route name for meta configuration                                                                                           |
 
 ### 1.5 Caveats
 
 - **Child routes use relative paths**: `path: 'profile'`, not `path: '/settings/profile'`
 - **An empty-path child route, `path: ''`,** serves as the default child page (e.g. the dashboard home)
 - **Route names must use the `RouteNames` constants**; magic strings are not allowed
-- **The children of auth routes must also set `requiresAuth: true`**; the guard checks the meta of every level
+- **Protected children inherit `requiresAuth` from their parent** through Vue Router's merged `route.meta`; the parent layout record carries `requiresAuth: true`
 - **Parent routes use a layout component** (`AppLayout.vue` or `AuthLayout.vue`); child routes use feature view components
-- The auth module's child routes use absolute paths (e.g. `path: '/login'`). That is a legacy pattern; new modules should use relative paths
+- The auth module's child routes also use relative paths (`path: 'login'`, `path: 'register'`, ...) and set `requiresAuth: false, guestOnly: true` so signed-in visitors are sent to the dashboard
 
 ---
 
@@ -110,15 +112,17 @@ HTTP Client (apiFetch) → API Functions → Schemas (Zod)
 
 - **A single HTTP client**: `apiFetch`, exported from `src/lib/api/instance.ts` (an ofetch instance)
 - **Automatic Bearer token injection**: reads `ctt_access_token` from `localStorage` and sets the `Authorization` header
-- **Global error handling** (the `onResponseError` interceptor):
+- **Global error handling** (the `onResponseError` interceptor in `src/lib/api/instance.ts`):
 
-| Status | Behavior                                                                  |
-|--------|---------------------------------------------------------------------------|
-| 401    | Clears the token + toast + dispatches the `api:unauthorized` custom event |
-| 403    | Toast "Permission denied"                                                 |
-| 404    | `console.warn` (left to the component)                                    |
-| 422    | Skipped (handled by the form validation component)                        |
-| 500+   | Toast "Server error"                                                      |
+| Status | Behavior                                                                                                                                                                         |
+|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 401    | `AUTH_002`/`AUTH_003` refreshes the token and retries; terminal auth codes clear the session, toast, and redirect; resource-level codes (`AUTH_010`, `USER_014`, `AUTH_026`, `AUTH_027`) reach the caller untouched; other 401s clear the access token and dispatch `api:unauthorized` |
+| 403    | Terms-expiry codes queue the request for replay after consent; CSRF codes toast and reload; terminal auth codes redirect; otherwise DEV-only `console.warn` and the error reaches the caller |
+| 404    | DEV-only `console.warn`; the error reaches the caller                                                                                                                                  |
+| 422    | No interceptor branch; the error reaches the caller                                                                                                                                    |
+| 500+   | DEV-only `console.error`; the error reaches the caller                                                                                                                                 |
+
+§2.4 is the authority on where an error should be handled: the fetch layer only acts on session-wide failures, and 403/404/5xx never show a generic toast.
 
 ### 2.2 Steps
 
@@ -341,9 +345,9 @@ const UsersPagedSchema = createPagedResponseSchema(UserSchema)
 | Vitest                    | 5       | Test runner                             |
 | @vue/test-utils           | 2       | Mounting Vue components                 |
 | @testing-library/vue      | 8       | Semantic assertions                     |
-| @testing-library/jest-dom | 7       | Extra matchers (toBeInTheDocument etc.) |
+| @testing-library/jest-dom | 8       | Extra matchers (toBeInTheDocument etc.) |
 | @faker-js/faker           | 10      | Test data generation                    |
-| jsdom                     | 30      | Browser environment simulation          |
+| jsdom                     | 31      | Browser environment simulation          |
 
 **Key configuration** (`vitest.config.ts`):
 
@@ -598,12 +602,12 @@ E2E tests (Playwright):
 
 ```bash
 pnpm exec playwright install      # First run — install browsers
-pnpm test:e2e                     # All E2E tests (builds and starts a local preview automatically)
+pnpm test:e2e                     # All E2E tests (runs build-only and starts a local preview automatically)
 pnpm test:e2e --project=chromium  # Chromium only
 pnpm test:e2e --debug             # Debug mode
 ```
 
-**E2E runs the production build** (`pnpm build` + `pnpm preview`, port 4173) ✓, so local and CI match ✓.
+**E2E runs the production build** (`pnpm run build-only` + `pnpm preview`, port 4173) ✓, so local and CI match ✓.
 It used to hit the local dev server (5173) — a dev server transpiles modules on demand ⇒ the whole suite queued behind that one bottleneck: **153s** in total, and the heavy specs timed out under parallelism ✗;
 against the production build it is **54s** with no flakes ✓. **It also stops occupying your own dev server** ✓.
 
@@ -690,12 +694,12 @@ export default {
 {
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged",
-    "commit-msg": "npx --no -- commitlint --edit $1"
+    "commit-msg": "pnpm exec commitlint --edit $1"
   }
 }
 ```
 
-Before each commit, `oxfmt --write` + `oxlint --fix` format the staged files automatically. A commit message that breaks the rules is rejected.
+Before each commit, `vp fmt` + `vp lint --fix` format the staged files automatically. A commit message that breaks the rules is rejected.
 
 ### 4.5 What the static checks catch — and what they cannot
 
@@ -858,7 +862,7 @@ test('rate-limit toast appears on 429', async ({ page }) => {
 
 The Playwright E2E tests mock the API with `page.route()` (the first-class API Playwright recommends).
 
-**Current architecture (v0.10.13)**:
+**Current architecture**:
 
 - `e2e/utils/auth-helpers.ts` — `mockAuthApis(page)` registers the `page.route()` handlers covering 9 auth endpoints + `/users/me`
 - `e2e/fixtures/auth.ts` — standardized test data (`TEST_USER`, `TEST_TOKENS`, `STORAGE_KEYS` and friends)
@@ -875,7 +879,7 @@ These three are **site-wide conventions**; a new UI does not have to invent them
 - Tailwind's `hover:` / `dark:hover:` variants are compiled into that media query by v4 automatically ✓ **nothing to do**; what is left exposed is **hand-written CSS** ✗
   (the `:hover` inside a component's `<style>`).
 - What happens without the wrapper: "hover stickiness" on touch devices — after a single tap the style stays stuck in its pressed state ✓.
-- Current state (full-repo audit on 2026-09-20 ✓): `src/` has **16 hand-written `:hover` rules across 4 files**, all already wrapped ✓; **a new one must be wrapped in the same change** ✗.
+- Current state (full-repo audit on 2026-12-16 ✓): `src/` has **9 hand-written `:hover` rules across 4 files**: 7 are wrapped in `@media (hover: hover)` ✓ and **2 are not yet wrapped** ✗ — `src/assets/main.css:705` (the default button's `:hover:not(:disabled)`) and `src/layouts/AuthLayout.css:1810` (`.auth-form__legal a:hover`); **a new one must be wrapped in the same change** ✗.
 - Test criterion: it applies under `@media (hover: hover)` ✓ and **does not apply** under `hover: none` ✓ (verify on a real device with `page.emulate({ hasTouch: true, isMobile: true })` ✓; `emulateMediaFeatures({name:'hover'})` is **not supported** ✗).
 
 ### 6.2 Motion: a global reduce backstop + the motion preference in settings
@@ -980,7 +984,7 @@ z
   .pipe(z.email({ error: () => t('auth.validation.invalidEmail') }))
 ```
 
-**Legal copy**: `src/features/auth/content/index.ts` returns the English or Chinese terms for the current language; do not import
+**Legal copy**: `src/features/legal/content/index.ts` returns the English or Chinese terms and privacy notice for the current language; do not import
 `terms-en` directly, or Chinese readers get the whole thing in English.
 
 ### 7.3 Dates and numbers
@@ -1073,7 +1077,7 @@ Serve these as HTTP response headers from whatever origin serves `dist/`:
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | Same directives as the meta tag, **plus** `frame-ancestors 'none'` |
+| `Content-Security-Policy` | Same directives as the meta tag, **plus** the bare `https://hcaptcha.com` origin in `frame-src` and `frame-ancestors 'none'` |
 | `X-Frame-Options` | `DENY` (for clients that never learned `frame-ancestors`) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` — the OAuth callback carries tokens for a moment, so never leak the full URL to a third party |
@@ -1083,7 +1087,7 @@ Serve these as HTTP response headers from whatever origin serves `dist/`:
 A reverse proxy that serves `dist/` should add them itself; nginx:
 
 ```nginx
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://hcaptcha.com https://*.hcaptcha.com; frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com https://o4512601085640704.ingest.us.sentry.io; img-src 'self' data: https://hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" always;
 add_header X-Frame-Options "DENY" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;

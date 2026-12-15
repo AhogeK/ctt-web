@@ -241,7 +241,7 @@ pnpm audit --prod --audit-level=high --ignore-registry-errors
 ### What CI checks
 
 The `gate` job in `.github/workflows/ci.yml` runs all three, in this order, immediately after
-`pnpm build-only` and before the Chromium end-to-end run. A violation stops the job there, so the
+the Build step (`pnpm build-only && pnpm check:bundle`) and before the Chromium end-to-end run. A violation stops the job there, so the
 ten-minute browser suite never starts on a pull request the repository must not merge.
 
 | Step                  | Command                                 | Fails when                                                                                              |

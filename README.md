@@ -58,8 +58,8 @@ The server is the source of truth for sync and statistics. This repository conta
 
 ### Requirements
 
-- **Node.js** `^20.19.0 || >=22.12.0`
-- **pnpm** `12.11.2` (pinned in `packageManager`)
+- **Node.js** `>=20.19.0 || >=22.12.0`
+- **pnpm** `12.29.0` (pinned in `packageManager`)
 
 ### Run locally
 
@@ -90,8 +90,9 @@ pnpm build
 pnpm preview
 ```
 
-`pnpm build` runs the type checker and the production build. Deploy the generated `dist/` directory
-behind the same origin (or the configured API base) as ctt-server.
+`pnpm build` runs the type checker, the production build, and the initial-JavaScript bundle budget
+(`check:bundle`). Deploy the generated `dist/` directory behind the same origin (or the configured
+API base) as ctt-server.
 
 The page also needs the security headers described in
 [docs/dev-handbook.md](docs/dev-handbook.md#8-security-headers) — in particular a CSP with
@@ -135,7 +136,7 @@ accept a `BASE` variable so a candidate can be checked before it goes live.
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Start the Vite development server |
-| `pnpm build` | Type-check and create a production build |
+| `pnpm build` | Type-check, create a production build, and check the bundle budget |
 | `pnpm preview` | Preview the production build locally |
 | `pnpm test:unit` | Run Vitest unit tests |
 | `pnpm test:e2e` | Run Playwright end-to-end tests (builds the production bundle first) |
@@ -172,7 +173,7 @@ VS Code with the **Vue - Official** extension is recommended; disable Vetur if i
 
 ```text
 src/
-├── features/     feature modules: dashboard, devices, settings, auth, landing, leaderboard, achievements
+├── features/     feature modules: dashboard, devices, settings, auth, landing, legal, leaderboard, achievements
 ├── layouts/      app, auth and marketing shells
 ├── components/   shared app components and UI primitives
 ├── lib/          API clients, schemas and utilities
