@@ -189,6 +189,20 @@ test.describe('landing hero composition (desktop)', () => {
   async function expectBandsInReadingOrder(page: Page, viewport: { width: number; height: number }) {
     await page.setViewportSize(viewport)
 
+    /**
+     * Loads the landing page at the top, the way a new visit does.
+     *
+     * vue-router 5.5+ persists the window scroll position in sessionStorage and restores it on the
+     * next load of the same history entry, including a same-URL reload. Without resetting the
+     * scroll first, `page.goto('/')` resumes where the sweep stopped and the reveal bands are
+     * already `in`, so each gesture would start halfway down the page instead of at the top.
+     */
+    const loadFreshPage = async () => {
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.goto('/')
+      await page.locator('h1').waitFor()
+    }
+
     /** Records the bands that arrive while the band above them is on screen and dark. */
     const watchArrivals = async () => {
       await page.evaluate(() => {
@@ -241,8 +255,7 @@ test.describe('landing hero composition (desktop)', () => {
         .toBe(true)
     }
 
-    await page.goto('/')
-    await page.locator('h1').waitFor()
+    await loadFreshPage()
     // The observer's first pass has to have settled before the sweep starts: a jump taken while the
     // initial states are still being written would race them, and the reading would be about that
     // race rather than about the order.
@@ -274,8 +287,7 @@ test.describe('landing hero composition (desktop)', () => {
     await expectEverythingOnScreenReadable()
 
     // The flick, on a fresh page: a jump bigger than the viewport carries a band past the observer.
-    await page.goto('/')
-    await page.locator('h1').waitFor()
+    await loadFreshPage()
     await expect
       .poll(
         async () =>
