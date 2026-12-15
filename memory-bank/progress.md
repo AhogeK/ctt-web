@@ -32,15 +32,7 @@
   几何用 `getBoundingClientRect` 反算（jsdom `getBBox()` 全 0）。chromium 75/75。
 
 ## 第六阶段 S4b：账号与安全的界面（2026-10-28 · 随 v0.71.0 发布）
-- **新页 `/settings/security`**（路由名 `settings-security`）：登录会话卡 + 数据导出卡。两条撤销路径：顶栏登出走
-  `logoutAll`（吊销全部），安全页只吊销点的那一条再走共用收尾 `signOutLocally()` ✓。
-- **会话列表**：服务端只返回未撤销且未过期的会话（上限 100、最近倒序）⇒ 首版 14 条三行一条被当场退回，改为当前会话
-  单列 + 其余按客户端归组；折叠后 **2 行 / 97px**（旧版约 810px）。导出 blob 按 `statusCode` 分支（429 用额度文案）。
-- **批量撤销（2026-10-30 · v0.72.0）**：后端 0.88.0 `POST /users/me/sessions/revoke`（≤100、部分成功、锁按 UUID
-  升序、10 次/时），折叠行「全部撤销」只报计数；429 按 `Retry-After` 禁用并记住截止时间 ✓。
-- **测试**：单测 1654 · E2E 175 · 两轴审查 14 条全部成立并已修（最重：blob 请求读不到错误码 ⇒ 429 文案从未生效）。
-- **工具链陷阱**：`playwright.config` 的 `webServer` 只跑 `preview`、不重建 ⇒ 一律走 `pnpm test:e2e` ✓。
-- 原文 → `archives/2026-12-14-activeContext-trim.md`。
+- 原文 → `archives/2026-12-16-progress-trim-4.md`。
 
 ## 两步验证登录（2026-11-01 · v0.73.0）
 - **契约回源**（源码 ✓）：密码步骤 `202` + 挑战对象；第二步 `POST /auth/login/2fa`；OAuth 回跳用 query 标记 + 片段带挑战 ✓。
@@ -168,7 +160,7 @@
 - **issue #77**：vue-router 5.5.0–5.7.1 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；5.4.0 过；
   钉住是 hold 非 fix，待适配后解钉。Renovate #76 带 router 5.7.1 会重破，且 vue-i18n 11.5.1（05:18Z 发布）
   的 24h 门 2026-12-16T05:18Z 才清。
-- **pnpm `minimumReleaseAge`**：12.11.2 内置 24h，过新包在 frozen install 被拦；Renovate #70/#72 至今未合印证。
+- **pnpm `minimumReleaseAge`**：12.11.2 内置 24h，过新包在 frozen install 被拦；#70 等满 24h 门后合并（见下），#72 待清。
 
 ## 文档同步 #73 与审计（2026-12-15/16）
 - **PR #73（`eb0e837`）**：README / `docs/operations.md` / `docs/release.md` / `docs/security.md` 与开发计划同步到
@@ -182,6 +174,17 @@
   `AhogeK_ctt-web`（公开）AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、无 `sonar-project.properties`。
 - **首轮分析**：63k LOC · 117 open issues（Overall code）· 重复率 8.9% · 覆盖率暂无数据 · 安全评级 C ·
   1 条分析 warning · 质量门禁未计算；推送自动分析，PR 新推送同跑。详见开发计划 P7.9。
+
+## 依赖收口 #70/#83 · master 同步 #86/#84（2026-12-16）
+- **PR #83（`734160e`）**：`eslint-plugin-oxlint` `~1.97.0 → ~1.98.0`（devDependency，本地门禁绿，24h 门满足）。
+- **PR #70（`af0d787`）**：`eslint-plugin-playwright` `2.12.2 → 2.12.3`（devDependency；等满 pnpm 内置
+  `minimumReleaseAge` 24h 门，18:47Z 通过；本地门禁绿）。
+- **PR #86（master `d2849dc`）**：master 只同步 develop 依赖清单（`package.json` + `pnpm-lock.yaml`）；
+  master 全量 CI 绿 13m19s、SonarCloud 检查通过、`check-master-clean` 通过、与 develop 字节一致。
+- **PR #84（master `d7dedd8`）**：`docs/dev-handbook.md` 补 SonarCloud AutoScan 说明；AutoScan 已在 PR/push 生效。
+- **无生产重发布**：仅 devDependencies，bundle 未变。
+- **Renovate 队列**：#72 `@lucide/vue` 1.92.0 清于 2026-12-16T06:10Z；#85 `tw-animate-css` 1.5.0 清于
+  2026-12-16T08:07Z；`vue-router` 仍钉 5.4.0（issue #77）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

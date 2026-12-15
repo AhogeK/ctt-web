@@ -62,8 +62,9 @@
 - Snapshot (2026-12-15, 依赖刷新 #75): vue 3.5.47, vue-router **5.4.0 exact** (issue #77 hold —
   5.5.0+ 同 URL reload 恢复滚动破落地页 reveal e2e), vue-i18n 11.5.0, vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.10.0 集群 (vitest 5.1.2), @testing-library/jest-dom 8.0.0, jsdom 31.3.0,
-  typescript 6.0.3 (exact), vue-tsc 3.4.1. pnpm 12.11.2 内置 `minimumReleaseAge` 24h：过新包 frozen install
-  被拦（Renovate #70/#72 held; #76 vue-i18n 11.5.1 24h 门 2026-12-16T05:18Z 后清）。
+  typescript 6.0.3 (exact), vue-tsc 3.4.1, eslint-plugin-oxlint ~1.98.0, eslint-plugin-playwright 2.12.3.
+  pnpm 12.11.2 内置 `minimumReleaseAge` 24h：过新包 frozen install 被拦；#70 等满门后合并，队列 #72/#85
+  分别于 2026-12-16T06:10Z / 08:07Z 清，vue-router 仍钉 5.4.0（issue #77）。
   Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
   - **`vite-plus` / `vite` left its prerelease** (`1.0.0-rc.0` → **`1.1.0`**, 2026-10-09): `-L` takes this
     package's latest even across prerelease boundaries, so once the RC period ended the stable line is what
