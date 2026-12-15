@@ -55,7 +55,7 @@ function stripComments(source) {
   return source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/^\s*\/\/[^\n]*$/gm, '')
 }
 
 function lineOf(source, index) {

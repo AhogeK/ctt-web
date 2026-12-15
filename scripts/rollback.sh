@@ -26,10 +26,10 @@ Usage: scripts/rollback.sh [--root DIR] (--previous | <release-name>)
 EOF
 }
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
   case "$1" in
     --root)
-      [ $# -ge 2 ] || die "--root needs a value"
+      [[ $# -ge 2 ]] || die "--root needs a value"
       root_arg=$2
       shift 2
       ;;
@@ -46,17 +46,17 @@ while [ $# -gt 0 ]; do
       die "unknown option: $1"
       ;;
     *)
-      [ -z "$target" ] || die "expected one release name, got '$target' and '$1'"
+      [[ -z "$target" ]] || die "expected one release name, got '$target' and '$1'"
       target=$1
       shift
       ;;
   esac
 done
 
-if [ "$previous" = 1 ] && [ -n "$target" ]; then
+if [[ "$previous" = 1 ]] && [[ -n "$target" ]]; then
   die "choose either --previous or a release name, not both"
 fi
-if [ "$previous" = 0 ] && [ -z "$target" ]; then
+if [[ "$previous" = 0 ]] && [[ -z "$target" ]]; then
   usage >&2
   die "--previous or a release name is required"
 fi
@@ -66,7 +66,7 @@ case "$root" in
   /*) ;;
   *) root="$PWD/$root" ;;
 esac
-[ -d "$root/releases" ] || die "no releases directory under $root"
+[[ -d "$root/releases" ]] || die "no releases directory under $root"
 root=$(cd -- "$root" && pwd)
 releases="$root/releases"
 
@@ -84,16 +84,16 @@ trap cleanup EXIT
 
 current_rel=$(readlink -- "$root/current" 2>/dev/null || true)
 
-if [ "$previous" = 1 ]; then
-  [ -n "$current_rel" ] || die "current does not point at a release; name a release instead"
+if [[ "$previous" = 1 ]]; then
+  [[ -n "$current_rel" ]] || die "current does not point at a release; name a release instead"
   target_rel=
   while IFS= read -r dir; do
     rel="releases/${dir##*/}"
-    [ "$rel" = "$current_rel" ] && continue
+    [[ "$rel" = "$current_rel" ]] && continue
     target_rel=$rel
     break
   done < <(release_ordered_dirs "$releases")
-  [ -n "$target_rel" ] || die "no previous release is available under $releases"
+  [[ -n "$target_rel" ]] || die "no previous release is available under $releases"
   name=${target_rel#releases/}
 else
   name=${target#releases/}
@@ -102,10 +102,10 @@ else
     '' | . | .. | */*) die "release name must be a directory name under $releases" ;;
   esac
   target_rel="releases/$name"
-  [ -d "$root/$target_rel" ] || die "release '$name' does not exist under $releases"
+  [[ -d "$root/$target_rel" ]] || die "release '$name' does not exist under $releases"
 fi
 
-[ -f "$root/$target_rel/index.html" ] ||
+[[ -f "$root/$target_rel/index.html" ]] ||
   die "release '$name' is incomplete (no index.html); refusing to serve it"
 
 release_flip_current "$root" "$target_rel"
