@@ -118,3 +118,11 @@ void test('an unreadable ref exits 2 instead of passing', (t) => {
   assert.equal(result.status, 2, result.stderr)
   assert.match(result.stderr, /cannot read the tree of "origin\/does-not-exist"/)
 })
+
+void test('a ref starting with a dash is rejected instead of being parsed as a git option', (t) => {
+  const repo = createRepo(t)
+  const result = run(repo, '--help')
+  assert.equal(result.status, 2, result.stderr)
+  assert.match(result.stderr, /cannot read the tree of "--help": refusing a ref that starts with "-"/)
+  assert.doesNotMatch(result.stdout, /carries product code only/)
+})
