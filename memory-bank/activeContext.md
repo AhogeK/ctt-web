@@ -1,3 +1,12 @@
+- **依赖收口 PR #70/#83 · master 同步 #86/#84（2026-12-16）**：PR #83（`734160e`）`eslint-plugin-oxlint`
+  `~1.97.0 → ~1.98.0`；PR #70（`af0d787`）`eslint-plugin-playwright 2.12.2 → 2.12.3`（等满 pnpm
+  `minimumReleaseAge` 24h 门，18:47Z 通过）；两笔均 devDependency、本地门禁绿。PR #86（master `d2849dc`）
+  只同步依赖清单（`package.json` + `pnpm-lock.yaml`）到 master，master 全量 CI 绿 13m19s、SonarCloud 检查通过、
+  `check-master-clean` 通过、与 develop 字节一致。**未重新发布生产**（仅 devDeps，bundle 未变）。
+  SonarCloud AutoScan 已在 PR/push 生效（P7.9 完成）；PR #84 合入 master `d7dedd8`（`docs/dev-handbook.md` AutoScan 行）。
+  Renovate 队列：#72 `@lucide/vue` 1.92.0 于 2026-12-16T06:10Z 清；#85 `tw-animate-css` 1.5.0 于
+  2026-12-16T08:07Z 清；`vue-router` 仍钉 5.4.0（issue #77）。
+
 - **SonarQube Cloud 接入（2026-12-16 · P7.9 收口）**：org `ahogek`（Free 计划、无支付方式），GitHub App 仅授权
   `ctt-web` 仓库；项目 `AhogeK_ctt-web`（公开）走 AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、
   无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues、重复率 8.9%、覆盖率暂无数据、
@@ -29,18 +38,8 @@
   **两条事故**：14 个 PR 带未勾项合并（AGENTS 已加合并前 `grep -c '^- \[ \]'` = 0）；Renovate 塞了发布 32 分钟的
   `eslint-plugin-playwright` 2.12.3，撞 pnpm 12 **内置** `minimumReleaseAge` ⇒ frozen install 红，回退 2.12.2（#68）。
   细节 → `domains/release/`、`domains/ai-workflow/`。
-- **生产发布 0.79.3 + Sentry 端到端验收（2026-12-15）**：`0.79.3-4e2de7d00564`（commit `4e2de7d00564…`）
-  落盘并翻链，entry `/assets/index-ClK0yU9j.js`、`indexSha256 1b9f9eb4…1969a845`、146 文件，**未 reload**；
-  `0.79.2`/`0.79.1`/`0.79.0`/`0.78.3` 留作回滚。release 身份 `<version>+<shortsha>`（本次 `0.79.3+4e2de7d`）。
-  生产页抛 `ctt-sentry-verify-0.79.3` → Sentry `javascript-vue` 记为 `JAVASCRIPT-VUE-2`，**P7.6 ☑、#8 关闭**。
-  **CSP 教训**：首个带 DSN 的构建 SDK 捕获到错误却投递被拦——`connect-src` 缺 ingest origin；修复必须取
-  **两处 CSP 的交集**（`index.html` meta + vhost 六个 location），只改 HTTP 头不够。vhost 备份
-  `ctt-server.conf.bak-1797270556`；`VITE_SENTRY_DSN` 是仓库变量、`SENTRY_AUTH_TOKEN`（`org:ci`）是 secret；
-  Developer 免费计划、无支付方式，超额丢弃事件不扣费。残差 `JAVASCRIPT-VUE-1` 已查明为本地 preview 事件，#60 修复。
-- **生产发布 0.79.1（2026-12-14）**：`0.79.1-27bab0f216ea`（commit `27bab0f216ea…`）16:26:45Z 落盘并翻链，
-  entry `/assets/index-BUEKeF2U.js`、`indexSha256 52b7b02b…`、145 文件，**未 reload**；回滚目标
-  `0.79.0-b44a0cba1bdd` / `0.78.3-725cb9696062`。首次走 build host 临时 clone + `tar` 两跳；staging root
-  实为 `/srv/ctt-web`，两处 runbook 偏差已写进 `docs/release.md` §1/§2/§3.3 与 `domains/release/`。
+- **生产发布 0.79.3 / 0.79.1（2026-12-15/14）**：Sentry 端到端验收、CSP 交集教训与 runbook 偏差已归入
+  `archives/2026-12-16-activeContext-trim-2.md` 与 `progress.md`。
 - **2026-12-14 的四笔合并与生产验收收口**：#47 `219b528` 给 master 加发布前守卫（`scripts/check-master-clean.mjs`
   + 6 条 node 测试进 `test:unit`；CI 只在 master 的 PR / push / dispatch 跑），11 条 agent-only 路径在脚本 /
   `AGENTS.md` / `docs/release.md` 三处逐字一致，入口用 realpath 比较堵 symlink fail-open；master `fa7308f`
@@ -191,4 +190,5 @@
 - `memory-bank/archives/2026-12-14-activeContext-trim.md` — 第六阶段 S4 / S4a / S4b、会话列表重做、两轴审查、
   批量撤销与收口复核原文 ✓。
 - `memory-bank/archives/2026-12-16-activeContext-trim.md` — 全项目安全审查（v0.75.2–v0.76.0）与隐私/Cookie 说明原文 ✓。
+- `memory-bank/archives/2026-12-16-activeContext-trim-2.md` — 0.79.3 Sentry 验收与 0.79.1 发布原文 ✓。
 - 归档惯例：维持 200 行上限，溢出即裁剪 ✓。
