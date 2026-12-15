@@ -7,7 +7,7 @@
 | Build         | Vite+ (unified toolchain via `vp` CLI) | latest       |
 | Framework     | Vue 3 + TypeScript Strict              | 3.5.47       |
 | TypeScript    | TypeScript 6.0.3                       | 6.0.3 (exact)|
-| Routing       | Vue Router                             | 5.4.0 (exact)|
+| Routing       | Vue Router                             | 5.7.1 (exact)|
 | Server State  | TanStack Query                         | ^5           |
 | Global State  | Pinia                                  | ^3           |
 | UI            | Radix Vue (reka-ui) + shadcn-vue       | latest       |
@@ -19,7 +19,7 @@
 | i18n          | Vue I18n                               | 11.5.0       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
-| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.11.2      |
+| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.29.0      |
 | Design System | DESIGN.md                              | Linear-style |
 
 ## Dev Toolchain (Vite+ Unified)
@@ -59,12 +59,12 @@
   It is **drift reporting, not a broken install**; `vp install` re-records the state and clears it (output
   `Lockfile is up to date · Already up to date`, so it adds nothing), and the tree stays clean. Measured: warning 1
   → 0, `node_modules/.modules.yaml` Sep 18 → Sep 20, `git status` 0 items.
-- Snapshot (2026-12-15, 依赖刷新 #75): vue 3.5.47, vue-router **5.4.0 exact** (issue #77 hold —
-  5.5.0+ 同 URL reload 恢复滚动破落地页 reveal e2e), vue-i18n 11.5.0, vue-echarts 8.4.0,
+- Snapshot (2026-12-16, PR #91/#87): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ 同 URL reload 恢复滚动，
+  landing reveal e2e 用 `loadFreshPage` reload 前滚回页顶), vue-i18n 11.5.0, vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.10.0 集群 (vitest 5.1.2), @testing-library/jest-dom 8.0.0, jsdom 31.3.0,
   typescript 6.0.3 (exact), vue-tsc 3.4.1, eslint-plugin-oxlint ~1.98.0, eslint-plugin-playwright 2.12.3.
-  pnpm 12.11.2 内置 `minimumReleaseAge` 24h：过新包 frozen install 被拦；#70 等满门后合并，队列 #72/#85
-  分别于 2026-12-16T06:10Z / 08:07Z 清，vue-router 仍钉 5.4.0（issue #77）。
+  pnpm 12.29.0 内置 `minimumReleaseAge` 24h：过新包 frozen install 被拦；Renovate 队列 #72/#85 已清，
+  vue-router 回 vue ecosystem minor/patch 组。
   Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
   - **`vite-plus` / `vite` left its prerelease** (`1.0.0-rc.0` → **`1.1.0`**, 2026-10-09): `-L` takes this
     package's latest even across prerelease boundaries, so once the RC period ended the stable line is what

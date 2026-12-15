@@ -1544,10 +1544,11 @@ stateDiagram-v2
   `createdAt 2026-12-15T15:31:02.343Z`）；`/release.json` 的 version / commit / entry / hash 与线上 `curl` 一致；
   盘上 7 个 release，回滚前驱为 `0.80.0-f8c72b5f9eb8`，另有 `0.79.3`、`0.79.2`、`0.79.1`、`0.79.0`、`0.78.3`，
   回滚只切 symlink（P7.2 / P7.7 已演练）。
-- **2026-12-15 同步发布（0.80.0-c2e1c7a7308b）**：依赖刷新（#75，vue-router 仍钉 5.4.0，5.5.0+ 破坏首页
-  滚动 reveal e2e 见 #77）与文档同步（#73、#78）；按 AGENTS §4.7 仅依赖变更不改版本号，仍为 0.80.0。
+- **2026-12-15 同步发布（0.80.0-c2e1c7a7308b）**：依赖刷新（#75，当时 vue-router 暂钉 5.4.0 规避 #77，2026-12-16
+  已由 PR #91 解钉 5.7.1）与文档同步（#73、#78）；按 AGENTS §4.7 仅依赖变更不改版本号，仍为 0.80.0。
   Renovate 生效中：#70（eslint-plugin-playwright）、#71（commitlint）、#72（@lucide/vue）、#76（vue ecosystem）均已开出；
-  #76 同时带 vue-router 5.4.0 → 5.7.1，已在 `.github/renovate.json` 禁用 vue-router 直至 #77 关闭。
+  #76 带 vue-router 5.4.0 → 5.7.1；PR #91（`d544fc8`）已移除 `.github/renovate.json` 的 hold 规则并关闭 #77，
+  修法为 landing reveal e2e 的 `loadFreshPage`（reload 前 `scrollTo(0,0)`，断言未改），PR head 全量 e2e 205 通过。
 - **2026-12-15 发布记录（0.80.0）**：内容为 PWA（§7.9 第一项）、Sentry localhost 守卫（#60）、日额度 429 文案（#61）、
   Lighthouse 门稳定化（#65）、依赖五笔（#62/#63/#66/#67/#68）与 master 同步（#69）。PWA 的两个新 location 与
   manifest MIME 修都在同一次 vhost 改动里；实测 SW `active`/`controller` 为 true、manifest 200、六头齐全。
