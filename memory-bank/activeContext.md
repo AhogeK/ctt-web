@@ -1,3 +1,8 @@
+- **SonarQube Cloud 接入（2026-12-16 · P7.9 收口）**：org `ahogek`（Free 计划、无支付方式），GitHub App 仅授权
+  `ctt-web` 仓库；项目 `AhogeK_ctt-web`（公开）走 AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、
+  无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues、重复率 8.9%、覆盖率暂无数据、
+  安全评级 C、1 条分析 warning、质量门禁未计算。推送即自动分析，PR 新推送同跑。
+
 - **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · issue #77（2026-12-15）**：线上 `release.json` 实读
   `0.80.0-c2e1c7a7308b`（master `c2e1c7a`、PR #78 过滤式同步；entry `/assets/index-BPBPxx6E.js`、
   `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘、回滚前驱 `0.80.0-f8c72b5f9eb8`）。
