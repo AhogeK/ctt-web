@@ -295,16 +295,20 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Two releases followed, both built from `origin/master` and transported with §3.3:
+Five releases followed, all built from `origin/master` and transported with §3.3:
 
 | Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser              |
 | `0.79.1-27bab0f216ea` | `2026-12-14T16:26:45Z` | hCaptcha follows the interface language; full product name in the auth views; Renovate config; dependency security updates |
+| `0.79.2-0e33e4e042bf` | `2026-12-14` (UTC)     | version bump only                                                                                                          |
+| `0.79.3-4e2de7d00564` | `2026-12-14` (UTC)     | Sentry ingest origin added to `connect-src` in the meta tag and vhost; version bump                                        |
+| `0.80.0-f8c72b5f9eb8` | `2026-12-14T19:49:42Z` | PWA (prompt-updated service worker caching only the build); Sentry localhost guard (#60); daily quota 429 copy (#61); Lighthouse gate stabilization (#65); dependency updates (#62/#63/#66/#67/#68); master sync (#69) |
 
 `0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
 on both hosts, served entry `/assets/index-BUEKeF2U.js`, `indexSha256` `52b7b0…`, flipped with no
-nginx reload. `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` remain on disk as rollback targets.
+nginx reload. `0.79.2` was a version-only publish; `0.79.3` is the rollback predecessor of `0.80.0`.
+All five earlier releases remain on disk as rollback targets.
 
 ## 4. Roll back (or go forward)
 
@@ -406,7 +410,9 @@ window; `--keep 1` keeps no superseded release at all. Raising `--keep` only cos
 The access host has no automatic pruning: the `tar` stream only adds `releases/<name>/`. Reach-back
 there is whatever has been transported. After the cutover drill's cleanup only
 `0.78.3-725cb9696062` remained; the `0.79.0-b44a0cba1bdd` publish added the first real second
-release, and `0.79.1-27bab0f216ea` the third — all on disk, so §4's rollback has two targets.
+release, `0.79.1-27bab0f216ea` the third, `0.79.2-0e33e4e042bf` the fourth, `0.79.3-4e2de7d00564`
+the fifth, and `0.80.0-f8c72b5f9eb8` the sixth — all six are on disk, so §4's rollback has five
+targets and `0.79.3-4e2de7d00564` is the last known good predecessor of `0.80.0`.
 Never delete the release `readlink current` names or its last known good predecessor; disk is
 cheaper than an incident.
 
