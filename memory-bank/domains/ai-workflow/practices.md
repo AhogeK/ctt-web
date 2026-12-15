@@ -185,7 +185,7 @@ before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物�
 - **`git restore --staged --worktree <paths>` 在 cherry-pick 冲突态会按被 pick 版本还原** ✗ ⇒ 只撤索引用
   `git restore --staged <paths>` ✓ 或直接路径限定提交 ✓。
 
-## Merge and dependency gates（2026-12-16 ✗✓）
+## Merge and dependency gates（2026-12-15 ✗✓）
 
 - **A checklist is a gate, not a note.** Fourteen PRs merged with unchecked `- [ ]` because nobody ran the
   list; AGENTS now requires `grep -c '^- \[ \]'` to print `0` before a merge (the fourteen were back-filled).

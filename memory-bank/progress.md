@@ -102,17 +102,10 @@
 - 后端 v0.91.0 交付「通行密钥作第二步」（`passkeyCount` 两处来源、`allowCredentials` 透传）；修「不自动弹」三处置位 ✓。
 - E2E：CDP 虚拟认证器 + 预种 resident 凭据；注册用例先走按钮 ✓。全量：单测 **1775** · E2E **190**。
 
-## 全项目安全审查（2026-11-04 · v0.75.2）
-- 攻击面干净；已修 OAuth 会话固定、刷新回写已结束会话、过期时间不更新、base64url 解码。
-- 二/三轮：vue 3.5.44 · Key 默认 90 天 · 409 中性文案 · 选择透传 · 帧守卫 · 刷新令牌只留 Cookie。
-
 ## 请求失败兜底（2026-11-05 · v0.78.0）
 - 31 个 mutation 定义 / 80 处调用；全局层此前只 console.error ⇒ 无处理器即静默。
 - 统一入口 `reportOperationFailure` + `MutationCache` 兜底 + `unhandledrejection` 末级；会说话的处理器标“已报”，
   取消与 `AUTH_001` 静默，同一文案 4 秒内一条；E2E 证明“处理过的一条、未处理的一条”。
-
-## 隐私与 Cookie 说明（2026-11-05 · v0.77.0）
-- CNIL 豁免 + hCaptcha DPA ⇒ 不做横幅，限认证页并披露；补三处漏项、滑动续期与 30 天保留、图标改本地、收紧 CSP。
 
 ## P7 工程化（2026-12-13 起）
 - 启动门生效：先矩阵后派活（`.omp/plans/p7/dispatch.md`），主 agent 只做拆解/验收/合并协调。
@@ -180,7 +173,7 @@
   只改头不够。备份 `ctt-server.conf.bak-1797270556`。**计费**：Developer 免费、无卡，超额丢弃不扣费。
 - **已修复（0.80.0）**：`JAVASCRIPT-VUE-1` 是本地 preview 事件（`localhost:4173`），#60 已让 localhost 不加载 SDK。
 
-## 发布 0.80.0 · PWA 与门禁稳定化（2026-12-16）
+## 发布 0.80.0 · PWA 与门禁稳定化（2026-12-15）
 
 - **0.80.0-f8c72b5f9eb8**：entry `/assets/index-C_khcvCd.js`、`indexSha256 c2ba9d13…`；回滚目标
   `0.79.3-4e2de7d00564` 在盘。内容：PWA（P7.9 ☑）· #60 · #61 · #65 · 依赖五笔 · master 同步 #69（`f8c72b5`）。
@@ -191,6 +184,13 @@
 - **教训**：14 个已合 PR 带 `- [ ]` 合并（AGENTS 加合并前 `grep -c '^- \[ \]'` 必须 0）· Renovate 推了发布 32 分钟的
   `eslint-plugin-playwright` 2.12.3，违反 pnpm 12 **内置** `minimumReleaseAge`（不是 workspace 规则）⇒
   develop frozen install 红，回退 2.12.2（#68）。
+
+## 文档同步 #73 与审计（2026-12-15/16）
+- **PR #73（`eb0e837`）**：README / `docs/operations.md` / `docs/release.md` / `docs/security.md` 与开发计划同步到
+  线上 `0.80.0-f8c72b5f9eb8`：六版在盘、回滚前驱 `0.79.3-4e2de7d00564`、切流后五笔发布；历史演练记录未改。
+- **计划漂移审计**：7 处过期陈述由 #73 修正（Renovate 历史改为 #62/#63/#66/#67/#68；0.80.0 日期统一 2026-12-15）。
+- **0.80.0 生产健康审计通过**：`release.json` 与 served `index.html` hash 一致；六安全头覆盖 `/`、`/assets/*`、
+  404、SPA fallback 以及 `/sw.js`、`/manifest.webmanifest`（后两者 `Cache-Control: no-cache`、MIME 正确）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
