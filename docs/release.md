@@ -295,7 +295,7 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Five releases followed, all built from `origin/master` and transported with §3.3:
+Six releases followed, all built from `origin/master` and transported with §3.3:
 
 | Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -304,11 +304,14 @@ Five releases followed, all built from `origin/master` and transported with §3.
 | `0.79.2-0e33e4e042bf` | `2026-12-14` (UTC)     | version bump only                                                                                                          |
 | `0.79.3-4e2de7d00564` | `2026-12-14` (UTC)     | Sentry ingest origin added to `connect-src` in the meta tag and vhost; version bump                                        |
 | `0.80.0-f8c72b5f9eb8` | `2026-12-14T19:49:42Z` | PWA (prompt-updated service worker caching only the build); Sentry localhost guard (#60); daily quota 429 copy (#61); Lighthouse gate stabilization (#65); dependency updates (#62/#63/#66/#67/#68); master sync (#69) |
+| `0.80.0-c2e1c7a7308b` | `2026-12-15T15:31:02Z` | Dependency refresh (#75; vue-router held at 5.4.0 for #77); docs sync (#73); master sync (#78). Version unchanged at 0.80.0 per AGENTS.md §4.7 because the release is dependency-only |
 
 `0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
 on both hosts, served entry `/assets/index-BUEKeF2U.js`, `indexSha256` `52b7b0…`, flipped with no
-nginx reload. `0.79.2` was a version-only publish; `0.79.3` is the rollback predecessor of `0.80.0`.
-All five earlier releases remain on disk as rollback targets.
+nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback predecessor of
+`0.80.0-f8c72b5f9eb8`, and `0.80.0-f8c72b5f9eb8` is the rollback predecessor of
+`0.80.0-c2e1c7a7308b`. That seventh release serves entry `/assets/index-BPBPxx6E.js` with
+`indexSha256` `33af9562…bb96d`. All seven releases remain on disk as rollback targets.
 
 ## 4. Roll back (or go forward)
 
@@ -411,8 +414,9 @@ The access host has no automatic pruning: the `tar` stream only adds `releases/<
 there is whatever has been transported. After the cutover drill's cleanup only
 `0.78.3-725cb9696062` remained; the `0.79.0-b44a0cba1bdd` publish added the first real second
 release, `0.79.1-27bab0f216ea` the third, `0.79.2-0e33e4e042bf` the fourth, `0.79.3-4e2de7d00564`
-the fifth, and `0.80.0-f8c72b5f9eb8` the sixth — all six are on disk, so §4's rollback has five
-targets and `0.79.3-4e2de7d00564` is the last known good predecessor of `0.80.0`.
+the fifth, `0.80.0-f8c72b5f9eb8` the sixth, and `0.80.0-c2e1c7a7308b` the seventh — all seven are
+on disk, so §4's rollback has six targets and `0.80.0-f8c72b5f9eb8` is the last known good
+predecessor of `0.80.0-c2e1c7a7308b`.
 Never delete the release `readlink current` names or its last known good predecessor; disk is
 cheaper than an incident.
 
