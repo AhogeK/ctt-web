@@ -47,7 +47,7 @@ const handleCopyEmail = () => {
 
 const handleResend = () => {
   if (email) {
-    resend(email)
+    void resend(email)
   }
 }
 </script>

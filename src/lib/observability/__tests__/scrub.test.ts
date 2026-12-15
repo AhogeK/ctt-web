@@ -84,6 +84,16 @@ describe('scrubEvent', () => {
     expect(json).toContain('retry=1')
   })
 
+  it('handles a long pathological non-email string without super-linear backtracking', () => {
+    const text = `a@${'a.'.repeat(10_000)}!`
+    const started = Date.now()
+
+    const json = serialized({ message: text })
+
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(json).toContain(text)
+  })
+
   it('removes an email address used as an object key', () => {
     const event: Event = {
       extra: { 'jane.doe+test@example.com': { attempts: 3 } },

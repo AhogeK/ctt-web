@@ -31,7 +31,7 @@ export function scrubPayload<T>(payload: T): T {
 /** Text substituted for every value that must not leave the browser. */
 export const REDACTED = '[Filtered]'
 
-const EMAIL = /(?:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[A-Za-z0-9._%+-]+%40[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g
+const EMAIL = /[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
 
 /** Header names whose value is a credential or a session. */
 const HEADER_KEY = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)$/i

@@ -24,6 +24,11 @@ describe('base64url', () => {
     const encoded = bytesToBase64Url(new Uint8Array([251, 255]))
     expect(encoded).not.toMatch(/[+/=]/)
   })
+
+  it('strips trailing padding for lengths that produce it', () => {
+    expect(bytesToBase64Url(new Uint8Array([1]))).toBe('AQ')
+    expect(bytesToBase64Url(new Uint8Array([1, 2]))).toBe('AQI')
+  })
 })
 
 describe('credential serialization', () => {

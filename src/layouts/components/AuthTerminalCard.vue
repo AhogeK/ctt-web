@@ -15,8 +15,8 @@ const tilt = useCardTilt({
 })
 
 /** The spotlight gradient is an SVG <radialGradient>, whose coordinates must be unitless numbers. */
-const rawSheenX = computed(() => parseFloat(tilt.sheenX.value) || 0)
-const rawSheenY = computed(() => parseFloat(tilt.sheenY.value) || 0)
+const rawSheenX = computed(() => Number.parseFloat(tilt.sheenX.value) || 0)
+const rawSheenY = computed(() => Number.parseFloat(tilt.sheenY.value) || 0)
 </script>
 
 <template>
