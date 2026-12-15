@@ -28,7 +28,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { cn } from '@/lib/utils'
 import {
@@ -351,6 +350,7 @@ watch(
                 id="api-key-name"
                 type="text"
                 maxlength="100"
+                :aria-label="t('settings.apiKeys.createDialog.name')"
                 :placeholder="t('settings.apiKeys.createDialog.namePlaceholder')"
                 :class="
                   cn(
@@ -372,10 +372,12 @@ watch(
         </FormField>
 
         <!-- Scopes -->
-        <div class="flex flex-col gap-2">
-          <Label class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+        <fieldset class="flex min-w-0 flex-col gap-2">
+          <legend
+            class="flex items-center gap-2 text-sm leading-none font-medium font-emphasis text-muted-foreground select-none [font-feature-settings:'cv01'_'ss03']"
+          >
             {{ t('settings.apiKeys.createDialog.permissions') }}
-          </Label>
+          </legend>
           <div class="flex gap-2">
             <Button
               type="button"
@@ -438,13 +440,15 @@ watch(
           <p v-if="form.errors.value.scopes" class="text-sm text-destructive">
             {{ form.errors.value.scopes }}
           </p>
-        </div>
+        </fieldset>
 
         <!-- Expiration -->
-        <div class="flex flex-col gap-2">
-          <Label class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+        <fieldset class="flex min-w-0 flex-col gap-2">
+          <legend
+            class="flex items-center gap-2 text-sm leading-none font-medium font-emphasis text-muted-foreground select-none [font-feature-settings:'cv01'_'ss03']"
+          >
             {{ t('settings.apiKeys.createDialog.expiration') }}
-          </Label>
+          </legend>
           <div class="flex flex-wrap gap-2">
             <Button
               v-for="preset in presetExpirationDays"
@@ -483,6 +487,7 @@ watch(
             v-if="expiresMode === 'custom'"
             id="api-key-expires"
             type="date"
+            :aria-label="t('settings.apiKeys.createDialog.customDate')"
             :class="
               cn(
                 'h-10 w-fit rounded-md border border-input bg-muted text-foreground',
@@ -502,7 +507,7 @@ watch(
           <p v-if="form.errors.value.expiresAt" class="text-sm text-destructive">
             {{ form.errors.value.expiresAt }}
           </p>
-        </div>
+        </fieldset>
 
         <DialogFooter class="gap-2">
           <Button type="button" variant="ghost" :disabled="mutation.isPending.value" @click="handleClose">

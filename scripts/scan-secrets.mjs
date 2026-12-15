@@ -54,7 +54,7 @@ const ALLOWED_LITERALS = []
 
 /** Values that are obviously documentation, not credentials. */
 const PLACEHOLDER =
-  /^(?:|changeme|change-me|example|sample|test|token|secret|password|passwd|your[-_ ].*|<.*>|\$\{.*\}|\*+)$/i
+  /^(?:changeme|change-me|example|sample|test|token|secret|password|passwd|your[-_ ].*|<.*>|\$\{.*\}|\*+)?$/i
 
 const RULES = [
   {
@@ -115,7 +115,7 @@ const RULES = [
     // placeholder. `VITE_API_BASE_URL=/api` is a path, not a match.
     pattern: /\bVITE_[A-Z0-9_]*(?:DSN|SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*['"]?([^\s'"#]+)/g,
     reject: (value) => PLACEHOLDER.test(value),
-    display: (match) => `${match.replace(/=.*$/, '')}=…`,
+    display: (match) => `${match.replace(/=[^\n]*/, '')}=…`,
   },
 ]
 

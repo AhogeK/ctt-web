@@ -17,7 +17,7 @@
       "enabled": false
     },
     {
-      "description": "@tsconfig/node24 is the base preset tsconfig.node.json and e2e/tsconfig.json extend, and it must track the runtime the project declares and tests on: package.json engines allows >=20.19.0 || >=22.12.0 and ci.yml pins node-version '22', so a Node 26 base would type-check the tooling against es2025 and ESNext.Temporal instead of es2024, and @tsconfig/node26 no longer sets strict: true, which would silently drop strict checking for vite.config.*, playwright.config.* and e2e/. The replacement is a runtime-baseline decision Renovate cannot make, so it must not open this pull request at all; the preset moves by hand once engines and ci.yml move to 26 together and the full gate is green on that runtime.",
+      "description": "@tsconfig/node24 is the base preset tsconfig.node.json and e2e/tsconfig.json extend, and it must track the runtime floor the project declares: package.json engines allows >=20.19.0 || >=22.12.0, while ci.yml pins node-version '26', so a Node 26 base would type-check the tooling against es2025 and ESNext.Temporal instead of es2024, and @tsconfig/node26 (26.0.2) no longer sets strict: true, which would silently drop strict checking for vite.config.*, playwright.config.* and e2e/. The replacement is a runtime-baseline decision Renovate cannot make, so it must not open this pull request at all; the preset moves by hand once package.json engines moves to 26 and the full gate is green on that runtime.",
       "matchPackageNames": ["@tsconfig/node24"],
       "matchUpdateTypes": ["replacement"],
       "enabled": false

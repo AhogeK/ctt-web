@@ -35,6 +35,10 @@ export const AGENT_ONLY_PATHS = Object.freeze([
 
 /** Root entries of `ref`, as `git ls-tree` reports them, in the repository containing `cwd`. */
 export function listRootEntries(ref, cwd = process.cwd()) {
+  // A leading dash would be parsed by git as an option rather than a tree-ish.
+  if (ref.startsWith('-')) {
+    throw new Error(`refusing a ref that starts with "-": ${ref}`)
+  }
   const output = execFileSync('git', ['-C', cwd, 'ls-tree', '--name-only', '--full-tree', ref], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

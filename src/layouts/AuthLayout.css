@@ -387,7 +387,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   padding: 2rem;
   /* Perspective moved onto each card (see useCardTilt): a container-level perspective with an
      off-centre origin tilted every card away from the viewer's axis. */
