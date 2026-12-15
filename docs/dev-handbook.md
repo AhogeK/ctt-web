@@ -879,7 +879,7 @@ These three are **site-wide conventions**; a new UI does not have to invent them
 - Tailwind's `hover:` / `dark:hover:` variants are compiled into that media query by v4 automatically ✓ **nothing to do**; what is left exposed is **hand-written CSS** ✗
   (the `:hover` inside a component's `<style>`).
 - What happens without the wrapper: "hover stickiness" on touch devices — after a single tap the style stays stuck in its pressed state ✓.
-- Current state (full-repo audit on 2026-12-16 ✓): `src/` has **5 hand-written `:hover` rules across 3 files**, all already wrapped ✓; **a new one must be wrapped in the same change** ✗.
+- Current state (full-repo audit on 2026-12-16 ✓): `src/` has **9 hand-written `:hover` rules across 4 files**: 7 are wrapped in `@media (hover: hover)` ✓ and **2 are not yet wrapped** ✗ — `src/assets/main.css:705` (the default button's `:hover:not(:disabled)`) and `src/layouts/AuthLayout.css:1810` (`.auth-form__legal a:hover`); **a new one must be wrapped in the same change** ✗.
 - Test criterion: it applies under `@media (hover: hover)` ✓ and **does not apply** under `hover: none` ✓ (verify on a real device with `page.emulate({ hasTouch: true, isMobile: true })` ✓; `emulateMediaFeatures({name:'hover'})` is **not supported** ✗).
 
 ### 6.2 Motion: a global reduce backstop + the motion preference in settings
