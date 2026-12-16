@@ -76,7 +76,11 @@ export const CreateApiKeyRequestSchema = z.object({
       error: () => t('settings.apiKeys.validation.expiresFuture'),
     })
     .optional(),
-  code: z.string().trim().max(64, { error: () => t('settings.apiKeys.validation.codeMax') }).optional(),
+  code: z
+    .string()
+    .trim()
+    .max(64, { error: () => t('settings.apiKeys.validation.codeMax') })
+    .optional(),
 })
 
 /**

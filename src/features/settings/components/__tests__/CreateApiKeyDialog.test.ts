@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
+import { twoFactorStatus } from '@/test/fixtures/two-factor'
 
 // ==========================================
 // Hoisted Mock Variables
@@ -345,13 +346,7 @@ describe('CreateApiKeyDialog', () => {
   })
 
   it('asks for a verification code when two-factor is enabled and sends it trimmed', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: true,
-      confirmedAt: '2026-11-01T10:00:00Z',
-      recoveryCodesRemaining: 10,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(true))
     const wrapper = createWrapper()
     await flushPromises()
     await nextTick()
@@ -366,13 +361,7 @@ describe('CreateApiKeyDialog', () => {
   })
 
   it('blocks submit when two-factor is enabled and the code is empty', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: true,
-      confirmedAt: '2026-11-01T10:00:00Z',
-      recoveryCodesRemaining: 10,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(true))
     const wrapper = createWrapper()
     await flushPromises()
     await nextTick()
@@ -380,17 +369,11 @@ describe('CreateApiKeyDialog', () => {
     await wrapper.find('form').trigger('submit')
 
     expect(mockMutate).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Verification code is required')
+    expect(wrapper.text()).toContain('Enter your verification code')
   })
 
   it('keeps the existing flow when two-factor is disabled', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: false,
-      confirmedAt: null,
-      recoveryCodesRemaining: 0,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(false))
     const wrapper = createWrapper()
     await flushPromises()
     await nextTick()
@@ -404,13 +387,7 @@ describe('CreateApiKeyDialog', () => {
   })
 
   it('reveals the code field on 403 AUTH_030 and retries with a code', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: false,
-      confirmedAt: null,
-      recoveryCodesRemaining: 0,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(false))
     mockMutate.mockImplementation((...args: unknown[]) => {
       const callbacks = args[1] as { onError?: (e: unknown) => void }
       callbacks.onError?.({ data: { code: 'AUTH_030' } })
@@ -436,13 +413,7 @@ describe('CreateApiKeyDialog', () => {
   })
 
   it('shows an inline invalid-code error on 401 AUTH_027, clears the code, and allows retry', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: true,
-      confirmedAt: '2026-11-01T10:00:00Z',
-      recoveryCodesRemaining: 10,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(true))
     mockMutate.mockImplementation((...args: unknown[]) => {
       const callbacks = args[1] as { onError?: (e: unknown) => void }
       callbacks.onError?.({ data: { code: 'AUTH_027' } })
@@ -455,7 +426,7 @@ describe('CreateApiKeyDialog', () => {
     await wrapper.find('#api-key-code').setValue('000000')
     await wrapper.find('form').trigger('submit')
 
-    expect(wrapper.text()).toContain('not valid or has expired')
+    expect(wrapper.text()).toContain('That code is not valid')
     expect((wrapper.find('#api-key-code').element as HTMLInputElement).value).toBe('')
     expect(mockToastError).not.toHaveBeenCalled()
     expect(wrapper.emitted('success')).toBeUndefined()

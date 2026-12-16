@@ -158,9 +158,7 @@ describe('api-keys API', () => {
         statusCode: 401,
         data: { code: 'AUTH_027', message: 'Invalid two-factor code' },
       })
-      await expect(
-        apiKeysApi.createApiKey({ name: 'X', scopes: ['READ'], code: '000000' }),
-      ).rejects.toMatchObject({
+      await expect(apiKeysApi.createApiKey({ name: 'X', scopes: ['READ'], code: '000000' })).rejects.toMatchObject({
         statusCode: 401,
         data: { code: 'AUTH_027' },
       })

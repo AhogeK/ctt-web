@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
 import { setLocale } from '@/i18n'
+import { twoFactorStatus } from '@/test/fixtures/two-factor'
 
 /**
  * Integration test: real vee-validate + real ui/form + real ui/input chain.
@@ -41,10 +42,6 @@ vi.mock('@/composables/useApiKeys', () => ({
       isPending: pendingState,
     },
   })),
-}))
-
-vi.mock('@/lib/api/two-factor', () => ({
-  fetchTwoFactorStatus: mockFetchTwoFactorStatus,
 }))
 
 vi.mock('@/components/ui/button', () => ({
@@ -93,6 +90,10 @@ vi.mock('@/lib/utils/api-error', () => ({
   extractErrorCode: vi.fn<(error: unknown) => string | null>(() => null),
   getErrorMessage: vi.fn<(error: unknown) => string>(() => 'An unexpected error occurred. Please try again later.'),
   getRetryAfterSeconds: vi.fn<(error: unknown) => number | null>(() => null),
+}))
+
+vi.mock('@/lib/api/two-factor', () => ({
+  fetchTwoFactorStatus: mockFetchTwoFactorStatus,
 }))
 
 // ==========================================
@@ -200,13 +201,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
   })
 
   it('requires and submits a verification code when two-factor is enabled', async () => {
-    mockFetchTwoFactorStatus.mockResolvedValue({
-      enabled: true,
-      confirmedAt: '2026-11-01T10:00:00Z',
-      recoveryCodesRemaining: 10,
-      hasPassword: true,
-      recentAuthentication: true,
-    })
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(true))
     const wrapper = mount(CreateApiKeyDialog, {
       props: { open: true },
       attachTo: document.body,
@@ -219,7 +214,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
 
     await submitViaSetupState(wrapper)
     expect(mockMutate).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Verification code is required')
+    expect(wrapper.text()).toContain('Enter your verification code')
 
     await wrapper.find('#api-key-code').setValue('123456')
     await flushPromises()

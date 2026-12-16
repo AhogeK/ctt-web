@@ -1098,14 +1098,6 @@ const zhCN: Messages = {
         limitReached: '已达到 20 个 API 密钥上限，请先撤销不再使用的密钥。',
         failed: '创建 API 密钥失败',
         retryIn: '请 {seconds} 秒后重试。',
-        twoFactor: {
-          label: '验证码',
-          placeholder: '123456 或恢复码',
-          hint: '请输入身份验证器应用中的验证码或未使用的恢复码。',
-          required: '请输入验证码',
-          invalid: '验证码无效或已过期，请核对应用后重试。',
-          requiredByServer: '此操作需要双因素验证，请输入验证码后继续。',
-        },
       },
       rawDialog: {
         title: 'API 密钥已创建',

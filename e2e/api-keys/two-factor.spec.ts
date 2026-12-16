@@ -1,28 +1,21 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { setupApiKeysPage, openCreateDialog, submitCreateForm, fulfillError } from './helpers.js'
-import { errorBody, TEST_RAW_KEY, TEST_NEW_KEY } from './fixtures.js'
+import {
+  errorBody,
+  TEST_RAW_KEY,
+  TEST_NEW_KEY,
+  TWO_FACTOR_STATUS_DISABLED,
+  TWO_FACTOR_STATUS_ENABLED,
+} from './fixtures.js'
 import { okEnvelope } from '../utils/auth-helpers.js'
 
 const TWO_FACTOR_STATUS_PATH = '**/api/v1/users/me/2fa'
 
-const TWO_FACTOR_DISABLED = {
-  enabled: false,
-  confirmedAt: null,
-  recoveryCodesRemaining: 0,
-  hasPassword: true,
-  recentAuthentication: true,
-}
-
-const TWO_FACTOR_ENABLED = {
-  enabled: true,
-  confirmedAt: '2026-11-01T10:00:00Z',
-  recoveryCodesRemaining: 10,
-  hasPassword: true,
-  recentAuthentication: true,
-}
-
 /** Mock the 2FA status endpoint the create dialog consults when it opens. */
-async function mockTwoFactorStatus(page: Page, status: typeof TWO_FACTOR_ENABLED | typeof TWO_FACTOR_DISABLED) {
+async function mockTwoFactorStatus(
+  page: Page,
+  status: typeof TWO_FACTOR_STATUS_ENABLED | typeof TWO_FACTOR_STATUS_DISABLED,
+) {
   await page.route(TWO_FACTOR_STATUS_PATH, async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback()
@@ -65,7 +58,7 @@ function fulfillCreated(route: Route): Promise<void> {
 test.describe('API key create flow with two-factor authentication', () => {
   test('asks for a code when 2FA is enabled and sends it', async ({ page }) => {
     await setupApiKeysPage(page, [])
-    await mockTwoFactorStatus(page, TWO_FACTOR_ENABLED)
+    await mockTwoFactorStatus(page, TWO_FACTOR_STATUS_ENABLED)
     const bodies = await interceptCreatePost(page, async (route) => fulfillCreated(route))
 
     await openCreateDialog(page)
@@ -82,7 +75,7 @@ test.describe('API key create flow with two-factor authentication', () => {
 
   test('keeps the existing flow and omits code when 2FA is disabled', async ({ page }) => {
     await setupApiKeysPage(page, [])
-    await mockTwoFactorStatus(page, TWO_FACTOR_DISABLED)
+    await mockTwoFactorStatus(page, TWO_FACTOR_STATUS_DISABLED)
     const bodies = await interceptCreatePost(page, async (route) => fulfillCreated(route))
 
     await openCreateDialog(page)
@@ -97,7 +90,7 @@ test.describe('API key create flow with two-factor authentication', () => {
 
   test('reveals the code field on 403 AUTH_030 and succeeds after entering a code', async ({ page }) => {
     await setupApiKeysPage(page, [])
-    await mockTwoFactorStatus(page, TWO_FACTOR_DISABLED)
+    await mockTwoFactorStatus(page, TWO_FACTOR_STATUS_DISABLED)
     const bodies = await interceptCreatePost(page, async (route, body) => {
       if (body.code) {
         await fulfillCreated(route)
@@ -124,7 +117,7 @@ test.describe('API key create flow with two-factor authentication', () => {
 
   test('shows an inline invalid-code error on 401 AUTH_027 and allows retry', async ({ page }) => {
     await setupApiKeysPage(page, [])
-    await mockTwoFactorStatus(page, TWO_FACTOR_ENABLED)
+    await mockTwoFactorStatus(page, TWO_FACTOR_STATUS_ENABLED)
     const bodies = await interceptCreatePost(page, async (route, body) => {
       if (body.code === '654321') {
         await fulfillCreated(route)
@@ -137,7 +130,7 @@ test.describe('API key create flow with two-factor authentication', () => {
     const dialog = page.getByRole('dialog')
     await submitCreateForm(page, 'Retry Key', '000000')
 
-    await expect(dialog.getByRole('alert')).toContainText('not valid or has expired')
+    await expect(dialog.getByRole('alert')).toContainText('That code is not valid')
     await expect(dialog.locator('#api-key-code')).toHaveValue('')
     await expect(dialog.locator('#api-key-name')).toHaveValue('Retry Key')
 

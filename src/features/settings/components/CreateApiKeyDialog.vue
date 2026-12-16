@@ -150,6 +150,15 @@ const presetExpirationDays = computed(() => [
 
 const ALL_SCOPES = ApiKeyScopeEnum.options
 
+/** Shared input treatment for the dialog's text fields. */
+const inputClass = cn(
+  'h-10 rounded-md border border-input bg-muted text-foreground',
+  'placeholder:text-muted-foreground transition-[color,box-shadow] duration-200',
+  'focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
+  'dark:border-border dark:bg-secondary dark:text-foreground dark:placeholder:text-muted-foreground/70',
+  'dark:focus:border-primary dark:focus:bg-card dark:focus:ring-primary/25',
+)
+
 /**
  * Human-readable one-line purpose per scope, aligned with the ctt-server
  * ApiKeyScope semantics (READ = read-only queries, WRITE = managing API keys
@@ -298,7 +307,7 @@ const onSubmit = form.handleSubmit((values) => {
   codeError.value = null
   const trimmedCode = verificationCode.value.trim()
   if (requiresTwoFactor.value && !trimmedCode) {
-    codeError.value = t('settings.apiKeys.createDialog.twoFactor.required')
+    codeError.value = t('auth.twoFactor.codeRequired')
     return
   }
   if (trimmedCode.length > 64) {
@@ -315,14 +324,14 @@ const onSubmit = form.handleSubmit((values) => {
       const code = extractErrorCode(error)
       if (code === 'AUTH_030') {
         requiresTwoFactor.value = true
-        codeError.value = t('settings.apiKeys.createDialog.twoFactor.requiredByServer')
+        codeError.value = t('api.errors.auth030')
         void nextTick(() => document.getElementById('api-key-code')?.focus())
         return
       }
       if (code === 'AUTH_027') {
         requiresTwoFactor.value = true
         verificationCode.value = ''
-        codeError.value = t('settings.apiKeys.createDialog.twoFactor.invalid')
+        codeError.value = t('api.errors.auth027')
         void nextTick(() => document.getElementById('api-key-code')?.focus())
         return
       }
@@ -408,15 +417,7 @@ function handleClose() {
                 maxlength="100"
                 :aria-label="t('settings.apiKeys.createDialog.name')"
                 :placeholder="t('settings.apiKeys.createDialog.namePlaceholder')"
-                :class="
-                  cn(
-                    'h-10 rounded-md border border-input bg-muted text-foreground',
-                    'placeholder:text-muted-foreground transition-[color,box-shadow] duration-200',
-                    'focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
-                    'dark:border-border dark:bg-secondary dark:text-foreground dark:placeholder:text-muted-foreground/70',
-                    'dark:focus:border-primary dark:focus:bg-card dark:focus:ring-primary/25',
-                  )
-                "
+                :class="inputClass"
                 v-bind="componentField"
               />
             </FormControl>
@@ -573,7 +574,7 @@ function handleClose() {
             for="api-key-code"
             class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
           >
-            {{ t('settings.apiKeys.createDialog.twoFactor.label') }}
+            {{ t('auth.twoFactor.codeLabel') }}
           </Label>
           <Input
             id="api-key-code"
@@ -582,21 +583,13 @@ function handleClose() {
             inputmode="text"
             autocomplete="one-time-code"
             maxlength="64"
-            :placeholder="t('settings.apiKeys.createDialog.twoFactor.placeholder')"
+            :placeholder="t('auth.twoFactor.codePlaceholder')"
             :aria-invalid="codeError ? 'true' : undefined"
             aria-describedby="api-key-code-hint"
-            :class="
-              cn(
-                'h-10 rounded-md border border-input bg-muted text-foreground',
-                'placeholder:text-muted-foreground transition-[color,box-shadow] duration-200',
-                'focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
-                'dark:border-border dark:bg-secondary dark:text-foreground dark:placeholder:text-muted-foreground/70',
-                'dark:focus:border-primary dark:focus:bg-card dark:focus:ring-primary/25',
-              )
-            "
+            :class="inputClass"
           />
           <p id="api-key-code-hint" class="text-xs text-muted-foreground">
-            {{ t('settings.apiKeys.createDialog.twoFactor.hint') }}
+            {{ t('auth.twoFactor.subtitle') }}
           </p>
           <p v-if="codeError" role="alert" class="text-sm text-destructive">{{ codeError }}</p>
         </div>
