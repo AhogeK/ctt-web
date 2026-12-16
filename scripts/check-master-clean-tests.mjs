@@ -126,3 +126,23 @@ void test('a ref starting with a dash is rejected instead of being parsed as a g
   assert.match(result.stderr, /cannot read the tree of "--help": refusing a ref that starts with "-"/)
   assert.doesNotMatch(result.stdout, /carries product code only/)
 })
+
+void test('refs with git tree-ish or shell-like syntax are rejected before git runs', (t) => {
+  const repo = createRepo(t)
+  const unsafeRefs = ['HEAD:src/main.ts', 'HEAD~1', 'HEAD^', 'refs/heads/a b', 'HEAD;id', 'a..b', 'refs/@{1}']
+  for (const ref of unsafeRefs) {
+    const result = run(repo, ref)
+    assert.equal(result.status, 2, `${ref}: ${result.stderr}`)
+    assert.match(result.stderr, /cannot read the tree of .*: refusing a ref with unsafe characters or shape/)
+    assert.doesNotMatch(result.stdout, /carries product code only/)
+  }
+})
+
+void test('a ref ending in slash, dot or .lock is rejected', (t) => {
+  const repo = createRepo(t)
+  for (const ref of ['origin/', 'HEAD.', 'HEAD.lock', 'origin//master']) {
+    const result = run(repo, ref)
+    assert.equal(result.status, 2, `${ref}: ${result.stderr}`)
+    assert.match(result.stderr, /refusing a ref with unsafe characters or shape/)
+  }
+})
