@@ -49,3 +49,20 @@ export function tooltipSurface(isDark: boolean): TooltipSurface {
         textStyle: { color: '#08090a', fontFamily: 'Inter, sans-serif', fontSize: 12 },
       }
 }
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+/**
+ * Escapes a value before interpolating it into an ECharts tooltip formatter's
+ * HTML string. ECharts renders formatter output as HTML, so backend strings
+ * (e.g. `points[].date`) must never reach the markup unescaped.
+ */
+export function escapeTooltipHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!)
+}

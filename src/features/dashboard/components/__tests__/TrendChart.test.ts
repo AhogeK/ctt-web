@@ -109,6 +109,17 @@ describe('TrendChart', () => {
     expect(label).toContain('2026-09-03')
   })
 
+  it('escapes server date strings in the tooltip HTML', () => {
+    const payload = '<img src=x onerror=alert(1)>'
+    mount(TrendChart, { props: { points: [{ date: payload, seconds: 3600 }] } })
+    const option = mockChart.setOption.mock.calls[0]![0] as {
+      tooltip: { formatter: (params: Array<{ dataIndex: number }>) => string }
+    }
+    const html = option.tooltip.formatter([{ dataIndex: 0 }])
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).not.toContain('<img')
+  })
+
   it('disposes the chart and observer on unmount', async () => {
     const wrapper = mount(TrendChart, { props: { points: points(30) } })
     expect(mockInitCalls()).toHaveLength(1)

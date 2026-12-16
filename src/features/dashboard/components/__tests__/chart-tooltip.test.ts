@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { tooltipSurface } from '../chart-tooltip'
+import { escapeTooltipHtml, tooltipSurface } from '../chart-tooltip'
 
 describe('tooltipSurface', () => {
   it('uses the dark popover surface with light text in dark mode', () => {
@@ -24,5 +24,14 @@ describe('tooltipSurface', () => {
       expect(surface.extraCssText).toContain('box-shadow')
       expect(surface.textStyle.fontSize).toBe(12)
     }
+  })
+})
+
+describe('escapeTooltipHtml', () => {
+  it('escapes HTML special characters and leaves ordinary dates unchanged', () => {
+    expect(escapeTooltipHtml('<img src=x onerror="alert(1)"> & \'x\'')).toBe(
+      '&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;x&#39;',
+    )
+    expect(escapeTooltipHtml('2026-08-05')).toBe('2026-08-05')
   })
 })

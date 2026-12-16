@@ -31,7 +31,7 @@ import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatDuration, formatMonthShort, formatWeekdayShort } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
 import { formatHourLabel, getHourAxisScale } from './axis-scale'
-import { tooltipSurface } from './chart-tooltip'
+import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import {
   centeredWeeklyAverage,
   changePercent,
@@ -263,9 +263,10 @@ function buildOption(points: DailyStatPoint[], weekly: number[], mean: number | 
         const point = index === undefined ? undefined : points[index]
         if (index === undefined || point === undefined) return ''
         const d = new Date(`${point.date}T00:00:00`)
-        const weekday = formatWeekdayShort(d)
+        const weekday = Number.isNaN(d.getTime()) ? '' : formatWeekdayShort(d)
+        const date = escapeTooltipHtml(point.date)
         const lines = [
-          `<b>${weekday}, ${point.date}</b>`,
+          `<b>${weekday ? `${weekday}, ${date}` : date}</b>`,
           `${t('dashboard.common.coded', { value: formatDuration(point.seconds) })}`,
         ]
         const average = weekly[index]

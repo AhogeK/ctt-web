@@ -160,9 +160,10 @@ is therefore an injection sink; the rule is that nothing from the server reaches
 - a name the server sends (language, project, device) is **never** interpolated into a formatter.
   If one must appear, escape it or switch that chart's tooltip to `renderMode: 'richText'` (which
   drops the styling the frozen design relies on — escaping is the fix unless redesigning).
-- **Known caveat (measured 2026-12-16):** the heatmap, trend and long-term tooltip formatters
-  interpolate `points[].date` from the response payload as text; the schema types `date` as
-  `z.string()` and does not escape it. Backend strings are trusted only for that field today —
-  do not add another without escaping.
+- **Escaped backend strings (fixed 2026-12-16, issue #123):** the heatmap, trend and long-term
+  tooltip formatters interpolate `points[].date` from the response payload; the schema types
+  `date` as `z.string()`, so each formatter wraps it with `escapeTooltipHtml` from
+  `components/chart-tooltip.ts` before adding it to the HTML string. Any new backend string
+  interpolated into a formatter must be escaped the same way.
 
 The same applies to `axisLabel.formatter` and any `formatter` returning markup.
