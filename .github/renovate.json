@@ -4,7 +4,8 @@
     "Dependency updates for ctt-web, shaped like ctt-server: everything targets develop, in at most three concurrent pull requests.",
     "No creation window: a fresh install should produce feedback immediately, and a security-relevant bump should not wait for the next Monday. The three-PR cap and the grouping rules keep the trickle manageable.",
     "AGENTS.md section 4.7 is the contract this file encodes: TypeScript stays at exactly 6.0.3, the vite-plus cluster moves as one, and pnpm-workspace.yaml is edited by hand only.",
-    "AGENTS.md section 2.3 requires descriptive English PR titles with no type(scope) prefix, while section 4.7 requires automated bumps to commit as chore(deps): ... . Semantic commits stay enabled for commit messages, and this explicit prTitle template overrides only the pull request title. commitMessageLowerCase is 'never' because Renovate otherwise lowercases the whole title when semanticCommitType is lowercase; this keeps both the PR title and the commit subject sentence-cased. Assignees gives every new Renovate PR an owner because the dependency dashboard is disabled."
+    "AGENTS.md section 2.3 requires descriptive English PR titles with no type(scope) prefix, while section 4.7 requires automated bumps to commit as chore(deps): ... . Semantic commits stay enabled for commit messages, and this explicit prTitle template overrides only the pull request title. commitMessageLowerCase is 'never' because Renovate otherwise lowercases the whole title when semanticCommitType is lowercase; this keeps both the PR title and the commit subject sentence-cased. Assignees gives every new Renovate PR an owner because the dependency dashboard is disabled.",
+    "pnpm 12 enforces a built-in 24-hour minimumReleaseAge, so a Renovate PR opened for a younger release fails frozen install until the window passes. minimumReleaseAge holds every non-security update for one day (Renovate accepts ms-style durations such as '1 day'), and internalChecksFilter 'strict' is declared explicitly (also Renovate's default) so Renovate skips branch creation and branch updates until the check passes instead of opening a PR early. Renovate's default 30-minute minimumReleaseAgeBuffer stays enabled on purpose: the official docs describe it as protection against pnpm refusing a lockfile when companion packages publish after the main package, so the effective wait is 24 hours plus that buffer, never shorter than the pnpm window."
   ],
   "extends": ["config:recommended", ":disableDependencyDashboard", ":semanticCommits"],
   "baseBranchPatterns": ["develop"],
@@ -13,6 +14,8 @@
   "commitMessageLowerCase": "never",
   "prTitle": "{{#if isGroup}}Update the {{groupName}} dependencies to their latest versions{{else}}Update the {{depName}} dependency{{#if prettyNewVersion}} to {{prettyNewVersion}}{{/if}}{{/if}}",
   "assignees": ["AhogeK"],
+  "minimumReleaseAge": "1 day",
+  "internalChecksFilter": "strict",
   "prConcurrentLimit": 3,
   "packageRules": [
     {
