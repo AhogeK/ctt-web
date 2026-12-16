@@ -27,14 +27,14 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.1-4cc1008d71f8` (master `4cc1008`, stage-delivery
-  PR #117), entry `/assets/index-BoqE8YfM.js`, `indexSha256 00a93138…7acec9`, createdAt
-  2026-12-16T12:28:25.069Z; served `index.html` hash matches `release.json`; production verification PASS.
-- Ten directories are real: `releases/0.80.1-4cc1008d71f8` (served), `0.80.1-881ab6ce9afa`
-  (rollback predecessor), `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
-  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
-  `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them: `release.sh --keep 5`
-  keeps five newest releases, and the served directory is never pruned even when outside that window.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.3-1bc191a2a982` (master `1bc191a`, stage-delivery
+  PR #132), entry `/assets/index-sCrT7EV5.js`, `indexSha256 5fd59875…7526a9`, createdAt
+  2026-12-16T15:19:00.979Z; served `index.html` hash matches `release.json`; production verification PASS.
+- Eleven directories are real: `releases/0.80.3-1bc191a2a982` (served), `0.80.1-4cc1008d71f8`
+  (rollback predecessor), `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`,
+  `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`,
+  `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest first). The staging root
+  `/srv/ctt-web` retains the five newest (`--keep 5`); the access host keeps every transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -71,6 +71,11 @@
   PR hygiene guard and workflow rules (#115); entry `/assets/index-BoqE8YfM.js`, `indexSha256
   00a93138…7acec9`. Ten releases on disk; rollback predecessor `0.80.1-881ab6ce9afa` retained;
   production verification PASS.
+- **`0.80.3-1bc191a2a982`** (2026-12-16T15:19:00.979Z) — stage-delivery PR #132 (`1bc191a`):
+  product changes through 0.80.3 (SonarCloud master-only workflow, resend-verification hCaptcha token,
+  API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles,
+  docs refresh); entry `/assets/index-sCrT7EV5.js`, `indexSha256 5fd59875…7526a9`. Eleven releases on
+  disk; rollback predecessor `0.80.1-4cc1008d71f8`; production verification PASS.
 
 ## Drill log (P7.7 · 2026-12-13)
 
@@ -92,8 +97,9 @@
   the 0.80.0 health audit checked `/`, `/assets/*`, 404, SPA fallback, `/sw.js` and `/manifest.webmanifest`
 - Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
-  `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8` (docs `bb77de6`
-  records the live release; `b8a26fe` aligns process docs with stage-delivery PRs)
+  `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
+  `0.80.3-1bc191a2a982` (docs `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe`
+  aligns process docs with stage-delivery PRs)
 
 ## Error reporting (Sentry)
 

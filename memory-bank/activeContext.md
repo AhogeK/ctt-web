@@ -1,3 +1,9 @@
+- **0.80.3 阶段交付 #132 · 生产 0.80.3-1bc191a2a982（2026-12-16）**：master `1bc191a` 合并 PR #132
+  （阶段交付：SonarCloud 仅 master 工作流、重发验证 hCaptcha token、API key 2FA code、仪表盘降动效与
+  tooltip 转义、可访问密码显隐切换、版本 0.80.3 与文档刷新）；生产发布 `0.80.3-1bc191a2a982`，entry
+  `/assets/index-sCrT7EV5.js`、`indexSha256 5fd59875…7526a9`、createdAt 2026-12-16T15:19:00.979Z；
+  访问主机 11 版在盘（staging `/srv/ctt-web` 按 `--keep 5` 保留最新 5 版），回滚前驱
+  `0.80.1-4cc1008d71f8`；生产验证 PASS。docs `5dd8956` 记录线上版本。
 - **Leaderboard 领域沉淀 · issue #119（2026-12-16）**：决定为 `/leaderboard` 新建独立领域
   `memory-bank/domains/leaderboard/`（五件套：边界/基线/已知漂移、原则、场景、实践、引用）；捕获 7 维度 ×
   合法周期矩阵与页面策略（隐 GROWTH、STREAK/ACTIVE_DAYS 去 WEEK、ACTIVE_DAYS 默认 MONTH）、分数单位与

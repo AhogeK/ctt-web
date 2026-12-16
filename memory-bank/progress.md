@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.1-4cc1008d71f8 live 2026-12-16) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.3-1bc191a2a982 live 2026-12-16) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -100,6 +100,14 @@
   owner sweep）；#116 加精确 `minimumReleaseAgeExclude` allow-list。
 - **SonarCloud 剩余**：29 OPEN（28 a11y label/tabindex 主要 false positive + 1 `jssecurity:S8705`）；
   新代码重复率 0.0%。
+
+## 生产切流 0.80.3-1bc191a2a982（2026-12-16）
+- **0.80.3-1bc191a2a982**：master `1bc191a` 合并 PR #132（阶段交付：SonarCloud 仅 master 工作流、
+  重发验证 hCaptcha token、API key 2FA code、仪表盘降动效与 tooltip 转义、可访问密码显隐切换、
+  文档刷新）；entry `/assets/index-sCrT7EV5.js`、`indexSha256 5fd59875…7526a9`、createdAt
+  2026-12-16T15:19:00.979Z；访问主机 11 版在盘，staging `/srv/ctt-web` 按 `--keep 5` 保留最新
+  5 版；回滚前驱 `0.80.1-4cc1008d71f8`；生产验证 PASS。
+- **文档**：`5dd8956` 记录 live release `0.80.3-1bc191a2a982`（README、operations、release、security）。
 
 ## Leaderboard 领域沉淀（issue #119 · 2026-12-16）
 - **决定**：创建 `memory-bank/domains/leaderboard/` 独立领域，承接排行榜页面策略、单位/格式化、GROWTH 语义、
