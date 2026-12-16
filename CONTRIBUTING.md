@@ -158,7 +158,7 @@ or PR numbers in the branch name; put those links in the PR body and Project.
 
 ```bash
 pnpm test:unit     # Unit tests (Vitest)
-pnpm test:coverage # Unit tests + coverage/lcov.info (what master CI sends to SonarCloud)
+pnpm test:coverage # Unit tests + coverage/lcov.info (what master CI runs)
 pnpm test:e2e      # E2E tests (Playwright)
 ```
 
@@ -173,7 +173,7 @@ pnpm exec playwright install
 - Unit tests (composables, utils): > 80%
 - Component tests: critical interaction paths
 - E2E tests: login → dashboard → device management
-- Master CI runs `pnpm test:coverage` once: the same Vitest run produces the test verdict and the LCOV report read by SonarCloud. New code must clear the Sonar quality gate; test files are classified as test code, not uncovered source.
+- Master CI runs `pnpm test:coverage` once: the same Vitest run produces the test verdict and the LCOV report. Test files are excluded from coverage source metrics.
 
 **Test structure (AAA pattern):**
 

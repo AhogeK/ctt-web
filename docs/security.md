@@ -37,7 +37,7 @@ inline allowance. `script-src` must never gain `'unsafe-inline'` or `'unsafe-eva
 token sits in `localStorage`, so an injected script that runs can act as the reader until the token
 expires.
 
-Both Sonar web findings on this tag (`Web:S7039`, "Content Security Policies should be restrictive")
+Two prior static-analysis findings on this tag (`Web:S7039`, "Content Security Policies should be restrictive")
 are accepted rather than fixed:
 
 - **The `https://*.hcaptcha.com` wildcard stays.** hCaptcha's official CSP guide requires
@@ -297,7 +297,7 @@ upload source maps is a secret and never enters the bundle.
 
 | Field | Why it is there |
 | ----- | --------------- |
-| `release` | `package.json` version plus the short commit (`0.80.1+4cc1008`), so two builds of the same version stay distinguishable |
+| `release` | `package.json` version plus the short commit (`0.80.3+1bc191a`), so two builds of the same version stay distinguishable |
 | `environment` | The Vite mode (`production` on a release build) |
 | Exception and stack trace | What failed, resolved back to the original source through uploaded source maps |
 | Request URL | Which page failed; URL query parameters are not collected at all |
@@ -404,46 +404,3 @@ local run never uploads, even when a token happens to be present in the shell. A
 logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
 are visible in the log.
 
-## SonarCloud findings register
-
-SonarQube Cloud analysis runs only in CI, as a step in the master-only `.github/workflows/ci.yml`
-workflow: pull requests targeting `master`, pushes to `master`, and manual `workflow_dispatch`
-dispatches. Develop pull requests do not trigger that workflow — they use the local gates in
-`CONTRIBUTING.md` — and are therefore not analyzed. The scan waits for the quality gate
-(`sonar.qualitygate.wait=true`) and fails the job when it is red.
-
-The repository-side configuration is the root `sonar-project.properties` (organization, project
-key, encoding), which CI-based analysis reads. It requires the repository secret `SONAR_TOKEN`,
-exposed only to the token-check and scan steps — never to the build, test or end-to-end steps.
-Without that secret — as on a fork pull request — the scan step is skipped instead of failing the
-gate. The unit step runs `pnpm test:coverage` once and writes `coverage/lcov.info` before the scan;
-`sonar.javascript.lcov.reportPaths` points at that file. Sonar classifies `__tests__/`, `src/test/`
-and `e2e/` files as test code through `sonar.test.inclusions`, so their lines are neither source
-metrics nor uncovered new code.
-
-SonarQube Cloud Automatic Analysis must stay **disabled** in the project's settings
-(Administration → Analysis Method). It is a GitHub App integration that cannot be scoped to a pull
-request target: left on, it would analyze pushes to the default branch and pull requests targeting
-any branch (including pull requests targeting `develop`) and ignore `sonar-project.properties`.
-The project has no `develop` branch analysis. Rule-level dispositions live in the SonarQube Cloud
-UI, and this register records the reviewed findings that are deliberately accepted or false
-positives, so they are not "fixed" by weakening behaviour later:
-
-Triage on 2026-12-16 in the SonarQube Cloud UI resolved all 19 open findings under these rules:
-12 accepted (2 × `Web:S7039`, 9 × `S4036` — 8 JavaScript and 1 TypeScript, 1 × `typescript:S7767`)
-and 7 false positives (`typescript:S2068`).
-
-| Rule | Location | Disposition | Reason |
-| --- | --- | --- | --- |
-| `Web:S7039` | `index.html` CSP meta tag | Accepted | hCaptcha requires the `*.hcaptcha.com` wildcard; `style-src 'unsafe-inline'` is required by runtime style bindings (see section 1) |
-| `typescript:S2068` | `src/i18n/locales/zh-CN.ts` | False positive | Chinese UI copy mentions the credential field in prose; it contains no password or secret |
-| `javascript:S4036`, `typescript:S4036` | `scripts/*.mjs`, `vite.config.ts` | Accepted | Developer-only release and check scripts resolve tools from `PATH`; they never run as a privilege boundary and are not part of the shipped bundle |
-| `typescript:S7767` | `src/lib/utils/avatar.ts` (`hash \|= 0`) | Accepted | Intentional 32-bit integer coercion in the deterministic hue hash; removing it changes avatar colours and defeats overflow handling |
-
-Fixed in code instead of suppressed: `jssecurity:S8705` (ref validation in
-`scripts/check-master-clean.mjs`), `javascript:S8786` (linear comment stripping in
-`scripts/check-i18n.mjs`), `javascript:S4036` (`scripts/check-pr-hygiene.mjs` resolves `gh` to an
-absolute path before spawning and avoids bare command literals; its test reads the log with
-`readFileSync` instead of `spawnSync('cat', ...)`), `typescript:S3516` (`login` in
-`src/stores/auth.ts`) and `typescript:S6959` (window aggregation in
-`src/features/achievements/composables/trophy-model.ts`).
