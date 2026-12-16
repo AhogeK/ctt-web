@@ -111,7 +111,9 @@
 - **主 agent 巡检**：每次 agent 完成后及周期性运行 `node scripts/check-pr-hygiene.mjs --sweep`
   （默认 7 天未更新视为 stale，可用 `--stale-days <n>` 调整）检查所有 open PR；同时巡检 open
   issues 与 Projects 项，发现无 assignee/owner、无固定角色/fixed roles、缺失分派或 stale 的
-  条目时立即分派 owner/reviewer，无法继续则关闭并记录原因。
+  条目时立即分派 owner/reviewer，不要只空闲等待；无法继续则关闭并记录原因。
+- PR 标题、正文 checklist、owner assignee 与 fixed roles 规则由 `.github/workflows/pr-hygiene.yml`
+  机械校验（仅 master 阶段交付 PR + `workflow_dispatch`），不靠记忆。
 - 合并到 `develop`：增量 PR 只跑与风险匹配的本地门（不要求完整套件 / PR-hygiene workflow）、
   checklist 勾选、finding 清零。
 - **合并前 checklist 必须清零（硬规则）**：合并任何 PR 前，正文每一项都是 `[x]`，或该条已删掉、
@@ -329,6 +331,10 @@
   `pnpm-workspace.yaml` 的 `peerDependencyRules.allowedVersions.zod: '^4.4.3'`，不改不删。
 - 禁止降级 zod 到 3.x（14 个文件使用 `z.iso.datetime()`/`z.email()`/`z.uuid()`/`z.url()` 等 v4 API）。
   其他 peer 警告先查该包最新 peer 声明与运行时兼容性，再更新依赖或用 allowedVersions；不确定时停下问用户。
+- pnpm 内置 24h `minimumReleaseAge` 默认不得绕过；Renovate 必须配置自己的
+  `minimumReleaseAge`/`internalChecksFilter`，窗口未满前不开 PR。只有 owner 明确批准提前采纳时，
+  才在 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 追加**精确的 `package@version`** 条目
+  并写 rationale 注释；禁止全局开关、通配符或整包排除。
 - 门禁全绿：`pnpm peers check`、`pnpm type-check`、`pnpm build`、`pnpm test:unit --run`、`pnpm lint`。
   `git diff` 核对：只出现预期依赖升级，`typescript` 字段不得出现在 diff 中，`pnpm-workspace.yaml` 不得被改动。
 - 提交 `chore(deps): …`（subject ≤72 字符），非 AI 内容 cherry-pick 到 master；不改版本号；
@@ -352,6 +358,8 @@
   布局跨度；先确认包含块，标签与数据同源，基线钉在确定性状态；探针用完即删；跨域 iframe 不参与整页长截图。
 - 门禁：`vp check`、`pnpm test:unit`、`pnpm build`、`pnpm test:e2e`、`pnpm check:i18n`、oxlint（`pnpm lint` / `vp lint`）；
   CI 必须看本次 run，失败/取消都不是绿；本地绿不等于 CI 绿。
+- 时间/日期结论必须取自系统时钟（`date -u` / JS `Date`），不得凭记忆；讨论门禁/窗口时同时写
+  UTC 与本地时间以及剩余小时数。
 - 性能/可访问性：首屏 chunk ≤200KB gzip；Lighthouse LCP <2.5s、CLS <0.1、INP <200ms、可访问性 ≥90；
   预算超限即红，报告随 PR 保存。
 - IDE/SonarLint 报的问题：能进 oxlint 的先进并用探针证明能拦；进不去的明说拦不住，

@@ -745,13 +745,29 @@ targeting `master` (`opened`, `edited`, `synchronize`, `reopened`, `ready_for_re
 do not trigger it: they use the incremental local gates, and reviewers can run
 `node scripts/check-pr-hygiene.mjs --pr <number>` when needed. Renovate PRs (head branch starting
 with `renovate/`) skip the body structure, checklist and fixed-roles checks; their title and
-assignee rules still apply, and their owner lane records the fixed roles in a comment.
+ assignee rules still apply, and their owner lane records the fixed roles in a comment.
+These title, checklist, owner and fixed-role rules are enforced mechanically by the workflow, not
+remembered by convention.
 
 The main agent also keeps the board honest: after every agent completion and periodically, run
 `node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with
 `--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without
-fixed roles, or left stale is dispatched immediately; work that cannot continue is closed with a
-reason.
+ fixed roles, or left stale is dispatched immediately rather than waiting idle; work that cannot
+ continue is closed with a reason.
+
+### 4.7 Dependency release age
+
+pnpm's built-in 24-hour `minimumReleaseAge` is not bypassed by default. Renovate must configure its
+own `minimumReleaseAge` / `internalChecksFilter` so it does not open pull requests before that
+window. Only when the owner explicitly approves early adoption, add exact `package@version` entries
+to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` with a rationale comment — never global
+switches, wildcards or whole-package exclusions.
+
+### 4.8 Time and date claims
+
+Any time or date claim (release windows, elapsed gates, expiry) must be derived from the system
+clock (`date -u` or JS `Date`), never from memory. When discussing gates or windows, state both UTC
+and local time with the remaining hours.
 
 ---
 
