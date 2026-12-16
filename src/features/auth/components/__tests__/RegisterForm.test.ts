@@ -159,3 +159,29 @@ describe('RegisterForm - hCaptcha integration', () => {
     })
   })
 })
+
+describe('RegisterForm - accessible field labels', () => {
+  it('associates every field, including the terms checkbox, with a visible label', () => {
+    const wrapper = mount(RegisterForm)
+    const controls = [
+      wrapper.find('input[type="email"]'),
+      ...wrapper.findAll('input[type="password"]'),
+      wrapper.find('[role="checkbox"]'),
+    ]
+
+    expect(controls).toHaveLength(4)
+    for (const control of controls) {
+      const id = control.attributes('id')
+      expect(id).toBeTruthy()
+      const label = wrapper.find(`label[for="${id}"]`)
+      expect(label.exists()).toBe(true)
+      expect(label.text().trim().length).toBeGreaterThan(0)
+    }
+    // The display name field has no type attribute (defaults to text).
+    const nameInput = wrapper.find('input[placeholder="Your name"]')
+    expect(nameInput.exists()).toBe(true)
+    const nameId = nameInput.attributes('id')
+    expect(nameId).toBeTruthy()
+    expect(wrapper.find(`label[for="${nameId}"]`).exists()).toBe(true)
+  })
+})

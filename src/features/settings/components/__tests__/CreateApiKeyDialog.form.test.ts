@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
 import { setLocale } from '@/i18n'
 
@@ -72,7 +73,7 @@ vi.mock('@/components/ui/checkbox', () => ({
 }))
 
 vi.mock('@/components/ui/label', () => ({
-  Label: { template: '<label><slot /></label>' },
+  Label: { template: '<label v-bind="$attrs"><slot /></label>' },
 }))
 
 vi.mock('vue-sonner', () => ({
@@ -97,17 +98,6 @@ interface ExposedForm {
   setFieldValue: (name: string, value: unknown) => Promise<void>
   values: { name: string; scopes: string[] }
   errors: { value: Record<string, string> }
-}
-
-function exposedForm(wrapper: ReturnType<typeof mount>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
 }
 
 // ==========================================
@@ -164,7 +154,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     await nameInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.name).toBe('MacBook Pro - IntelliJ IDEA')
+    expect(exposedForm<ExposedForm>(wrapper).values.name).toBe('MacBook Pro - IntelliJ IDEA')
 
     await submitViaSetupState(wrapper)
 
@@ -229,6 +219,30 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     wrapper.unmount()
   })
 
+  it('associates each Custom-mode scope checkbox with its label', async () => {
+    const wrapper = mount(CreateApiKeyDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const customButton = wrapper.findAll('button').find((b) => b.text().includes('Custom'))!
+    await customButton.trigger('click')
+    await flushPromises()
+
+    const permissions = wrapper.findAll('fieldset')[0]!
+    const checkboxes = permissions.findAll('input[type="checkbox"]')
+    expect(checkboxes.length).toBeGreaterThan(0)
+    for (const checkbox of checkboxes) {
+      const id = checkbox.attributes('id')
+      expect(id).toBeTruthy()
+      const label = permissions.find(`label[for="${id}"]`)
+      expect(label.exists()).toBe(true)
+      expect(label.text().trim().length).toBeGreaterThan(0)
+    }
+    wrapper.unmount()
+  })
+
   it('keeps scopes defined when toggling Custom -> Recommended (unregister regression)', async () => {
     const wrapper = mount(CreateApiKeyDialog, {
       props: { open: true },
@@ -252,7 +266,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     await flushPromises()
 
     // Regression: values.scopes must still be defined and renderable.
-    expect(exposedForm(wrapper).values.scopes).toEqual(['READ', 'SYNC'])
+    expect(exposedForm<ExposedForm>(wrapper).values.scopes).toEqual(['READ', 'SYNC'])
     expect(wrapper.text()).toContain('Create API Key')
 
     await submitViaSetupState(wrapper)

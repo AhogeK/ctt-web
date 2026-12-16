@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import EmailChangeDialog from '../EmailChangeDialog.vue'
 
 /**
@@ -74,17 +75,6 @@ interface ExposedForm {
   errors: { value: Record<string, string> }
 }
 
-function exposedForm(wrapper: ReturnType<typeof mount>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
-}
-
 // ==========================================
 // Tests
 // ==========================================
@@ -93,6 +83,27 @@ describe('EmailChangeDialog (real form integration)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pendingState.value = false
+  })
+
+  it('associates the email and revealed password inputs with their visible labels', async () => {
+    const wrapper = mount(EmailChangeDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    for (const selector of ['#new-email', '#current-password']) {
+      if (selector.includes('current') && !wrapper.find(selector).exists()) {
+        const vm = wrapper.vm as unknown as { showPasswordField: boolean }
+        vm.showPasswordField = true
+        await wrapper.vm.$nextTick()
+      }
+      const input = wrapper.find(selector)
+      const id = input.attributes('id')
+      expect(id).toBe(selector.slice(1))
+      expect(wrapper.find(`label[for="${id}"]`).text().trim().length).toBeGreaterThan(0)
+    }
+    wrapper.unmount()
   })
 
   it('does not submit when the email is empty and shows the schema error', async () => {
@@ -123,7 +134,7 @@ describe('EmailChangeDialog (real form integration)', () => {
     await emailInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.email).toBe('new@example.com')
+    expect(exposedForm<ExposedForm>(wrapper).values.email).toBe('new@example.com')
 
     await submitViaSetupState(wrapper)
 
@@ -159,7 +170,7 @@ describe('EmailChangeDialog (real form integration)', () => {
     await passwordInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.password).toBe('CurrentPass123!')
+    expect(exposedForm<ExposedForm>(wrapper).values.password).toBe('CurrentPass123!')
 
     await submitViaSetupState(wrapper)
 

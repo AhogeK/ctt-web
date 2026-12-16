@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import SetPasswordDialog from '../SetPasswordDialog.vue'
 
 /**
@@ -86,17 +87,6 @@ interface ExposedForm {
   errors: { value: Record<string, string> }
 }
 
-function exposedForm(wrapper: ReturnType<typeof mount>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
-}
-
 // ==========================================
 // Tests
 // ==========================================
@@ -105,6 +95,22 @@ describe('SetPasswordDialog (real form integration)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pendingState.value = false
+  })
+
+  it('associates every password input with its visible label', async () => {
+    const wrapper = mount(SetPasswordDialog, {
+      props: { open: true, hasPassword: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    for (const id of ['current-password', 'new-password', 'confirm-password']) {
+      const input = wrapper.find(`#${id}`)
+      expect(input.exists()).toBe(true)
+      expect(input.attributes('id')).toBe(id)
+      expect(wrapper.find(`label[for="${id}"]`).text().trim().length).toBeGreaterThan(0)
+    }
+    wrapper.unmount()
   })
 
   it('does not submit when the new password is empty and shows the schema error', async () => {
@@ -141,8 +147,8 @@ describe('SetPasswordDialog (real form integration)', () => {
     await confirmInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.newPassword).toBe('SecurePass123!')
-    expect(exposedForm(wrapper).values.confirmPassword).toBe('SecurePass123!')
+    expect(exposedForm<ExposedForm>(wrapper).values.newPassword).toBe('SecurePass123!')
+    expect(exposedForm<ExposedForm>(wrapper).values.confirmPassword).toBe('SecurePass123!')
 
     await submitViaSetupState(wrapper)
 

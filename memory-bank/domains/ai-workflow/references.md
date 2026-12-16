@@ -40,7 +40,9 @@ Lookup facts about the working environment and project conventions. No judgement
   the project lint does not, so an IDE squiggle is worth reading rather than assuming the CLI would have caught it
 - SonarQube Cloud — hosted — project `AhogeK_ctt-web`, org `ahogek` (Free plan), connected 2026-12-16 via
   AutoScan zero-config: no `SONAR_TOKEN`, no CI/workflow change, no `sonar-project.properties`; pushes and PR
-  pushes analyzed automatically. First analysis: 63k LOC, 117 open issues, 8.9% duplication, rating C
+  pushes analyzed automatically. First analysis: 63k LOC, 117 open issues, 8.9% duplication, rating C.
+  UI triage 2026-12-16: 19 open findings resolved (12 accepted, 7 false positive); new-code duplication gate
+  pending (3.74% vs 3%).
 
 The first two live in `vite.config.ts` (`lint.rules`); adding a rule is a one-line change but a config
 decision, so confirm before doing it.

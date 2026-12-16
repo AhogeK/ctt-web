@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (cutover 2026-12-13 · 0.80.0 live 2026-12-16) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (cutover 2026-12-13 · 0.80.1 live 2026-12-16) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -157,6 +157,13 @@
 - **0.80.0-51fa4cfeece9**：entry `/assets/index-B0lu7E9I.js`、`indexSha256 77c10ac1…1a7ba8`、createdAt
   2026-12-16T10:47:05.273Z；仅依赖升级（#72 `@lucide/vue` 1.92.0、#85 `tw-animate-css` 1.5.0），版本仍 0.80.0。
   八版在盘，回滚前驱 `0.80.0-c2e1c7a7308b`。
+
+## 生产切流 0.80.1-881ab6ce9afa（2026-12-16）
+- **0.80.1-881ab6ce9afa**：entry `/assets/index-6lFLg-xR.js`、`indexSha256 de7d297b…accfdf`、createdAt
+  2026-12-16T11:20:38.339Z；九版在盘，回滚前驱 `0.80.0-51fa4cfeece9`。内容：版本 0.80.1、a11y 表单标签（#109）、
+  脚本守卫与 Sonar 修复（#107）、仓库卫生（#108）、发布文档（#106）、master 同步（#110）。
+- **SonarCloud UI 分诊**：19 个 OPEN 全部处置（Accept 12 / False positive 7；按规则见 `docs/security.md`）；
+  **新代码重复率门禁待处理**：最新分析 3.74%（27/722 行），高于 3% 门。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
