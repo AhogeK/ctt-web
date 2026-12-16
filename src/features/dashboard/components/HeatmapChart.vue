@@ -28,6 +28,7 @@ import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatDuration, formatMonthShort } from '@/lib/utils'
 import { useStatsStreaks } from '@/composables/useStats'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import '@/components/charts/echarts-setup'
 import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import {
@@ -56,6 +57,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 // Streak footer data — the heatmap's own Max/Current streak line; TanStack
 // caches it under the shared streaks key.
@@ -239,6 +241,7 @@ function buildOption(points: DailyStatPoint[], pal: Palette) {
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     tooltip: {
       ...tooltipSurface(theme.isDark),
       confine: true,
@@ -434,6 +437,7 @@ watch(
   },
 )
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

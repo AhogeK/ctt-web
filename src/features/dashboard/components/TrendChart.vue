@@ -26,6 +26,7 @@ import { formatHourLabel, getHourAxisScale } from './axis-scale'
 import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import { formatDuration, formatWeekdayShort } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import '@/components/charts/echarts-setup'
 
 const { t } = useI18n()
@@ -36,6 +37,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 interface Palette {
   /** Line stroke at the TOP of the plot (high coding time) — brighter ink */
@@ -137,6 +139,7 @@ function buildOption(points: DailyStatPoint[], pal: Palette) {
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     grid: { left: 8, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: {
       ...tooltipSurface(theme.isDark),
@@ -321,6 +324,7 @@ onBeforeUnmount(() => {
 // Data or palette change → update the existing instance (no re-init flicker).
 watch(() => props.points, render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

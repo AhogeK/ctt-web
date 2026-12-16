@@ -72,9 +72,10 @@ placeholders: :style="{ minHeight: lastHeight || undefined }"
   `prefers-reduced-motion`. The global CSS rule zeroes every animation/transition duration to
   0.01ms and iteration count to 1 (measured 2026-12-16: `1e-05s`; explicit `full` overrides a
   system reduce and restores 0.2s).
-- Canvas animation is outside CSS: `TimeOfDayPanel` passes `animation: !motion.isReduced`; the other
-  ECharts panels do not read the motion store and keep ECharts' default animation under reduce
-  (measured by source audit 2026-12-16 — a known gap, not a claim that it is honoured).
+- Canvas animation is outside CSS: every dashboard ECharts panel passes `animation: !motion.isReduced`
+  and watches `motion.isReduced` to re-render, so reduce disables initial/update/state transitions
+  while explicit `full` keeps the default animation (verified by unit tests toggling the motion store,
+  2026-12-16).
 
 ## Theme verification (non-negotiable for charts)
 

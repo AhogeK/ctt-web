@@ -2,48 +2,13 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick, type Ref } from 'vue'
 import { formatDate } from '../../composables/useDashboardFilters'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import HourlyPanel from '../HourlyPanel.vue'
 
 // The global setup only cleans Testing Library renders — Vue Test Utils
 // wrappers must be unmounted here, or earlier mounts keep reacting to the
 // reactive stubs and pollute the shared chart mock's call record.
 enableAutoUnmount(afterEach)
-
-// ==========================================
-// Mocks — ECharts init/resize/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit, mockInitCalls } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-    convertToPixel: vi.fn<(finder: { xAxisIndex?: number; yAxisIndex?: number }, value: unknown) => number>(() => 100),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit, mockInitCalls: () => mockInit.mock.calls }
-})
-
-vi.mock('echarts/core', () => ({
-  init: mockInit,
-  graphic: {
-    LinearGradient: class {
-      constructor(..._args: unknown[]) {}
-    },
-  },
-}))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: false })),
-}))
-
-vi.mock('@/components/charts/echarts-setup', () => ({}))
 
 // The composables resolve through TanStack Query — stub them with reactive
 // refs so data arriving after mount (the real refetch path) can be exercised.
@@ -69,14 +34,12 @@ vi.mock('@/composables/useStats', async () => {
 })
 
 beforeEach(() => {
-  vi.clearAllMocks()
   hourlyState.ref!.value = undefined
   hourlyDaysState.ref!.value = undefined
 })
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.restoreAllMocks()
 })
 
 function pointsFor(entries: Array<[hour: number, seconds: number]>) {
@@ -114,6 +77,12 @@ function optionAt(call = 0) {
 }
 
 describe('HourlyPanel', () => {
+  it('HourlyPanel disables ECharts animation under reduced motion and restores it for full', async () => {
+    pointsFor([[9, 3600]])
+    const states = await motionAnimationStates(() => mount(HourlyPanel, { props: { deviceId: null, ideName: null } }))
+    expect(states).toEqual({ reduced: false, full: true })
+  })
+
   it('initializes ECharts once on mount', () => {
     pointsFor([[9, 3600]])
     mount(HourlyPanel, { props: { deviceId: null, ideName: null } })
