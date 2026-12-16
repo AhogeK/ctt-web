@@ -29,6 +29,14 @@
   `ctt-web` 仓库；项目 `AhogeK_ctt-web`（公开）走 AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、
   无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues、重复率 8.9%、覆盖率暂无数据、
   安全评级 C、1 条分析 warning、质量门禁未计算。推送即自动分析，PR 新推送同跑。
+- **SonarCloud UI 分诊（2026-12-16）**：19 个 OPEN 全部处置——Accept 12（Web:S7039 ×2、S4036 ×9
+  [javascript ×8 + typescript ×1]、S7767 ×1），False positive 7（S2068，zh-CN 文案）；登记见
+  `docs/security.md`。**新代码重复率门禁待处理**：最新分析 3.74%（27/722 行），高于 3% 门。
+
+- **生产切流 0.80.1-881ab6ce9afa · a11y/脚本/卫生（2026-12-16）**：`current` → `releases/0.80.1-881ab6ce9afa`
+  （master `881ab6c`、PR #110 同步），entry `/assets/index-6lFLg-xR.js`、`indexSha256 de7d297b…accfdf`、
+  createdAt 2026-12-16T11:20:38.339Z；九版在盘，回滚前驱 `0.80.0-51fa4cfeece9`。含 a11y 表单标签（#109）、
+  脚本守卫与 Sonar 修复（#107）、仓库卫生（#108）、发布文档（#106），版本号 0.80.1。
 
 - **生产切流 0.80.0-51fa4cfeece9 · 依赖升级 #72/#85（2026-12-16）**：`current` → `releases/0.80.0-51fa4cfeece9`
   （master `51fa4cf`、PR #104 同步），entry `/assets/index-B0lu7E9I.js`、`indexSha256 77c10ac1…`、

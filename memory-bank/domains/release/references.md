@@ -27,14 +27,14 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.0-51fa4cfeece9` (master `51fa4cf`, master
-  sync PR #104), entry `/assets/index-B0lu7E9I.js`, `indexSha256 77c10ac1…`, createdAt
-  2026-12-16T10:47:05.273Z; served `index.html` hash matches `release.json`.
-- Eight directories are real: `releases/0.80.0-51fa4cfeece9` (served), `0.80.0-c2e1c7a7308b`
-  (rollback predecessor), `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
-  `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets,
-  newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases, and the served
-  directory is never pruned even when it falls outside that window.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.1-881ab6ce9afa` (master `881ab6c`, master
+  sync PR #110), entry `/assets/index-6lFLg-xR.js`, `indexSha256 de7d297b…`, createdAt
+  2026-12-16T11:20:38.339Z; served `index.html` hash matches `release.json`.
+- Nine directories are real: `releases/0.80.1-881ab6ce9afa` (served), `0.80.0-51fa4cfeece9`
+  (rollback predecessor), `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`,
+  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback
+  targets, newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases,
+  and the served directory is never pruned even when it falls outside that window.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -62,6 +62,10 @@
   1.92.0, #85 `tw-animate-css` 1.5.0), master sync PR #104 (`51fa4cf`); entry
   `/assets/index-B0lu7E9I.js`, `indexSha256 77c10ac1…`. Eight releases on disk; rollback
   predecessor `0.80.0-c2e1c7a7308b`.
+- **`0.80.1-881ab6ce9afa`** (2026-12-16T11:20:38Z) — version bump to 0.80.1; a11y form labels
+  (#109), script guard and Sonar hardening (#107), repo hygiene (#108), release docs (#106), master
+  sync PR #110 (`881ab6c`); entry `/assets/index-6lFLg-xR.js`, `indexSha256 de7d297b…`. Nine
+  releases on disk; rollback predecessor `0.80.0-51fa4cfeece9`.
 
 ## Drill log (P7.7 · 2026-12-13)
 
@@ -82,7 +86,8 @@
 - Live header capture — `curl -sI https://ctt.ahogek.com/`, 2026-12-15 (CSP includes the Sentry ingest origin);
   the 0.80.0 health audit checked `/`, `/assets/*`, 404, SPA fallback, `/sw.js` and `/manifest.webmanifest`
 - Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
-  memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then `0.80.0-51fa4cfeece9`
+  memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
+  `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`
 
 ## Error reporting (Sentry)
 
