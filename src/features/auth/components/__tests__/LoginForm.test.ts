@@ -246,3 +246,17 @@ describe('LoginForm - GitHub login button loading state', () => {
     expect(wrapper.emitted('github-login')).toHaveLength(1)
   })
 })
+
+describe('LoginForm - accessible field labels', () => {
+  it.each(['input[type="email"]', 'input[type="password"]'])('associates %s with a visible label', (selector) => {
+    const wrapper = mount(LoginForm)
+    const control = wrapper.find(selector)
+
+    expect(control.exists()).toBe(true)
+    const id = control.attributes('id')
+    expect(id).toBeTruthy()
+    const label = wrapper.find(`label[for="${id}"]`)
+    expect(label.exists()).toBe(true)
+    expect(label.text().trim().length).toBeGreaterThan(0)
+  })
+})

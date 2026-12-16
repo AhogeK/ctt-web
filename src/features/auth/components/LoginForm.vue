@@ -212,8 +212,8 @@ defineExpose({
             {{ t('auth.login.forgotPassword') }}
           </RouterLink>
         </div>
-        <FormControl>
-          <div class="relative">
+        <div class="relative">
+          <FormControl>
             <Input
               :type="showPassword ? 'text' : 'password'"
               :placeholder="t('auth.common.passwordPlaceholder')"
@@ -230,17 +230,17 @@ defineExpose({
               "
               v-bind="componentField"
             />
-            <button
-              type="button"
-              tabindex="-1"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-              @click="showPassword = !showPassword"
-            >
-              <EyeOff v-if="!showPassword" class="h-4 w-4" />
-              <Eye v-else class="h-4 w-4" />
-            </button>
-          </div>
-        </FormControl>
+          </FormControl>
+          <button
+            type="button"
+            tabindex="-1"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+            @click="showPassword = !showPassword"
+          >
+            <EyeOff v-if="!showPassword" class="h-4 w-4" />
+            <Eye v-else class="h-4 w-4" />
+          </button>
+        </div>
         <FormMessage />
       </FormItem>
     </FormField>
