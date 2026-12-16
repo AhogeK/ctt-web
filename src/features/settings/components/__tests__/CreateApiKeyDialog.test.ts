@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
 
@@ -14,6 +14,7 @@ const mockHandleSubmit = vi.hoisted(() => vi.fn<(...args: unknown[]) => unknown>
 const pendingState = vi.hoisted(() => ({ value: false }))
 const mockToastError = vi.hoisted(() => vi.fn<() => void>())
 const mockGetRetryAfterSeconds = vi.hoisted(() => vi.fn<(error: unknown) => number | null>())
+const mockFetchTwoFactorStatus = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 /**
  * Mutable form values shared by the useForm mock, the FormField scopes slot
  * and the handleSubmit callback, so checkbox toggles flow into the payload.
@@ -112,6 +113,10 @@ vi.mock('@/lib/utils', () => ({
   cn: (...inputs: unknown[]) => inputs.filter(Boolean).join(' '),
 }))
 
+vi.mock('@/lib/api/two-factor', () => ({
+  fetchTwoFactorStatus: mockFetchTwoFactorStatus,
+}))
+
 vi.mock('@/lib/utils/api-error', () => ({
   extractErrorCode: vi.fn<(error: unknown) => string | null>((error: unknown) => {
     if (error && typeof error === 'object' && 'data' in error) {
@@ -175,6 +180,10 @@ describe('CreateApiKeyDialog', () => {
     mockResetForm.mockReset()
     mockGetRetryAfterSeconds.mockReset()
     mockGetRetryAfterSeconds.mockReturnValue(null)
+    mockFetchTwoFactorStatus.mockReset()
+    // Pending by default so existing tests exercise the no-2FA flow without a
+    // post-mount state update; the two-factor tests resolve it explicitly.
+    mockFetchTwoFactorStatus.mockReturnValue(new Promise(() => {}))
     // Simulate form.handleSubmit wiring: capture the callback and invoke it
     // with the current mockFormValues so payload assertions see live toggles.
     mockHandleSubmit.mockImplementation((...args: unknown[]) => {
@@ -333,6 +342,130 @@ describe('CreateApiKeyDialog', () => {
     // Footer order: Cancel, then submit (last button).
     const submitButton = wrapper.findAll('button').at(-1)
     expect(submitButton?.attributes('disabled')).toBeDefined()
+  })
+
+  it('asks for a verification code when two-factor is enabled and sends it trimmed', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: true,
+      confirmedAt: '2026-11-01T10:00:00Z',
+      recoveryCodesRemaining: 10,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    const wrapper = createWrapper()
+    await flushPromises()
+    await nextTick()
+
+    expect(wrapper.find('#api-key-code').exists()).toBe(true)
+    await wrapper.find('#api-key-code').setValue('  123456  ')
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockMutate).toHaveBeenCalledTimes(1)
+    const [values] = mockMutate.mock.calls[0] as [unknown]
+    expect(values).toEqual({ ...mockFormValues.value, code: '123456' })
+  })
+
+  it('blocks submit when two-factor is enabled and the code is empty', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: true,
+      confirmedAt: '2026-11-01T10:00:00Z',
+      recoveryCodesRemaining: 10,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    const wrapper = createWrapper()
+    await flushPromises()
+    await nextTick()
+
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockMutate).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Verification code is required')
+  })
+
+  it('keeps the existing flow when two-factor is disabled', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: false,
+      confirmedAt: null,
+      recoveryCodesRemaining: 0,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    const wrapper = createWrapper()
+    await flushPromises()
+    await nextTick()
+
+    expect(wrapper.find('#api-key-code').exists()).toBe(false)
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockMutate).toHaveBeenCalledTimes(1)
+    const [values] = mockMutate.mock.calls[0] as [unknown]
+    expect(values).toEqual(mockFormValues.value)
+  })
+
+  it('reveals the code field on 403 AUTH_030 and retries with a code', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: false,
+      confirmedAt: null,
+      recoveryCodesRemaining: 0,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    mockMutate.mockImplementation((...args: unknown[]) => {
+      const callbacks = args[1] as { onError?: (e: unknown) => void }
+      callbacks.onError?.({ data: { code: 'AUTH_030' } })
+    })
+    const wrapper = createWrapper()
+    await flushPromises()
+    await nextTick()
+    mockToastError.mockClear()
+
+    await wrapper.find('form').trigger('submit')
+
+    expect(wrapper.find('#api-key-code').exists()).toBe(true)
+    expect(wrapper.text()).toContain('This action needs two-factor verification')
+    expect(mockToastError).not.toHaveBeenCalled()
+    expect(wrapper.emitted('success')).toBeUndefined()
+
+    await wrapper.find('#api-key-code').setValue('654321')
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockMutate).toHaveBeenCalledTimes(2)
+    const [retryValues] = mockMutate.mock.calls[1] as [unknown]
+    expect(retryValues).toEqual({ ...mockFormValues.value, code: '654321' })
+  })
+
+  it('shows an inline invalid-code error on 401 AUTH_027, clears the code, and allows retry', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: true,
+      confirmedAt: '2026-11-01T10:00:00Z',
+      recoveryCodesRemaining: 10,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    mockMutate.mockImplementation((...args: unknown[]) => {
+      const callbacks = args[1] as { onError?: (e: unknown) => void }
+      callbacks.onError?.({ data: { code: 'AUTH_027' } })
+    })
+    const wrapper = createWrapper()
+    await flushPromises()
+    await nextTick()
+    mockToastError.mockClear()
+
+    await wrapper.find('#api-key-code').setValue('000000')
+    await wrapper.find('form').trigger('submit')
+
+    expect(wrapper.text()).toContain('not valid or has expired')
+    expect((wrapper.find('#api-key-code').element as HTMLInputElement).value).toBe('')
+    expect(mockToastError).not.toHaveBeenCalled()
+    expect(wrapper.emitted('success')).toBeUndefined()
+
+    await wrapper.find('#api-key-code').setValue('111111')
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockMutate).toHaveBeenCalledTimes(2)
+    const [retryValues] = mockMutate.mock.calls[1] as [unknown]
+    expect(retryValues).toEqual({ ...mockFormValues.value, code: '111111' })
   })
 
   it('opens the native date picker when the date field text is clicked', async () => {

@@ -57,6 +57,8 @@ export const ApiKeysPayloadSchema = z.object({
  * - scopes: NotEmpty, at least one scope
  * - expiresAt: Optional Future timestamp (ISO 8601 with offset), enforced server-side via @Future.
  *   Frontend validates format and future-only as UX; server remains the authority.
+ * - code: Optional TOTP or recovery code, max 64 characters. Required by the server when
+ *   two-factor authentication is enabled (missing → 403 AUTH_030, wrong → 401 AUTH_027).
  */
 
 const t = (key: string) => i18n.global.t(key)
@@ -74,6 +76,7 @@ export const CreateApiKeyRequestSchema = z.object({
       error: () => t('settings.apiKeys.validation.expiresFuture'),
     })
     .optional(),
+  code: z.string().trim().max(64, { error: () => t('settings.apiKeys.validation.codeMax') }).optional(),
 })
 
 /**

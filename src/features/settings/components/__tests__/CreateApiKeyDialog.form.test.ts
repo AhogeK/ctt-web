@@ -28,6 +28,7 @@ import { setLocale } from '@/i18n'
 const mockMutate = vi.hoisted(() => vi.fn<(...args: unknown[]) => unknown>())
 const mockToastError = vi.hoisted(() => vi.fn<() => void>())
 const pendingState = vi.hoisted(() => ({ value: false }))
+const mockFetchTwoFactorStatus = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 
 // ==========================================
 // Mocks (side-effect and reka-ui boundaries only)
@@ -40,6 +41,10 @@ vi.mock('@/composables/useApiKeys', () => ({
       isPending: pendingState,
     },
   })),
+}))
+
+vi.mock('@/lib/api/two-factor', () => ({
+  fetchTwoFactorStatus: mockFetchTwoFactorStatus,
 }))
 
 vi.mock('@/components/ui/button', () => ({
@@ -108,6 +113,8 @@ describe('CreateApiKeyDialog (real form integration)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pendingState.value = false
+    mockFetchTwoFactorStatus.mockReset()
+    mockFetchTwoFactorStatus.mockReturnValue(new Promise(() => {}))
   })
 
   it('does not submit when the name is empty and shows the schema error', async () => {
@@ -189,6 +196,39 @@ describe('CreateApiKeyDialog (real form integration)', () => {
 
     expect(wrapper.emitted('success')).toBeTruthy()
     expect(wrapper.emitted('success')![0]![0]).toEqual(expect.objectContaining({ rawKey: 'cttak_raw_secret_once' }))
+    wrapper.unmount()
+  })
+
+  it('requires and submits a verification code when two-factor is enabled', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue({
+      enabled: true,
+      confirmedAt: '2026-11-01T10:00:00Z',
+      recoveryCodesRemaining: 10,
+      hasPassword: true,
+      recentAuthentication: true,
+    })
+    const wrapper = mount(CreateApiKeyDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await wrapper.find('#api-key-name').setValue('Protected Key')
+    await wrapper.find('#api-key-name').trigger('blur')
+    await flushPromises()
+
+    await submitViaSetupState(wrapper)
+    expect(mockMutate).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Verification code is required')
+
+    await wrapper.find('#api-key-code').setValue('123456')
+    await flushPromises()
+    await submitViaSetupState(wrapper)
+
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Protected Key', scopes: ['READ', 'SYNC'], code: '123456' }),
+      expect.anything(),
+    )
     wrapper.unmount()
   })
 

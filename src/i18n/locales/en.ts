@@ -1111,6 +1111,14 @@ const en = {
         limitReached: 'You have reached the maximum of 20 API keys. Revoke an unused key before creating a new one.',
         failed: 'Failed to create API key',
         retryIn: 'Please try again in {seconds}s.',
+        twoFactor: {
+          label: 'Verification code',
+          placeholder: '123456 or a recovery code',
+          hint: 'Enter a code from your authenticator app or an unused recovery code.',
+          required: 'Verification code is required',
+          invalid: 'That code is not valid or has expired. Check your app and try again.',
+          requiredByServer: 'This action needs two-factor verification. Enter a code to continue.',
+        },
       },
       rawDialog: {
         title: 'API Key created',
@@ -1129,6 +1137,7 @@ const en = {
         scopeRequired: 'At least one scope is required',
         expiresInvalid: 'Expiration must be a valid date and time',
         expiresFuture: 'Expiration must be in the future',
+        codeMax: 'Verification code must not exceed 64 characters',
       },
     },
     common: {
