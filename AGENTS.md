@@ -374,6 +374,15 @@
   CI 必须看本次 run，失败/取消都不是绿；本地绿不等于 CI 绿。
 - 时间/日期结论必须取自系统时钟（`date -u` / JS `Date`），不得凭记忆；讨论门禁/窗口时同时写
   UTC 与本地时间以及剩余小时数。
+- **状态陈述必须当场回源（硬规则）**：关于 CI / PR / release / 队列的任何状态陈述，说话前必须重新查询
+  （`gh run view <id> --json status,conclusion`、`gh pr view`、`gh pr checks`、`curl release.json`），
+  不得复述旧工具输出；引用查询时间戳（UTC）与 run/PR id。
+- **master 阶段交付 PR 合并后**：立即取合并后的 master push run
+  （`gh run list --branch master --limit 1 --json databaseId,headSha,status,conclusion`），并对该 run id
+  起后台 watcher（`gh run watch <id> --exit-status` 或等价）后再交给发布 lane；不等待已合并 PR 的
+  PR-run checks。lane 只接收具体 run id / 事件，不接收「等 CI 绿」轮询；watcher 报完成后回源复查
+  一次并立即推进。
+- 用户报告的状态（如「CI 已通过」）立即回源核实并更正记录，不得用缓存输出争辩。
 - 性能/可访问性：首屏 chunk ≤200KB gzip；Lighthouse LCP <2.5s、CLS <0.1、INP <200ms、可访问性 ≥90；
   预算超限即红，报告随 PR 保存。
 - IDE/SonarLint 报的问题：能进 oxlint 的先进并用探针证明能拦；进不去的明说拦不住，
