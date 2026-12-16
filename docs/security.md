@@ -416,7 +416,10 @@ The repository-side configuration is the root `sonar-project.properties` (organi
 key, encoding), which CI-based analysis reads. It requires the repository secret `SONAR_TOKEN`,
 exposed only to the token-check and scan steps — never to the build, test or end-to-end steps.
 Without that secret — as on a fork pull request — the scan step is skipped instead of failing the
-gate.
+gate. The unit step runs `pnpm test:coverage` once and writes `coverage/lcov.info` before the scan;
+`sonar.javascript.lcov.reportPaths` points at that file. Sonar classifies `__tests__/`, `src/test/`
+and `e2e/` files as test code through `sonar.test.inclusions`, so their lines are neither source
+metrics nor uncovered new code.
 
 SonarQube Cloud Automatic Analysis must stay **disabled** in the project's settings
 (Administration → Analysis Method). It is a GitHub App integration that cannot be scoped to a pull

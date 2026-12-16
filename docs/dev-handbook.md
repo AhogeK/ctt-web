@@ -594,9 +594,13 @@ The factories live in `src/test/factories/index.ts` and use `@faker-js/faker` to
 ```bash
 pnpm test:unit                    # All unit tests
 pnpm test:unit src/stores         # A specific directory
-pnpm test:unit -- --coverage      # Coverage report
+pnpm test:coverage                # Coverage report + coverage/lcov.info for SonarCloud
 pnpm test:unit -- -t "Auth Store" # Run tests whose name matches
 ```
+
+`pnpm test:coverage` is the one master CI uses for its unit gate: it writes `coverage/lcov.info`, which
+the SonarCloud scan step reads in the same job. It is not a second test run — Vitest collects coverage
+during the ordinary suite, so the report and the pass/fail verdict come from the same execution.
 
 E2E tests (Playwright):
 
@@ -726,7 +730,9 @@ a fork pull request) the scan step skips instead of failing. Automatic Analysis 
 the SonarQube Cloud project settings because the GitHub App cannot be scoped to a pull request
 target and would analyze pushes to the default branch and pull requests targeting any branch
 (including `develop`); the project has no `develop` branch analysis. Develop pull requests use the
-local gates only. The findings register lives in `docs/security.md`.
+local gates only. `sonar-project.properties` reads `coverage/lcov.info`, produced by `pnpm test:coverage`
+earlier in the same job, and classifies `__tests__/`, `src/test/` and `e2e/` paths as test code so test
+files do not count as uncovered source. The findings register lives in `docs/security.md`.
 
 ### 4.6 Pull request hygiene
 

@@ -140,6 +140,7 @@ accept a `BASE` variable so a candidate can be checked before it goes live.
 | `pnpm build` | Type-check, create a production build, and check the bundle budget |
 | `pnpm preview` | Preview the production build locally |
 | `pnpm test:unit` | Run Vitest unit tests |
+| `pnpm test:coverage` | Run unit tests once and write `coverage/lcov.info` for SonarCloud |
 | `pnpm test:e2e` | Run Playwright end-to-end tests (builds the production bundle first) |
 | `pnpm type-check` | Run `vue-tsc` only |
 | `pnpm lint` | Run the configured lint passes |

@@ -82,8 +82,10 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
         run: node scripts/check-master-clean.mjs HEAD
 
+      # One Vitest run produces both the unit verdict and coverage/lcov.info. The script tests
+      # remain part of that command; SonarCloud reads the report later in this same job.
       - name: Unit tests
-        run: pnpm test:unit --run
+        run: pnpm test:coverage
 
       # The end-to-end suite runs against the production build, so it exercises what ships. The
       # bundle budget reads `dist/`, so it runs immediately after the build and fails this step when
