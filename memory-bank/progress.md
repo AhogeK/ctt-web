@@ -101,6 +101,13 @@
 - **SonarCloud 剩余**：29 OPEN（28 a11y label/tabindex 主要 false positive + 1 `jssecurity:S8705`）；
   新代码重复率 0.0%。
 
+## Leaderboard 领域沉淀（issue #119 · 2026-12-16）
+- **决定**：创建 `memory-bank/domains/leaderboard/` 独立领域，承接排行榜页面策略、单位/格式化、GROWTH 语义、
+  零分排除、占位加载、语言榜、分页/跳转、路由与 E2E 夹具知识；`backend-contract` 只保留端点指针。
+- **基线**：前端 `ctt-web` v0.80.1（vue-router 5.7.1）、后端 `ctt-server` v0.125.10（2026-12-16 回源）。
+- **已更新**：`memory-bank/index.yaml`、`domains/README.md`、`backend-contract/{meta,references}.md`、
+  `activeContext.md`、`progress.md`；未改源码/文档。
+
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
   新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。

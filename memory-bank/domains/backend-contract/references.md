@@ -38,47 +38,13 @@ Two of these carry traps worth knowing before wiring a panel:
 - **`/stats/achievements` reports progress per (family, window), not per badge** — every `STREAK_*`
   entry returns the same `progress`. Since v0.71.0 it *does* send `type` and `tier`, so grouping is
   data-driven; full detail in [`achievements`](../achievements/references.md).
-- **`/leaderboard` requires `dimension`**, and the legal `period` values depend on it — **since
-  v0.85.0**: every dimension accepts `ALL`/`WEEK`/`MONTH`/`QUARTER`/`HALF_YEAR`/`YEAR` except `GROWTH`,
-  which rejects `ALL` (a period-over-period delta cannot rank an unbounded history) — that is now the
-  **only** illegal pair, still HTTP 400 `COMMON_003`. `STREAK`'s windowed score is the longest run
-  **fully inside** the window (v0.85.0; `ALL` keeps the lifetime key and semantics).
-- **Leaderboard backfill (v0.85.1)**: the marker is now
-  `leaderboard:recompute:g{generation}:cov{fingerprint}:vocab{version}`; the fingerprint is derived
-  from dimension × supported periods, so a new dimension or opened period invalidates it
-  automatically. A formula change still needs a manual generation bump.
-- `/leaderboard` **scores**: seconds for `TOTAL`/`NIGHT_OWL`/`EARLY_BIRD`, a **count of days** for
-  `STREAK` (run length) and `ACTIVE_DAYS` (distinct days with time — `activeDaysIn` counts entries in
-  `secondsByDay`, so it is not a duration), and a **signed absolute** delta for `GROWTH`
-  (`this period − previous period`, seconds). Because it is absolute, a small relative improvement on
-  a heavy history outranks a doubling from a tiny one: it ranks prior volume, so the page does not
-  offer it (decision 2026-10-23; the endpoint is unchanged).
-- Activity dimensions exclude score <= 0 at write (v0.86.0); GROWTH keeps 0/negative.
-- **`/leaderboard/languages`** lists the language boards. The **default returns only boards that have
-  members** (v0.76.1 — v0.76.0 briefly returned everything, which made a selector of ~842 rows);
-  `?includeEmpty=true` returns the whole vocabulary of 842, where `hasMembers` finally distinguishes
-  anything (813 have nobody). Shape `{ languages: [{ name, type, hasMembers }] }`, name-sorted, with
-  GitHub Linguist's category. `hasMembers` is one set lookup, not a count per board, so it is cheap
-  but **lazy**: a board flips to `true` when somebody is first scored on it, which happens on sync
-  push. The client requests the default, so every entry it sees has members.
-- **A board can still be empty for the current period**, because the flag is not period-scoped: a
-  board with members all-time can have nobody this week. That is the reachable empty state — the
-  ranking answers 200 with `totalParticipants: 0`, which is a different fact from "not a language"
-  (that is a 400, and the language is simply absent from the catalogue).
-- **`totalParticipants` can decrease.** Since v0.76.1, deleting sessions removes the member from the
-  board rather than leaving a stale score behind, so a cached count going down is correct, and the
-  reader can be left on a page offset that no longer exists.
-- **The former `Other` listing defect is fixed.** It used to be possible to receive
-  `{"name":"Other","type":"OTHER"}` — repeated once per IDE internal, since `LanguageVocabulary.OTHER`
-  is `recognized = true` while the old listing filtered on `recognized` alone — and querying it was a
-  400. The list comes from the canonical vocabulary, which is never `OTHER`, and
-  `canonical ∩ nonLanguages = ∅` (verified: 842 entries, none `OTHER`; every listed name answers 200).
-  There is nothing left to filter client-side.
-- `/leaderboard` **response**: `entries`, `currentUserRank`, `totalParticipants` (v0.73.0; a `long`
-  primitive, so the key is always present — it is what makes "is there another page" exact).
-  `displayName` and `currentUserRank` arrive as **absent keys** (not nulls) for a deleted account and
-  an unranked caller, and `rank` is the server's own with ties shared, so it must never be derived
-  from the row index.
+- **Leaderboard endpoints (`GET /leaderboard`, `GET /leaderboard/languages`)**: the server contract,
+  dimension × period matrix, score semantics, zero-score exclusion, language catalogue defaults and
+  all page-level policy/formatting/state guidance now live in
+  [`leaderboard/references.md`](../leaderboard/references.md) and
+  [`leaderboard/principles.md`](../leaderboard/principles.md). Re-read at ctt-server v0.125.10 on
+  2026-12-16; the endpoint requires `dimension`, periods depend on dimension (only `GROWTH` rejects
+  `ALL`), and illegal/partitioned combinations are HTTP 400 `COMMON_003`.
 
 ### Auth / account
 

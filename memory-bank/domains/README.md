@@ -97,6 +97,8 @@ renaming or removing a domain, update the table below in the same change.
   atomic commits, verification, resource ownership — `ai-workflow/meta.md`
 - [`achievements`](./achievements/meta.md) — The trophy cabinet at `/achievements`: badge → `(family, window)`
   grouping, tier ladders, resetting windows, rank paint, progress semantics — `achievements/meta.md`
+- [`leaderboard`](./leaderboard/meta.md) — The ranking page at `/leaderboard`: dimension/period UI
+  policy, score units, own-rank/paging/loading states, language board picker — `leaderboard/meta.md`
 - [`release`](./release/meta.md) — How the built SPA reaches users: access-host topology, release tree and
   `current`, nginx vhost, `add_header` inheritance, rollback flip, cutover drill — `release/meta.md`
 
@@ -147,6 +149,7 @@ proposes the edit.
 | `dashboard-visualization` | What the authenticated dashboard looks like, and how it is measured |
 | `backend-contract` | How to consume `../ctt-server` — endpoints, DTOs, error codes |
 | `achievements` | The achievements/trophy model, rungs, history fields |
+| `leaderboard` | The ranking page: dimension/period policy, units, paging/loading, language boards |
 | `ai-workflow` | How the agent works in this repo — commits, verification, knowledge upkeep |
 | `landing-page` | The public marketing surface: measured visual baseline, component archetypes, responsive rules |
 | `release` | Who serves the built SPA, how a release is flipped or rolled back, where the headers live |

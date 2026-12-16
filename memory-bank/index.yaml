@@ -114,6 +114,12 @@ domains:
     - memory-bank/domains/release/principles.md
     - memory-bank/domains/release/references.md
     - memory-bank/domains/release/scenarios.md
+  leaderboard:
+    - memory-bank/domains/leaderboard/meta.md
+    - memory-bank/domains/leaderboard/practices.md
+    - memory-bank/domains/leaderboard/principles.md
+    - memory-bank/domains/leaderboard/references.md
+    - memory-bank/domains/leaderboard/scenarios.md
 entries:
   - id: 'rules'
     path: 'AGENTS.md'
@@ -260,3 +266,14 @@ entries:
       - 'sw.js / manifest.webmanifest 的 Cache-Control 与 MIME 由谁下发'
     read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报 · 发版或回滚 PWA'
     source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'
+
+  - id: 'domain.leaderboard'
+    path: 'memory-bank/domains/leaderboard/'
+    answers:
+      - '排行榜维度与周期矩阵、页面为什么藏 GROWTH / WEEK'
+      - '分数单位与格式化（秒 / 天 / 有符号增量）'
+      - '切榜闪烁、未上榜、空榜、分页与跳到自己排名'
+      - '语言榜目录、分组与请求约束'
+      - '排行榜契约与测试夹具的核对基线'
+    read_when: '改 /leaderboard 页面、排行契约或排行榜 E2E'
+    source_of_truth: 'src/features/leaderboard + src/lib/schemas/leaderboard.schema.ts + ../ctt-server leaderboard/'

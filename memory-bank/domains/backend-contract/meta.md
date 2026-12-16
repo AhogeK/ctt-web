@@ -12,6 +12,8 @@ the read-only backend repo.
 **Out of scope**:
 
 - How the data is drawn → [`dashboard-visualization`](../dashboard-visualization/meta.md)
+- Leaderboard page policy, score formatting, loading/paging/language-picker behavior →
+  [`leaderboard`](../leaderboard/meta.md)
 - Auth/session mechanics inside the app (guards, token storage, OAuth UI) → `systemPatterns.md` + `techContext.md`
 - The backend's own implementation choices — we read them, we never change them
 
@@ -66,6 +68,9 @@ source of truth to be read, never edited. Capability gaps are raised as a requir
   ctt-server v0.83.0, **live** (0.87.1 checked online 2026-10-28). **Batch revocation** arrived in
   **v0.88.0** (2026-10-30) and was verified on the running instance's `/v3/api-docs` — wired in v0.72.0.
   The contract is in `references.md`; the wiring rulings are in `progress.md` and `practices.md`.
+- Leaderboard (2026-12-16) — Re-read against ctt-server **v0.125.10**: the endpoint/DTO contract matches
+  the frontend schema; detailed page semantics and UI policy now live in
+  [`leaderboard`](../leaderboard/meta.md), with the endpoint map pointer kept in `references.md`.
 
 ### Leaderboard re-checked at v0.77.0 (2026-09-18) — no drift
 

@@ -1,3 +1,10 @@
+- **Leaderboard 领域沉淀 · issue #119（2026-12-16）**：决定为 `/leaderboard` 新建独立领域
+  `memory-bank/domains/leaderboard/`（五件套：边界/基线/已知漂移、原则、场景、实践、引用）；捕获 7 维度 ×
+  合法周期矩阵与页面策略（隐 GROWTH、STREAK/ACTIVE_DAYS 去 WEEK、ACTIVE_DAYS 默认 MONTH）、分数单位与
+  `formatScore` 穷尽 switch、GROWTH 语义、非 GROWTH 排除 <=0 分、切榜占位/aria-busy、空榜/缩榜、语言目录、
+  分页/自我跳转与路由陷阱。已更新 `index.yaml`、`domains/README.md`、`backend-contract` 归属指针；基线
+  前端 v0.80.1 / 后端 v0.125.10。已知漂移仅源码注释仍称语言目录为全量词表（行为按默认仅成员榜）。
+  未改源码/文档。
 - **0.80.1 阶段交付 #117 · 生产 0.80.1-4cc1008d71f8（2026-12-16）**：master `4cc1008` 合并 PR #117
   （阶段交付：依赖升级、Renovate release-age 防护、PR hygiene guard）；生产发布
   `0.80.1-4cc1008d71f8`，entry `/assets/index-BoqE8YfM.js`、`indexSha256 00a93138…7acec9`、
