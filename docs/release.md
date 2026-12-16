@@ -162,7 +162,12 @@ symlink.
    is missing. It reads the Jenkins crumb, POSTs `TAG` and `COMMIT` to
    `/job/ctt-web-prod/buildWithParameters`, and polls the queue item and build until completion
    (30-minute timeout). Authentication is passed to `curl` as a config on stdin, so the token is
-   never in argv or logs. The job fails unless the Jenkins build result is `SUCCESS`.
+   never in argv or logs. Jenkins can report its root URL as `http://` while nginx redirects to
+   `https://`; the workflow upgrades queue/build URLs to `https://` when the Jenkins base is https
+   or the reported host differs, follows redirects on GETs with `--location`, and fails with a clear
+   message when the `Location` is not a Jenkins `/queue/item/<id>/` URL or a response is not JSON.
+   The Jenkins Location configuration itself should be `https://jenkins.ahogek.com/` so Jenkins
+   emits https URLs directly. The job fails unless the Jenkins build result is `SUCCESS`.
 
 3. **Jenkins runs the `ctt-web-prod` job defined by the root `Jenkinsfile`.** The pipeline is
    declarative with parameters `TAG` and `COMMIT`, `options { disableConcurrentBuilds() }`, and no
@@ -171,10 +176,11 @@ symlink.
    tooling, and builds the one-shot helper image from `deploy/jenkins/Dockerfile`
    (`node:26-bookworm` with `pnpm@12.29.0`, `git`, `openssh-client`, `curl`, `jq`, `tar`).
 
-4. **The helper container validates and builds the artifact.** The helper runs once with `--rm -i`
-   (its script is passed on stdin) as `--user 1000:1000` with `-v /srv/ctt-web:/srv/ctt-web` and
-   read-only `-v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`. It receives **no Docker socket**
-   and no `--volumes-from`. Inside it:
+4. **The helper container validates and builds the artifact.** The helper runs once with `--rm` as
+   `--user 1000:1000` with `-v /srv/ctt-web:/srv/ctt-web` and read-only
+   `-v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`. Its script is passed as the `bash -c`
+   argument with stdin on `/dev/null` (never through stdin), so `release.sh` and its children cannot
+   consume later script lines. It receives **no Docker socket** and no `--volumes-from`. Inside it:
 
    - clones the tag into a temporary directory and removes it on exit;
    - verifies the tag is annotated (`git cat-file -t` reports `tag`);
@@ -182,7 +188,12 @@ symlink.
    - verifies `COMMIT` equals the `origin/master` tip (and is an ancestor of it);
    - verifies `package.json` version equals `TAG` without the leading `v`;
    - runs `node scripts/check-master-clean.mjs HEAD`;
-   - runs `RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 "$TAG"`.
+   - if the same-name staging release directory already exists from an earlier partial run, reads
+     production `/release.json`: if production serves that release it fails telling you to bump the
+     version; if production is unreadable it refuses to delete anything; otherwise it removes the
+     unpublished staging directory and flips staging `current` to the newest other release;
+   - runs `RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 "$TAG"`;
+   - runs `scripts/publish-access.sh` after `release.sh` has produced the staged release.
 
    `release.sh` runs the build gates (`pnpm install --frozen-lockfile`, `pnpm build`,
    `pnpm check:bundle`), writes the immutable release directory and `release.json`, flips the
