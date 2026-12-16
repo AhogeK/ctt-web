@@ -83,6 +83,7 @@ domains:
     - memory-bank/domains/theme-system/references.md
     - memory-bank/domains/theme-system/scenarios.md
   backend-contract:
+    - memory-bank/domains/backend-contract/codebook.md
     - memory-bank/domains/backend-contract/meta.md
     - memory-bank/domains/backend-contract/practices.md
     - memory-bank/domains/backend-contract/principles.md

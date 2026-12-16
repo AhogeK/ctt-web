@@ -1,166 +1,193 @@
 # backend-contract — references
 
-Lookup facts. No judgement here.
+Lookup facts. No judgement here. Evidence: ctt-server `dc55e8b5` (v0.125.10) unless noted.
 
 ## Endpoint map (paths relative to `/api/v1`)
 
 ### Stats — `lib/api/stats.ts`, `composables/useStats.ts`
 
-- `GET /stats/summary` — `timeRange` (`TODAY — WEEK — MONTH — YEAR — ALL`), `timezoneOffset`, origin filter — 6
-  fields at once: today / dailyAverage / thisWeek / thisMonth / thisYear / total — n/a (fixed windows)
-- `GET /stats/heatmap` — `start`, `end`, `timezoneOffset`, origin filter — dense per-day points incl. zero days —
-  required (defaults to this year)
-- `GET /stats/heatmap-years` — `timezoneOffset` — `Integer[]` descending, years with real data — n/a
-- `GET /stats/heatmap-months` — `timezoneOffset` — `String[]` (`yyyy-MM`) descending, months with real data — n/a
-- `GET /stats/week-hour` — `start`, `end`, `timezoneOffset`, origin filter — sparse points + weekday counts — optional
-- `GET /stats/hourly` — `start`, `end`, `timezoneOffset`, origin filter — per-hour averages + active-day count —
-  optional
-- **2026-10-14 修正 `hourly.activeDays`**：按「当天有编码即计一天」（跨本地午夜的会话计两天）——深夜用户数值变小属
-  修正、非回归；`hourly-days` 与它恒等。
-- `GET /stats/hourly-days` — `start`, `end`, `timezoneOffset`, origin filter — `{ days: [{ date, hourlySeconds[24] }],
-  activeDays }`；最多最近 31 个活跃日、升序；`activeDays` 不受截断影响 — 新端点（2026-10-14 上线；前端 0.58.0 起接入淡灰日曲线）
-- **两套分母口径不同（2026-10-14 回源核对）**：`hourly` ÷ 窗口内**活跃天数**（有编码的天）；`week-hour` ÷ 该星期几的
-  **日历出现次数**（"该格本可被使用的次数"）⇒ 两个端点的曲线**不可直接叠画**（会把"每天平均"与"每个星期几平均"两个
-  问题混在一张图上）；若做叠加需统一口径或新端点形状（需求草稿已出，2026-10-14）。
-- `GET /stats/distribution` — `type`, `timezoneOffset`, `start`, `end`, origin filter —
-  `{ type, entries: [{ name, seconds }] }` — optional (v0.66.0+)
-- `GET /stats/recent` — `limit` (1–100, default 20), origin filter — sessions by start time desc — **none** — no
-  date params
-- `GET /stats/achievements` — `timezoneOffset` — 15 badges (7 families × 2–3 tiers) — n/a — see `achievements` domain
+All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsController` per-method
+`@RateLimit`; `LeaderboardController:192-193,255-256`). Origin filter = `deviceId` XOR `ideName`
+(both → 400 `COMMON_003`; unknown/foreign → 404 `COMMON_002`); `ideName` matches per session.
 
-`type` values: `LANGUAGES`, `PROJECTS`, `TIME_OF_DAY`, `WEEKDAY`, `DEVICES`, `IDES` — entries are
-sorted by duration descending.
-
-Two of these carry traps worth knowing before wiring a panel:
-
-- **`/stats/recent` takes no `start`/`end`.** A panel for it cannot follow the filter bar's period;
-  it follows the origin filters only. See `dashboard-visualization/references.md`.
-- **`/stats/achievements` reports progress per (family, window), not per badge** — every `STREAK_*`
-  entry returns the same `progress`. Since v0.71.0 it *does* send `type` and `tier`, so grouping is
-  data-driven; full detail in [`achievements`](../achievements/references.md).
-- **Leaderboard endpoints (`GET /leaderboard`, `GET /leaderboard/languages`)**: the server contract,
-  dimension × period matrix, score semantics, zero-score exclusion, language catalogue defaults and
-  all page-level policy/formatting/state guidance now live in
-  [`leaderboard/references.md`](../leaderboard/references.md) and
-  [`leaderboard/principles.md`](../leaderboard/principles.md). Re-read at ctt-server v0.125.10 on
-  2026-12-16; the endpoint requires `dimension`, periods depend on dimension (only `GROWTH` rejects
-  `ALL`), and illegal/partitioned combinations are HTTP 400 `COMMON_003`.
+- `GET /stats/summary` — `timezoneOffset` ±720, origin filter — fixed today/dailyAverage/thisWeek/
+  thisMonth/thisYear/total + always-present 5-key `comparisons`; **no `timeRange`/`start`/`end`**
+  (`StatsController:196-215`, `StatsSummaryResponse.java:18`).
+- `GET /stats/heatmap` — `start`, `end`, `timezoneOffset`, origin filter — dense incl. zeros (`:286`).
+- `GET /stats/heatmap-years` (`Integer[]` desc; `:987`) and `/stats/heatmap-months` (`yyyy-MM` desc;
+  `:1025`) — `timezoneOffset` only.
+- `GET /stats/streaks` — `timezoneOffset`, origin filter → `{ current, max }` (`StatsController:388`).
+- `GET /stats/week-hour` — `start`, `end`, `timezoneOffset`, origin filter — sparse points +
+  `weekdayCounts` (`:825`); `GET /stats/hourly` same params → per-hour averages + `activeDays`
+  (`:594`); `GET /stats/hourly-days` same params → `{ days: [{ date, hourlySeconds[24] }],
+  activeDays }`, ≤31 newest active days ascending, `activeDays` untruncated (`:710`,
+  `StatsCalculator:137,611-615`).
+- **Denominators differ**: `hourly` ÷ active days (midnight-crossing counts on both;
+  `StatsCalculator:520-536`); `week-hour` ÷ weekday appearances (`StatsCalculator:670-725`); never
+  overlay.
+- `GET /stats/distribution` — `type`, `timezoneOffset`, `start`, `end`, origin filter →
+  `{ type, entries: [{ name, seconds }] }`; `type` ∈ `LANGUAGES, PROJECTS, TIME_OF_DAY, WEEKDAY,
+  DEVICES, IDES`, desc (`StatsController:482`, `DistributionType.java`).
+- `GET /stats/recent` — `limit` 1–100 default 20, origin filter — start desc; **no `start`/`end`**
+  (`StatsController:934-950`; ignores date filter — origin only).
+- `GET /stats/ide-filters` — no params → distinct non-empty IDE names, alphabetical (`StatsController:1061`).
+- `GET /stats/achievements` — `timezoneOffset` only — **67 badges / 8 families** (`Achievement.java`,
+  `AchievementType.java`); progress per (family, window), not per badge; `type`/`tier` included; see
+  [`achievements`](../achievements/references.md).
 
 ### Auth / account
 
-- `POST /auth/login`, `/auth/register` — hCaptcha token required (dev: official test keys)
-- `GET /users/me` — displayName, email, emailVerified, hasPassword, timestamps
-- `POST /users/me/password/set` — OAuth users only; `USER_015` if already set
-- `DELETE /users/me` — Body `{password?}` (**base64**). `USER_013` if a password is set and none sent; `USER_014`
-  if it does not match; refuses an API-key session
-- `GET /devices`, `POST /devices`, `DELETE /devices/{id}` — device registry; `revokedAt` marks revocation
-- `POST /sync/push`, `POST /sync/pull` — body: `{ deviceId, sessions[] }`; device must exist first
+- `POST /auth/register` — `{ email, displayName, password, termsVersion, captchaToken? }`; termsVersion must
+  equal current `1.0.0` else 400 `USER_008`; password **base64 transport**; 200 `EmptyResponse`;
+  rate 60/hr (`AuthController:187`, `UserRegisterRequest.java`, `application.yaml:157`).
+- `POST /auth/login` — `{ email, password, deviceId, captchaToken? }`, `deviceId` required; 200
+  `LoginResponse` (`userId, accessToken, refreshToken, expiresIn, tokenType, termsExpired`) or 202
+  `LoginChallengeResponse` (`twoFactorRequired, challengeToken, expiresIn, passkeyCount`); 30/hr; sets
+  `ctt_access_token` (`/`, Lax, 900s) + `ctt_refresh_token` (refresh path, Strict, 14d); mirrors
+  `Authorization: Bearer` (`AuthController:278-298`, `CookieHelper.java:18-27`, `application.yaml:175-177`).
+- `POST /auth/login/2fa` — `{ challengeToken, code }` TOTP or recovery; 200 `LoginResponse` + cookies;
+  10/5min IP; `AUTH_026` dead challenge, `AUTH_027` wrong code (`AuthController:320`).
+- `POST /auth/refresh` — body optional; cookie `ctt_refresh_token` first, then body `refreshToken`;
+  120/hr IP; `LoginResponse` + cookies; 400 `COMMON_003` when neither; 401 `AUTH_003` revoked/invalid
+  or `AUTH_007` expired; 403 `AUTH_009` reuse (`AuthController:414-433`, `TokenRefreshService.java:63-112`).
+- `POST /auth/logout` `{ refreshToken }` clears cookies (`LogoutController:112`); `/auth/logout-all`
+  revokes all sessions, 5/min user (`AuthController:499`).
+- `GET /auth/verify-email?token=` public; `POST /auth/resend-verification` `{ email, captchaToken? }`
+  — 3/min per email; captcha when configured (`EmailVerificationController:144,312`, `CaptchaService.java`).
+- Password reset — `POST /auth/forgot-password` (alias `/auth/password-reset/request`)
+  `{ email, captchaToken? }` anti-enumeration 200; `POST /auth/password-reset/confirm` `{ token,
+  newPassword }` base64, 15/10min IP (`AuthController:578,676,807`).
+- `POST /auth/terms/accept` — JWT; 5/min; returns `LoginResponse` + cookies. Web sessions whose JWT
+  `termsVersion` ≠ `1.0.0` get 403 `AUTH_019`; API keys exempt; accept path skipped
+  (`AuthController:903`, `TermsCheckFilter.java:84-110`, `application.yaml:157-158`).
+- `GET /auth/oauth/github/authorize?action=login|bind` → `{ authUrl }` (default `login`; `bind` needs
+  JWT; 30/hr IP). Callback fragment `accessToken=…&termsExpired=…` (or `?twoFactorRequired=true` +
+  fragment `challengeToken/expiresIn/passkeyCount`); refresh cookie-only (`OAuthCallbackController:179,269,325-370`).
+- `GET /auth/oauth/accounts` → `{ accounts: [{ provider, providerLogin, providerEmail, createdAt,
+  updatedAt }] }`; `DELETE /auth/oauth/accounts/{provider}` 204; 400 `COMMON_001`, 404 `AUTH_017`,
+  409 `AUTH_018` (`OAuthAccountController:108,225`).
+- `GET /users/me` → `UserProfileResponse` (`id,email,displayName,emailVerified,emailChangePending,
+  hasPassword,createdAt,lastLoginAt,termsVersion`; `lastLoginAt` always present) (`UserController:172`).
+- `PATCH /users/me` — `{ displayName }` → 200 profile; registration regex (2–50 CJK/kana/hangul/
+  latin/digit/`_`/`-`); same name = 200 no write; **no uniqueness** (`USER_005` unused); 10/hr;
+  API-key scope `WRITE` (`UserController:801-806`, `UserService.java:186`, `ValidationConstants.java`).
+- `DELETE /users/me` — `{ password? }` **base64**; web session required (`AUTH_025` for API key);
+  5/hr; `USER_013` 403 if password set and none sent; `USER_014` 401 (`UserController:910-921`,
+  `AccountDeletionService.java:78-92`).
+- `POST /users/me/password/set` and `/change` — web session only (`AUTH_025`); 5/min; base64 body;
+  set → `USER_015` if set; change → `USER_014` wrong current, 409 `PASSWORD_SAME_AS_OLD`
+  (`PasswordController:138,272`, `PasswordService.java:73-121`).
 
-### Auth / account — 阶段六（以**线上 v0.87.1 的 `/v3/api-docs`** 为准 · 2026-10-28 复核）
+### Auth / account — 阶段六（source re-read at v0.125.10 · 2026-12-16）
 
-R1–R3 shipped in ctt-server v0.83.0 and are **live on the deployed 0.87.1** — the「wait for their notice」
-premise is obsolete (2026-10-28). This section is final and supersedes every earlier version's note.
+R1–R3 live since v0.83/v0.87.1; batch revocation v0.88.0; contract re-verified in source.
 
-- `PATCH /users/me` — body `{ displayName }` → 200 `UserProfileResponse` (same shape as `GET /users/me`).
-  Validation = registration rule (2–50; CJK/kana/hangul/latin/digit/`_`/`-`); **same name = success (no
-  write)**; errors `400 COMMON_003` / `403 AUTH_022` / `403 AUTH_020` (API-key caller) / `401`; rate 10/hr;
-  **no uniqueness on displayName**. Sync local state from the response — no second `GET /users/me`.
-- `GET /users/me/sessions?limit=20` (max 100, rate 60/hr) → **bare array** `[{ id, kind, deviceName, ideName,
-  userAgent, createdAt, lastUsedAt, expiresAt, current }]` (**no `{ sessions: […] }` wrapper**);
-  **sorted by `lastUsedAt` desc**; `kind` =
-  `WEB` | `PLUGIN` (deviceName/ideName only on PLUGIN; `userAgent` is on both — ignore it for PLUGIN rows);
-  `userAgent` = raw header, nullable, truncated to 512, **not parsed server-side**; `createdAt` = first
-  login of the session, `lastUsedAt` = last refresh (**`null` = never refreshed**); nullable keys are
-  **always present** (`null`) — "no device" ≠ "unknown field"; **`current` is server-decided** — never
-  send a refresh token to compare, always `false` for an API key; one login = one row (rotation does not
-  add rows); rows carry **no `deviceId`** (a session→device link would add it, no migration).
-- `DELETE /users/me/sessions/{id}` (rate 10/hr) → 204; `404 COMMON_002` when not yours/absent (does not
-  reveal existence). Deleting the current session = logout. A kicked client gets **`401 AUTH_003`** on
-  its next refresh (the `AUTH_008` wording is void); other sessions are unaffected; issued access tokens
-  keep a ≤15-minute window. **Wording trap:** the general map's `AUTH_003` means "reset link invalid" —
-  the session flow takes the terminal path (clear + redirect), never that copy.
-- `POST /users/me/sessions/revoke` body `{ sessionIds: [uuid] }` (rate **10/hr per account**, 2026-10-30
-  v0.88.0) → `200 { revoked, skipped }`; `@NotEmpty`, no `null` elements, **de-duplicated then ≤100**
-  (`400 COMMON_003`, nothing executed); `skipped` = unknown / already revoked / foreign, **sorted and
-  reason-free by design**; locks taken in that order (no deadlock); each revocation audits `SESSION_REVOKED`.
-- `GET /users/me/export?timezoneOffset=<minutes>` — **`timezoneOffset` is mandatory** (range ±720; missing
-  or out of range → `400 COMMON_003`; value = `-new Date().getTimezoneOffset()`, UTC+8 → `480`), rate
-  3/hr. Returns `200 application/json;charset=UTF-8` — **one JSON document** (not NDJSON, no
-  `RestApiResponse` envelope), `Content-Disposition: attachment; filename="ctt-export-<yyyy-MM-dd>.json"`;
-  **save the bytes as-is** (no `JSON.parse` → re-serialize, never drop `sessions`). Top level:
-  `exportVersion` ("1.0") / `exportTime` / `totalSessions` / `sessions[]` (the plugin's import format,
-  field-for-field) / `serverExport{}` (account, devices, dailyStats, achievements, achievementProgress,
-  oauthAccounts, loginSessions, apiKeys — metadata only, no credentials). **All timestamps are local
-  time with no zone** (the plugin parses them as local; a `Z` makes its whole import fail); the only
-  exception is `serverExport.generatedAt` (UTC). **Soft-deleted sessions are NOT exported** (including
-  them would "resurrect" deleted rows on plugin import). Empty values are **`""`, not `null`**. No async
-  task (whole DB ≈ 707 kB); upgrade trigger = >10 MB per user or p95 >5 s.
-- Login sessions and `/devices` stay separate endpoints (devices = sync subjects, sessions = credentials).
-- Refresh vs revoke are **serialized per session** server-side ("kicked = dead" even if a kick races a
-  refresh; the existing logout endpoint is covered too). JWT covers all three endpoints; with an API key
-  they need WRITE (display name) / READ (sessions, export) — the web client uses JWT.
-- Backend-found defect, fixed with R2: plugin sessions were recorded as web sessions with a 30-day expiry
-  (the configured 14-day plugin TTL was never used).
+- `GET /users/me/sessions?limit=20` (clamped 1..100; 60/hr) → **bare array** `[{ id, kind,
+  deviceName, ideName, userAgent, createdAt, lastUsedAt, expiresAt, current }]` (**no wrapper**;
+  nullable keys always present via `@JsonInclude(ALWAYS)`); sorted `lastUsedAt` desc (nulls last),
+  then `createdAt` desc; `kind` = `WEB` | `PLUGIN` (deviceName/ideName only PLUGIN; raw userAgent on
+  both, truncated 512, unparsed); `lastUsedAt` null = never refreshed; `current` server-decided,
+  always `false` for API key; one login = one row; no `deviceId` (`UserController:424-428`,
+  `LoginSessionResponse.java:38-39`, `LoginSessionService.java:84-106`).
+- `DELETE /users/me/sessions/{id}` (10/hr; scope `WRITE`) → 204; `404 COMMON_002` absent/foreign;
+  deleting current = logout; kicked client gets **`401 AUTH_003`** next refresh, others unaffected;
+  access tokens keep ≤15m. General map's `AUTH_003` "reset link invalid" is a wording trap; session
+  flow takes terminal path (`UserController:558-562`, `instance.ts:96-103`).
+- `POST /users/me/sessions/revoke` `{ sessionIds: [uuid] }` (10/hr; scope `WRITE`) → 200
+  `{ revoked, skipped }`; `@NotEmpty`, no nulls, dedup then ≤100 (`400 COMMON_003`, nothing executed);
+  `skipped` = unknown/revoked/foreign, sorted, reason-free; locks in that order; audits `SESSION_REVOKED`
+  (`UserController:668-670`, `LoginSessionService.java:139-106`).
+- `GET /users/me/export?timezoneOffset=<minutes>` — **mandatory** ±720 (missing/out → 400 `COMMON_003`;
+  value = `-new Date().getTimezoneOffset()`); 3/hr; scope `READ`. One JSON document
+  (`application/json;charset=UTF-8`, no envelope), `Content-Disposition: attachment;
+  filename="ctt-export-<yyyy-MM-dd>.json"` (caller-offset date); save bytes as-is. Top level:
+  `exportVersion` ("1.0"), `exportTime`, `totalSessions`, `sessions[]` (plugin import format),
+  `serverExport{}` (`exportedBy`, `timezoneOffsetMinutes`, `generatedAt` UTC, plus
+  account/devices/dailyStats/achievements/achievementProgress/oauthAccounts/loginSessions/apiKeys).
+  Timestamps local time without zone except `serverExport.generatedAt`; soft-deleted sessions omitted;
+  `sessions[]` text fields use `""`, while `serverExport` nullable timestamps (`lastLoginAt`,
+  `lastUsedAt`, `revokedAt`) serialize as literal `null` (`UserController:310-338`,
+  `UserExportService.java:165-169,226-228,239-242,398-406`).
+- Sessions/`/devices` stay separate (devices = sync subjects, sessions = credentials); refresh vs
+  revoke serialize per session. JWT bypasses scope; API-key scope declarations: export `READ`; session
+  delete/batch revoke + `PATCH /users/me` `WRITE`; sessions list has none
+  (`UserController:308,423,556,666,799`).
+- R2 defect fixed: plugin sessions used to be recorded as web sessions with 30-day expiry.
+
+### Email change — `lib/api/email.ts` (request/cancel/status/resend: web session only → `AUTH_025`)
+
+- `GET /users/me/email/status` → `{email, emailVerified, emailChangePending, pendingNewEmail}` (`:512`).
+- `POST /users/me/email/change-request` `{ newEmail, password? }` (base64; required for password
+  accounts: `USER_013` 403 / `USER_014` 401); 5/hr; 409 `USER_009` pending, 409 `USER_001` taken
+  (`EmailChangeController:263`, `EmailChangeService.java:112-122`).
+- `POST /users/me/email/change-confirm` `{ token }` (authenticated, no `WebSessionGuard`); token 1h,
+  5 failed attempts lock; 410 `USER_010` expired, 400 `USER_011` invalid, 404 `USER_004`; resets
+  `emailVerified`, cancels other tokens (`EmailChangeController:404`, `EmailChangeService.java:188-217`).
+- `DELETE /users/me/email/change-request` idempotent cancel → 200 (`EmailChangeController:457`);
+  `POST /users/me/email/resend-verification` no body, 1/min, 409 `USER_009` if no pending
+  (`EmailChangeController:629`).
+
+### 2FA TOTP — `lib/api/two-factor.ts` (web session only; API key → `AUTH_025`)
+
+- `GET /users/me/2fa` → `{ enabled, confirmedAt, recoveryCodesRemaining, hasPassword,
+  recentAuthentication }`, all keys always present (`TwoFactorController:66`,
+  `TwoFactorStatusResponse.java:20-21`).
+- `POST /users/me/2fa/totp/start` `{ currentPassword? }` (base64); 5/hr; password account missing/wrong
+  → `USER_013`/`USER_014`; OAuth-only needs recent auth (10m window) else 403 `AUTH_031`; 409 `AUTH_028`
+  enabled; returns `{ secret, otpauthUri, digits, period, issuer, expiresAt }`; secret 32 Base32
+  chars no padding (`TwoFactorController:97`, `TwoFactorService.java:255-266`,
+  `TotpService.java:57-69`, `application.yaml:248`).
+- `POST /users/me/2fa/totp/confirm` `{ code }`; 5/5min; → `{ recoveryCodes: [10] }`; `AUTH_026` expired,
+  `AUTH_027` bad code, `AUTH_028` already enabled (`TwoFactorController:127`).
+- `POST /users/me/2fa/disable` `{ code?, recoveryCode? }` (exactly one else 400 `COMMON_003`); 5/hr;
+  **204 No Content** (`TwoFactorController:153-159`, `TwoFactorService.java:232-251`).
+- `POST /users/me/2fa/recovery-codes/regenerate` same body; 3/hr → `{ recoveryCodes: [10] }`
+  (`TwoFactorController:181`); `AUTH_029` when not enabled; `AUTH_030` when a sensitive action needs
+  a code (`ErrorCode.java:58-61`). Recovery codes: 10 single-use `A1B2-C3D4-E5F6-G7H8` style.
+
+### Passkeys — `lib/api/passkey.ts`
+
+- Anonymous: `POST /auth/passkey/options` (30/5min IP) → options; `POST /auth/passkey/assert`
+  (20/5min IP) `{ credential }` → `LoginResponse` + cookies; **no second login step**
+  (`PasskeyAuthenticationController.java:67,93`).
+- Second factor: `POST /auth/2fa/passkey/options` `{ challengeToken }` (20/5min IP);
+  `POST /auth/2fa/passkey/assert` `{ challengeToken, credential }` (10/5min IP) → `LoginResponse`;
+  `AUTH_026` dead challenge, `AUTH_032` bad challenge, `AUTH_033` failed
+  (`PasskeySecondFactorController.java:76,106`).
+- Management (web session only; `AUTH_025`): `POST /users/me/passkey/options` 10/hr;
+  `POST /users/me/passkey` 10/hr **201** (`AUTH_031` recent auth, `AUTH_034` duplicate);
+  `GET /users/me/passkey` bare array; `PATCH /users/me/passkey/{id}` `{ name }` 20/hr;
+  `DELETE /users/me/passkey/{id}` 10/hr 204 (`AUTH_031`, `AUTH_018` last credential)
+  (`PasskeyController.java:85,120,143,168,199`). `rp-name` config = `Code Time Tracker`
+  (`application.yaml:252`).
 
 ### API keys — `lib/api/api-keys.ts`
 
-| Endpoint                        | Notes                                          |
-| ------------------------------- | ---------------------------------------------- |
-| `GET /auth/api-keys`            | list; `AUTH_010` for a foreign key             |
-| `POST /auth/api-keys`           | rate 10/hr, max 20 active; raw key shown once  |
-| `DELETE /auth/api-keys/{id}`    | revoke (idempotent)                            |
-| `DELETE /auth/api-keys/{id}/delete` | permanent delete, `REVOKED`/`EXPIRED` only |
+| Endpoint | Notes |
+| --- | --- |
+| `GET /auth/api-keys` | `{ keys: [...] }`; `AUTH_010` foreign |
+| `GET /auth/api-keys/{id}` | `AUTH_010` foreign; READ scope |
+| `POST /auth/api-keys` | `{ name, scopes, expiresAt?, code? }`; web session only (`AUTH_025`); 10/hr; 201; see note |
+| `DELETE /auth/api-keys/{id}` | revoke, 204 idempotent; WRITE scope |
+| `DELETE /auth/api-keys/{id}/delete` | permanent delete, 204; `REVOKED`/`EXPIRED` only; active → 409 `AUTH_023` |
 
-## Error codes seen in this project
+Note: `POST` requires `code` when 2FA is enabled (else 403 `AUTH_030`), max 20 active keys
+(`AUTH_024`), raw key shown once. Sources: `ApiKeyController.java:257-263,318,402,486,593`;
+`CreateApiKeyRequest.java`; `ApiKeyServiceImpl.java:104-105,158-171`; `application.yaml:232`.
 
-| Code             | HTTP | Meaning                                                     |
-| ---------------- | ---- | ----------------------------------------------------------- |
-| `COMMON_002`     | 404  | Unknown/foreign resource (device, IDE name)                 |
-| `COMMON_003`     | 400  | Validation — includes mutually exclusive origin filters, and `end < start` on windows |
-| `AUTH_010`       | 401  | BOLA — another user's resource (never log out)              |
-| `AUTH_014`       | 409  | Active API key limit reached (token case retained separately)|
-| `AUTH_023`       | 409  | Active key must be revoked before deletion                  |
-| `AUTH_024`       | 409  | Maximum active API keys reached                             |
-| `USER_014`       | 401  | Business check (wrong current password) — no logout         |
-| `USER_013`       | 403  | A password is required and none was supplied                |
-| `USER_015`       | 409  | Password already set                                        |
-| `AUTH_025`       | 403  | Endpoint refused a session opened with an API key rather than the web app |
-| `RATE_LIMIT_001` | 429  | Rate limited; `Retry-After` header when available           |
+### Devices & sync
 
-## Distribution semantics (backend ruling, ctt-server v0.66.0)
+- `GET /devices` (READ or SYNC) → `DeviceResponse[]`; `POST /devices` (SYNC, 10/hr) requires UUID
+  `deviceId`, returns `DeviceResponse`; 409 `DEVICE_001` foreign; `DELETE /devices/{id}` (WRITE) →
+  200 envelope, 404 `COMMON_002`, preserves row (`revokedAt`) (`DeviceController.java:227-343`,
+  `DeviceResponse.java:19`).
+- `POST /sync/pull` `{ deviceId, lastPulledChangeId, replayFromChangeId? }` → `{ changes[],
+  nextCursor, hasMore }`; SYNC; 600/min (`SyncController.java:200-213`, `SyncPullRequest.java`).
+- `POST /sync/push` `{ deviceId, sessions[] }` (non-empty ≤1000) → `{ nextCursor }`; SYNC; 120/min;
+  device registered first else 404 `COMMON_002` (`SyncController.java:285-292`, `SyncPushRequest.java`).
+- `GET /config/public` (public) → `{ termsVersion, captchaSiteKey }` (`ConfigController.java:55,64`).
 
-- **Time-axis** (`TIME_OF_DAY`): sessions merged/deduped; bucket sum **equals** `summary.total`.
-- **Categorical** (`LANGUAGES`, `PROJECTS`, `DEVICES`, `IDES`): raw accumulation; bucket sum
-  **≥** real activity because same-second concurrency counts once per category.
-- Window params: inclusive `start`/`end`, omitted = full history, `end < start` → 400 `COMMON_003`.
-- **Option lists are timezone-resolved and must agree with what they label** (v0.67.0):
-  `heatmap-years` and `heatmap-months` both take `timezoneOffset`, are derived from ONE server-side
-  source, and define "has data" as *at least one non-zero day after day-splitting* — the same rule
-  the heatmap renders with. So a listed window always has something to draw, a listed month always
-  belongs to a listed year, and the picker can disable the rest without a second source of truth.
-- `timezoneOffset` = minutes east of UTC; boundaries are computed in that zone.
+## Contract notes
 
-## Local test infrastructure
-
-- API base — `http://localhost:8080/ctt-server`
-- Swagger — `http://localhost:8080/ctt-server/swagger-ui`
-- Mail capture — `http://localhost:8025` (mailpit)
-- Token helper — `.sisyphus/get-token.sh <prefix>` prints the access token; `SESSION=1` also prints `REFRESH=`
-  (needed to drive the app in a browser). Persists and reuses an account; `FRESH=1` re-registers. Pick an EXISTING
-  prefix — see `ai-workflow`
-- Device registration — `POST /devices` requires `deviceId` as a UUID — a plain string returns `COMMON_001`
-- hCaptcha (dev) — dummy token `10000000-aaaa-bbbb-cccc-000000000001` always verifies
-- CSRF — `XSRF-TOKEN` cookie → `X-XSRF-TOKEN` header (raw value, no masking)
-
-## Summary comparisons (ctt-server v0.78.0 · 2026-10-12)
-
-- `GET /stats/summary` gained an **always-present** five-key `comparisons` object:
-  `previousSeconds` (long; seconds per day for `dailyAverage`) + `changePercent`
-  (number, 2 dp, `null` when the baseline is 0 or `dailyAverage`'s first day;
-  `total` absent by design; keys never omitted — `@JsonInclude(ALWAYS)`).
-- The web client parses it as **optional**: an older backend omits the object and the
-  cards render without captions (zero change).
-- Live-verified: seeded yesterday 1h + today 1.5h → `+50 / +25 / +50 / null / null`.
-- **No server-side result cache exists on `/stats/*`** — the 60/min limit is a rate
-  window, not freshness; `useStats.ts`'s old "server's 60s cache" comment was fixed in
-  v0.56.0 (staleTime is purely a client-side choice).
+Error codes, distribution semantics, local test infrastructure, summary comparisons and recorded
+drift live in [`codebook.md`](codebook.md).

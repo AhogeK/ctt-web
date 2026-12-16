@@ -78,10 +78,11 @@ curl -s -b $JAR -X POST ".../api/v1/sync/push" \
 
 ```ts
 // instance.ts — resource-level 401 must NOT become a logout
-const RESOURCE_401 = new Set(['AUTH_010', 'USER_014'])   // BOLA + business check
+const RESOURCE_401 = new Set(['AUTH_010', 'USER_014', 'AUTH_026', 'AUTH_027'])
 ```
 
-- `onResponseError`: 401 → refresh or surface; 403 → CSRF toast + reload; 500 → generic toast.
+- `onResponseError`: 401 → refresh or surface; 403 `AUTH_019`/`USER_008` → terms acceptance queue
+  (replay after accept); other 403 → CSRF toast + reload; 500 → generic toast.
 - Map codes in `lib/utils/api-error.ts`; keep unmapped codes on a neutral fallback message.
 - Never surface a raw backend string when a mapped message exists — the mapping is the product
   decision, and it is where i18n will later hook in.
@@ -125,9 +126,15 @@ const RESOURCE_401 = new Set(['AUTH_010', 'USER_014'])   // BOLA + business chec
   时间就**开不了** 2FA（`AUTH_031`）⇒ 界面必须给出「重新登录」的出路，只把按钮置灰等于把人卡死 ✗。
 - **开启两步验证要先验身份**：带口令的账号必须传 `currentPassword`（缺 ⇒ `USER_013`），OAuth-only 账号才走「近期认证」判定；
   没有这一步，被劫会话可以绑上攻击者自己的验证器。恢复码固定 **10 串**、形如 `A1B2-C3D4-E5F6-G7H8`，只在确认时返回一次 ✓
+  `POST /users/me/2fa/disable` 成功是 **204 No Content**；开启状态下调用敏感动作（如创建 API key）需要
+  TOTP/恢复码，缺失 ⇒ 403 `AUTH_030`（`TwoFactorService.requireCodeForSensitiveAction`）。
 - **`getActiveUserRequired()` 接受 API key**：`getCurrentUser()` 会把 `ApiKeyPrincipal` 换成它所属的用户 ⇒
-  「只限登录会话」的端点必须**显式**判 `CurrentUser.AuthenticationType.WEB_SESSION`（现状只有 `DELETE /users/me` 这么做，
-  `AUTH_025` 全仓仅此一处抛出）⇒ 别以为带 `@RequiresApiKeyScope` 就挡住了 API key ✗。
+  「只限登录会话」的端点必须**显式**过 `WebSessionGuard.requireWebSession`（v0.125.10 覆盖
+  `DELETE /users/me`、2FA、通行密钥管理、邮箱变更全组、API-key 创建）；否则 403 `AUTH_025`
+  ⇒ 别以为带 `@RequiresApiKeyScope` 就挡住了 API key ✗。
+- **`POST /auth/api-keys` 请求缺 `code` 是已知契约缺口**：服务端 `CreateApiKeyRequest` 已加 `code`，
+  启用 2FA 时必填（否则 403 `AUTH_030`）；当前 `CreateApiKeyRequestSchema` 尚未发送它（2026-12-16 记录，
+  `codebook.md`）。`/auth/resend-verification` 在配置 hCaptcha 时同样缺 `captchaToken`。
 - **429 一律读服务端给的 `Retry-After`，不要自己猜窗口**：限流是**固定窗口**，响应头里就是剩余秒数；
   首版批量撤销硬等一小时 ⇒ 把人挡了最久的一小时 ✗。`getRetryAfterSeconds()`（`lib/utils/api-error.ts`）
   已同时读头与响应体的 `retryAfter`；只有拿不到时才回退到窗口长度，并把截止时间持久化 ✓。
@@ -159,6 +166,8 @@ const RESOURCE_401 = new Set(['AUTH_010', 'USER_014'])   // BOLA + business chec
 
 - `POST /auth/refresh` 的请求体**可为空**（`@RequestBody(required = false)`），令牌读取顺序是
   **Cookie 优先**：`ctt_refresh_token`（HttpOnly · Secure · SameSite=Strict · Path 只到刷新端点），其次才是 body 字段。
+  登录/刷新/2FA 同时写 `ctt_access_token`（HttpOnly · Secure · SameSite=Lax · Path=/ · 900s），前端仍以
+  localStorage Bearer 为主，服务端会同时回 `Authorization` 头（`CookieHelper.java:18-27`）。
 - 响应体仍给 `refreshToken`，但前端**不存**：存一份等于把 httpOnly 凭据复制成脚本可读的。
 - 令牌**单次使用**：两个标签各花一次 ⇒ 服务端判重放 `AUTH_009`，可能撤销该账号全部刷新令牌 ⇒ 跨标签必须串行（`navigator.locks`）。
 - 错误语义：`400 COMMON_003`（Cookie 与 body 都没有）、`401 AUTH_003/007`、`403 AUTH_009`（重放，勿自动重试）、

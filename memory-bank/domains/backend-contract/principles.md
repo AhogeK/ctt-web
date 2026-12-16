@@ -22,7 +22,9 @@ unknown query params are silently ignored by Spring — so the frontend could ne
   `summary.total`** — Show it, as a cross-check
 - **`hourly` is the time-axis exception** — raw per-session accumulation (clip only, no merge; class Javadoc
   "Raw accumulation"; plugin parity) ⇒ concurrent sessions double-count, so it is **not** conservation-safe and
-  must not be cross-checked against `summary.total`. `hourly-days` (if built) stays raw to match it (2026-10-14).
+  must not be cross-checked against `summary.total`. `hourly-days` stays raw to match it (`StatsService.java`
+  `hourly`/`hourlyDays`, 2026-10-14; re-read v0.125.10). `week-hour` divides by weekday appearances, not
+  active days — channels differ and must not be overlaid.
 - **Categorical** — languages, projects, devices, IDEs — raw accumulation — concurrency is real — **≥ real
   activity** (super-linear) — Never show it
 
@@ -37,6 +39,11 @@ ctt-server sets `jackson.default-property-inclusion: non_null`, so absent option
 as **missing keys**, not `null`. Every optional DTO field must be
 `.nullable().default(null)` (or an equivalent default) in its Zod schema — otherwise a valid
 response throws `expected string, received undefined` at the network boundary.
+
+*Exception*: DTOs annotated `@JsonInclude(ALWAYS)` send nullable keys as literal `null`:
+`LoginSessionResponse`, `TwoFactorStatusResponse`, `PasskeyResponse`, `EmailStatusResponse`
+(`pendingNewEmail`), `UserProfileResponse` (`lastLoginAt`), `StatsComparison.changePercent`. They
+still accept `.nullable().default(null)` defensively, but the key is guaranteed present.
 
 *Evidence*: fresh API keys have no `lastUsedAt`/`revokedAt`; `.nullable()` alone broke key creation
 until every optional field gained `.default(null)`.

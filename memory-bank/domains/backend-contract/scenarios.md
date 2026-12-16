@@ -57,14 +57,18 @@ Precedent: `/stats/distribution` gained `start`/`end` (inclusive, default full h
 
 ## S6. 401 / 403 / 429 arriving in the app
 
-- 401 `AUTH_002/003` — access token expired — refresh flow; failure → logout
+- 401 `AUTH_002/003` — access token expired/invalid — refresh flow; refresh's own `AUTH_003` → logout
 - 401 `AUTH_010` — BOLA — another user's resource — **never** log the user out; surface a generic message
-- 401 `USER_014` — business check on an authenticated user (wrong password) — field-level error, no logout
+- 401 `USER_014` — wrong current password — field-level error, no logout
+- 401 `AUTH_026/027` — 2FA second-step dead challenge / wrong code — resource-level, no logout
+- 403 `AUTH_019` / `USER_008` — terms version expired/mismatch — queue request, re-accept terms
 - 403 — CSRF token missing/stale — toast + reload (see `practices.md`)
-- 429 `RATE_LIMIT_001` — rate limited — honour `Retry-After` header, else the body's timing, else static toast
+- 429 `RATE_LIMIT_001` — rate limited — honour `Retry-After` (delta seconds), else body timing,
+  else static toast
 
 The distinction that matters: **resource-level 401 is not a session failure** — whitelist those
-codes explicitly (the `USER_014` incident logged users out until it was added).
+codes explicitly (`AUTH_010`, `USER_014`, `AUTH_026`, `AUTH_027`; the `USER_014` incident logged
+users out until it was added).
 
 ## S7. Local scripted verification (no browser)
 

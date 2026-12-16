@@ -12,8 +12,6 @@ the read-only backend repo.
 **Out of scope**:
 
 - How the data is drawn → [`dashboard-visualization`](../dashboard-visualization/meta.md)
-- Leaderboard page policy, score formatting, loading/paging/language-picker behavior →
-  [`leaderboard`](../leaderboard/meta.md)
 - Auth/session mechanics inside the app (guards, token storage, OAuth UI) → `systemPatterns.md` + `techContext.md`
 - The backend's own implementation choices — we read them, we never change them
 
@@ -53,24 +51,26 @@ source of truth to be read, never edited. Capability gaps are raised as a requir
 
 ## Verification baseline
 
-- Checked against source — Whole domain: `../ctt-server` **v0.72.0 – v0.73.0** · last full read 2026-09-14.
-  Leaderboard contracts only: **re-read at v0.77.0 on 2026-09-18**
-- Coverage — Endpoint map, error codes and payload shapes read from controllers and DTOs at v0.72.0–v0.73.0; the
-  leaderboard contract was repaired against live responses at v0.73.0. On 2026-09-18 the leaderboard's seven
-  dimensions, four periods, `LeaderboardResponse` (`totalParticipants`, `currentUserRank`),
-  `LanguageBoardDto.hasMembers` and `LanguageBoardsResponse.languages` were compared against v0.77.0 — all match,
-  no drift
-- Known drift — **Two versions have been followed since the full read** — v0.75.0 (LANGUAGE dimension) and v0.76.1
-  (catalogue default), both recorded in `progress.md` and reflected in the code. **Everything outside the
-  leaderboard has not been re-read since v0.73.0**: treat those entries as accurate to that version rather than to
-  the running server.
-- Stage-six endpoints — **R1–R3** (display-name `PATCH`, login sessions, JSON export): implemented in
-  ctt-server v0.83.0, **live** (0.87.1 checked online 2026-10-28). **Batch revocation** arrived in
-  **v0.88.0** (2026-10-30) and was verified on the running instance's `/v3/api-docs` — wired in v0.72.0.
-  The contract is in `references.md`; the wiring rulings are in `progress.md` and `practices.md`.
-- Leaderboard (2026-12-16) — Re-read against ctt-server **v0.125.10**: the endpoint/DTO contract matches
-  the frontend schema; detailed page semantics and UI policy now live in
-  [`leaderboard`](../leaderboard/meta.md), with the endpoint map pointer kept in `references.md`.
+- Checked against source — Whole domain: `../ctt-server` **v0.125.10** (`dc55e8b5`) · last full read
+  2026-12-16. Earlier baselines: v0.72–0.73 (2026-09-14), leaderboard v0.77 (2026-09-18).
+- Coverage — Endpoint map, DTO shapes, error codes, rate limits, auth/session/export/2FA/passkey/
+  OAuth/terms contracts re-read from controllers, DTOs, services and `application.yaml` at v0.125.10.
+  No live instance call was made in this pass.
+- Drift found in memory (fixed) — `/stats/summary` no longer takes `timeRange`; `/stats/streaks` and
+  `/stats/ide-filters` were missing; `/stats/achievements` count was 15/7, now 67/8; `AUTH_014` was
+  mislabelled (now "Token creation failed"; active-key limit is `AUTH_024`); sync pull body was wrong;
+  `AUTH_025` is now used broadly by web-session-only endpoints, not just account deletion.
+- Open ctt-web drift (recorded in `codebook.md`, not patched) — API-key create lacks `code` for
+  2FA-enabled accounts; auth resend-verification lacks `captchaToken` when hCaptcha is configured.
+- Stage-six endpoints — R1–R3 live at v0.87.1; batch revocation v0.88.0; contract re-verified at
+  v0.125.10. Wiring rulings are in `progress.md` and `practices.md`.
+
+### v0.125.10 audit (2026-12-16)
+
+`references.md` now cites ctt-server controllers, DTOs, services and `application.yaml` line numbers;
+`codebook.md` holds error codes, statistic semantics, local test infrastructure, summary comparisons
+and recorded drift. Decision: contract facts stay in this domain; leaderboard page policy stays in the
+`leaderboard` domain. Open web drift is recorded, not silently encoded.
 
 ### Leaderboard re-checked at v0.77.0 (2026-09-18) — no drift
 
@@ -80,8 +80,8 @@ followed, not new movement: the seven `LeaderboardDimension` constants, the four
 `LeaderboardResponse`'s `totalParticipants` and `currentUserRank`, `LanguageBoardDto.hasMembers`
 and `LanguageBoardsResponse.languages` all still match the schema in `src/lib/schemas/leaderboard.schema.ts`.
 
-**Scope limit:** that is the leaderboard only. The rest of this domain was last read at v0.73.0 and
-has not been verified since — see the baseline table above.
+**Scope limit (historical):** that 2026-09-18 check covered the leaderboard only; the whole domain
+was re-read on 2026-12-16 at v0.125.10.
 
 ### Leaderboard drift — found, then repaired (2026-09-15)
 
