@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.4-6c9f1ccab679 live 2026-12-16) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.5-1de137848f84 live 2026-12-17) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -109,6 +109,15 @@
   5 版；回滚前驱 `0.80.1-4cc1008d71f8`；生产验证 PASS。
 - **文档**：`5dd8956` 记录 live release `0.80.3-1bc191a2a982`（README、operations、release、security）。
 
+## 生产切流 0.80.5-1de137848f84（2026-12-17）
+- **0.80.5-1de137848f84**：master `1de1378` 合并阶段交付 PR #140（交付 develop PR #139
+  DashboardFilters 自定义范围标签改用共享 `Label` 组件 + 组件测试）；版本 0.80.5；entry
+  `/assets/index-DEQoIrak.js`、`indexSha256 c14e821d…61a6ea`、createdAt
+  2026-12-16T20:48:59.167Z；访问主机 13 版在盘，staging `/srv/ctt-web` 按 `--keep 5` 保留最新 5 版；
+  回滚目标 `0.80.4-6c9f1ccab679`；生产验证 PASS。
+- **tag/Release**：annotated tag `v0.80.5` 打在部署 commit `1de1378`，GitHub Release 同名。
+- **文档**：`99ac462` 记录 live release `0.80.5-1de137848f84`（README、operations、release、security）。
+
 ## 生产切流 0.80.4-6c9f1ccab679（2026-12-16）
 - **0.80.4-6c9f1ccab679**：master `6c9f1cc` 合并阶段交付 PR #134（移除外部 SonarCloud 集成）与
   #137（RawKeyDialog 图标渲染与间距修复 + 组件测试）；entry `/assets/index-9efPTTK6.js`、
@@ -117,7 +126,7 @@
 - **tag/Release**：annotated tag `v0.80.4` 打在部署 commit `6c9f1cc`，GitHub Release 同名。
 - **RawKeyDialog / Label**：RawKeyDialog 补 `@lucide/vue` 图标导入并去重复 `mr-2`，补 3 条组件测试；
   #139（`2a36f0a`，develop）修复 DashboardFilters 自定义范围标签改用共享 `Label` 并补测试，
-  尚未随生产发布。
+  已随 0.80.5 经 master PR #140 发布。
 - **文档**：`0fd29a2` 记录 live release `0.80.4-6c9f1ccab679`（README、operations、release、security）。
 
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）

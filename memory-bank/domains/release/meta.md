@@ -33,9 +33,9 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Verification baseline
 
 Checked **2026-12-17** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.80.4-6c9f1ccab679` (commit `6c9f1cc…`, entry `/assets/index-9efPTTK6.js`, indexSha256
-`4edeb518…57a478`, createdAt 20:12:16Z; twelve releases on disk, rollback predecessor
-`0.80.3-1bc191a2a982`; staging `/srv/ctt-web` retains five newest), the six headers are
+`0.80.5-1de137848f84` (commit `1de1378…`, entry `/assets/index-DEQoIrak.js`, indexSha256
+`c14e821d…61a6ea`, createdAt 20:48:59Z; thirteen releases on disk, rollback predecessor
+`0.80.4-6c9f1ccab679`; staging `/srv/ctt-web` retains five newest), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with the headers repeated and `Cache-Control: no-cache` and the
 manifest type `application/manifest+json`. The served `index.html` hash matches `release.json`, the
@@ -57,10 +57,11 @@ untouched) after a plan drift audit found 7 stale statements; #78 then synced ma
 release has since moved to `0.80.0-c2e1c7a7308b`, then `0.80.0-51fa4cfeece9`, then
 `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then `0.80.3-1bc191a2a982` on 2026-12-16 (docs
 updated with it; `b8a26fe` aligns process docs with stage-delivery PRs, `bb77de6` records the prior
-live release, `5dd8956` records 0.80.3), then `0.80.4-6c9f1ccab679` (docs `0fd29a2`). On 2026-12-17
-`docs/release.md` gained the post-verification annotated-tag/GitHub-Release procedure (§3.7), the tag
+live release, `5dd8956` records 0.80.3), then `0.80.4-6c9f1ccab679` (docs `0fd29a2`), then
+`0.80.5-1de137848f84` (docs `99ac462`). On 2026-12-17 `docs/release.md` gained the post-verification
+annotated-tag/GitHub-Release procedure (§3.7), the tag
 immutability rule, and the release-branch policy (§2 item 7); first tag is `v0.80.3` at `1bc191a`,
-followed by `v0.80.4` at `6c9f1cc`. `docs/operations.md`
+followed by `v0.80.4` at `6c9f1cc` and `v0.80.5` at `1de1378`. `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change.

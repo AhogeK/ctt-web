@@ -1,3 +1,10 @@
+- **0.80.5 阶段交付 #140（develop #139）· 生产 0.80.5-1de137848f84（2026-12-17）**：master `1de1378`
+  合并阶段交付 PR #140（交付 develop PR #139），修复 DashboardFilters 自定义范围标签改用共享
+  `Label` 组件并补组件测试；版本 0.80.5；生产发布 `0.80.5-1de137848f84`，entry
+  `/assets/index-DEQoIrak.js`、`indexSha256 c14e821d…61a6ea`、createdAt
+  2026-12-16T20:48:59.167Z；访问主机 13 版在盘（staging `--keep 5` 保留最新 5 版），回滚目标
+  `0.80.4-6c9f1ccab679`；已打 annotated tag `v0.80.5` 并建 GitHub Release（部署 commit `1de1378`）；
+  生产验证 PASS。docs `99ac462` 记录线上版本。
 - **0.80.4 阶段交付 #134/#137 · 生产 0.80.4-6c9f1ccab679（2026-12-16）**：master `6c9f1cc` 合并 PR #134
   （移除外部 SonarCloud 集成）与 #137（RawKeyDialog 图标/间距修复 + 组件测试）；生产发布
   `0.80.4-6c9f1ccab679`，entry `/assets/index-9efPTTK6.js`、`indexSha256 4edeb518…57a478`、
@@ -7,7 +14,7 @@
 - **RawKeyDialog 图标修复 · Label 修复（2026-12-16/17）**：RawKeyDialog 补 `@lucide/vue` 图标导入
   （AlertTriangle/Check/Copy）并去掉重复 `mr-2`（Button `gap-2` 已负责间距），补 3 条组件测试；
   已随 0.80.4 发布。#139（`2a36f0a`，develop）修复 DashboardFilters 自定义范围标签未导入共享
-  `Label` 组件，补测试；该修复尚未进入生产发布。
+  `Label` 组件，补测试；该修复已随 0.80.5 发布（develop PR #139 → master 阶段交付 PR #140）。
 - **发布 tag/Release 与分支规则（2026-12-17）**：`docs/release.md` §3.7 增加生产验证后在已部署 master
   commit 上打 annotated tag `v<version>`、推送并建同名 GitHub Release（含 notes）的步骤；tag/Release
   不可变，禁指向后续仅 CI/文档的 master commit。§2 item 7 明确 `master` 为稳定发布线，单活跃线不建

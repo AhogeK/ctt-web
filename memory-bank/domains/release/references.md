@@ -27,11 +27,12 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.4-6c9f1ccab679` (master `6c9f1cc`, stage-delivery
-  PRs #134/#137), entry `/assets/index-9efPTTK6.js`, `indexSha256 4edeb518…57a478`, createdAt
-  2026-12-16T20:12:16.147Z; served `index.html` hash matches `release.json`; production verification PASS.
-- Twelve directories are real: `releases/0.80.4-6c9f1ccab679` (served), `0.80.3-1bc191a2a982`
-  (rollback predecessor), `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
+- `GET https://ctt.ahogek.com/release.json` — `0.80.5-1de137848f84` (master `1de1378`, stage-delivery
+  PR #140 delivering develop PR #139), entry `/assets/index-DEQoIrak.js`, `indexSha256 c14e821d…61a6ea`,
+  createdAt 2026-12-16T20:48:59.167Z; served `index.html` hash matches `release.json`; production
+  verification PASS.
+- Thirteen directories are real: `releases/0.80.5-1de137848f84` (served), `0.80.4-6c9f1ccab679`
+  (rollback predecessor), `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`,
   `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
   `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
   first). The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host keeps
@@ -83,6 +84,12 @@
   `/assets/index-9efPTTK6.js`, `indexSha256 4edeb518…57a478`. Twelve releases on disk; rollback
   predecessor `0.80.3-1bc191a2a982`; production verification PASS. Annotated tag `v0.80.4` and GitHub
   Release titled `v0.80.4` on the deployed commit `6c9f1cc`.
+- **`0.80.5-1de137848f84`** (2026-12-16T20:48:59.167Z) — stage-delivery PR #140 (`1de1378`)
+  delivering develop PR #139: DashboardFilters custom-range labels render with the shared `Label`
+  component and component tests; version 0.80.5; entry `/assets/index-DEQoIrak.js`, `indexSha256
+  c14e821d…61a6ea`. Thirteen releases on disk; rollback predecessor `0.80.4-6c9f1ccab679`; production
+  verification PASS. Annotated tag `v0.80.5` and GitHub Release titled `v0.80.5` on deployed commit
+  `1de1378`.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
   `0.80.3-1bc191a2a982` commit) and GitHub Release titled `v0.80.3`; tagging and release-branch rules
   added to `docs/release.md` §2 item 7 and §3.7 on 2026-12-17.
@@ -111,8 +118,9 @@
 - Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
-  `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679` (docs `0fd29a2` records 0.80.4; `5dd8956`
-  records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs with stage-delivery PRs)
+  `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84` (docs `99ac462`
+  records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
+  `b8a26fe` aligns process docs with stage-delivery PRs)
 
 ## Error reporting (Sentry)
 
