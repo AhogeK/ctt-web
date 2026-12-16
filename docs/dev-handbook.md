@@ -719,6 +719,33 @@ SonarTypeScript (**closed source**). The latter's `typescript:S…` rules have n
 Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` brings 13 transitive dependencies
 (including a second copy of `typescript`) and does **not** include `S7760` — it cannot close the closed-source gap.
 
+### 4.6 Pull request hygiene
+
+Commit messages use Conventional Commits (4.1–4.4); pull request titles do not. A PR title is a
+descriptive English sentence, with no `type(scope):` prefix — a title like `chore(deps): bump vite-plus`
+or `docs(master): sync release notes` is rejected. A PR is one acceptable stage and its body carries
+these four sections: `Summary`, `Verification`, `Residual risk`, `Checklist`.
+
+- Every checklist item must be ticked (`- [x]`) or rewritten/removed when it does not apply; no
+  unchecked `- [ ]` line may remain.
+- Every non-draft PR has one owner (GitHub assignee) and one independent reviewer lane (the reviewer
+  cannot be the implementer). Record both in the PR body or a comment; the guard looks for a line
+  such as `Reviewer lane: <name>` (inside the body or a comment) and requires the assignee.
+- Do not open docs-only or memory-only follow-up PRs: bundle documentation and memory updates into
+  the change PR, or into the milestone master-sync PR.
+
+`.github/workflows/pr-hygiene.yml` enforces the mechanical parts on `opened`, `edited`,
+`synchronize`, `reopened`, `ready_for_review`, `converted_to_draft` and `workflow_dispatch` through
+`scripts/check-pr-hygiene.mjs`. Renovate PRs (head branch starting with `renovate/`) skip the body
+structure, checklist and reviewer-lane checks; their title and assignee rules still apply.
+Reproduce locally with `node scripts/check-pr-hygiene.mjs --pr <number>`.
+
+The main agent also keeps the board honest: after every agent completion and periodically, run
+`node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with
+`--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without a
+reviewer lane, or left stale is dispatched immediately; work that cannot continue is closed with a
+reason.
+
 ---
 
 ## 5. Writing E2E tests
