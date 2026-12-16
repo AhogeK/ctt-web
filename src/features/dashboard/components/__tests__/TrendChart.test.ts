@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import TrendChart from '../TrendChart.vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 
@@ -13,8 +13,9 @@ function points(n: number): DailyStatPoint[] {
 }
 
 describe('TrendChart', () => {
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
-    await expectMotionHonors(() => mount(TrendChart, { props: { points: points(30) } }))
+  it('TrendChart disables ECharts animation under reduced motion and restores it for full', async () => {
+    const states = await motionAnimationStates(() => mount(TrendChart, { props: { points: points(30) } }))
+    expect(states).toEqual({ reduced: false, full: true })
   })
 
   it('initializes ECharts on mount and renders the series', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { expectMotionHonors, mockChart, theme } from './chart-test-helpers'
+import { mockChart, motionAnimationStates, theme } from './chart-test-helpers'
 import WeekHourPanel from '../WeekHourPanel.vue'
 
 // The composable resolves through TanStack Query — stub it to feed data.
@@ -49,9 +49,10 @@ describe('WeekHourPanel', () => {
     theme.isDark = true
   })
 
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+  it('WeekHourPanel disables ECharts animation under reduced motion and restores it for full', async () => {
     feed()
-    await expectMotionHonors(() => mountPanel())
+    const states = await motionAnimationStates(() => mountPanel())
+    expect(states).toEqual({ reduced: false, full: true })
   })
 
   it('states the quiet state and the continuous ramp separately in the legend', () => {

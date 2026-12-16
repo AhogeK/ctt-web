@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import TimeOfDayPanel from '../TimeOfDayPanel.vue'
 
 // The composable resolves through TanStack Query — stub it to feed data.
@@ -163,9 +163,12 @@ describe('TimeOfDayPanel', () => {
     expect(wrapper.text()).toContain('—')
   })
 
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+  it('TimeOfDayPanel disables ECharts animation under reduced motion and restores it for full', async () => {
     timeOfDayFor([['NIGHT', 3600]])
-    await expectMotionHonors(() => mount(TimeOfDayPanel, { props: { deviceId: null, ideName: null } }))
+    const states = await motionAnimationStates(() =>
+      mount(TimeOfDayPanel, { props: { deviceId: null, ideName: null } }),
+    )
+    expect(states).toEqual({ reduced: false, full: true })
   })
 
   it('disposes the chart on unmount', () => {

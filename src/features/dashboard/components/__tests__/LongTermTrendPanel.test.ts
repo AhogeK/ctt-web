@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import LongTermTrendPanel from '../LongTermTrendPanel.vue'
 import { centeredWeeklyAverage } from '../trend-baseline'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
@@ -40,8 +40,11 @@ function lastOption(): OptionShape {
 }
 
 describe('LongTermTrendPanel', () => {
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
-    await expectMotionHonors(() => mount(LongTermTrendPanel, { props: { points: points([0, 3600]) } }))
+  it('LongTermTrendPanel disables ECharts animation under reduced motion and restores it for full', async () => {
+    const states = await motionAnimationStates(() =>
+      mount(LongTermTrendPanel, { props: { points: points([0, 3600]) } }),
+    )
+    expect(states).toEqual({ reduced: false, full: true })
   })
 
   it('initializes ECharts once and renders dots plus the centered average line', () => {

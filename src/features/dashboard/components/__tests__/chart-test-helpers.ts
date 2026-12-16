@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, vi } from 'vite-plus/test'
 import { nextTick, reactive } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 
@@ -65,16 +65,19 @@ function animationSetting(): unknown {
   throw new TypeError('setOption payload missing animation')
 }
 
-export async function expectMotionHonors(mountChart: () => VueWrapper): Promise<void> {
+export async function motionAnimationStates(
+  mountChart: () => VueWrapper,
+): Promise<{ reduced: unknown; full: unknown }> {
   motion.isReduced = true
   const wrapper = mountChart()
   try {
     await nextTick()
-    expect(animationSetting()).toBe(false)
+    const reduced = animationSetting()
 
     motion.isReduced = false
     await nextTick()
-    expect(animationSetting()).toBe(true)
+    const full = animationSetting()
+    return { reduced, full }
   } finally {
     wrapper.unmount()
   }

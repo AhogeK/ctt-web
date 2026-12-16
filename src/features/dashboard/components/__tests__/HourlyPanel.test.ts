@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick, type Ref } from 'vue'
 import { formatDate } from '../../composables/useDashboardFilters'
-import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import HourlyPanel from '../HourlyPanel.vue'
 
 // The global setup only cleans Testing Library renders — Vue Test Utils
@@ -77,9 +77,10 @@ function optionAt(call = 0) {
 }
 
 describe('HourlyPanel', () => {
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+  it('HourlyPanel disables ECharts animation under reduced motion and restores it for full', async () => {
     pointsFor([[9, 3600]])
-    await expectMotionHonors(() => mount(HourlyPanel, { props: { deviceId: null, ideName: null } }))
+    const states = await motionAnimationStates(() => mount(HourlyPanel, { props: { deviceId: null, ideName: null } }))
+    expect(states).toEqual({ reduced: false, full: true })
   })
 
   it('initializes ECharts once on mount', () => {

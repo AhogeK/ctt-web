@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { expectMotionHonors, mockChart } from './chart-test-helpers'
+import { mockChart, motionAnimationStates } from './chart-test-helpers'
 import HeatmapChart from '../HeatmapChart.vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 
@@ -44,7 +44,10 @@ describe('HeatmapChart', () => {
     wrapper.unmount()
   })
 
-  it('disables ECharts animation under reduced motion and restores it for full', async () => {
-    await expectMotionHonors(() => mount(HeatmapChart, { props: { points: points(), deviceId: null, ideName: null } }))
+  it('HeatmapChart disables ECharts animation under reduced motion and restores it for full', async () => {
+    const states = await motionAnimationStates(() =>
+      mount(HeatmapChart, { props: { points: points(), deviceId: null, ideName: null } }),
+    )
+    expect(states).toEqual({ reduced: false, full: true })
   })
 })
