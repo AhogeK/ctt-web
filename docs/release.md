@@ -102,6 +102,17 @@ stale lock by hand.
    CI runs the same check on every pull request and push to `master`, against the checked-out tree.
    Green here means the tree you are about to build and publish contains no agent content.
 
+7. **Release branches.** `master` is the stable release line. Do not create a long-lived
+   `release/<major>.<minor>` branch for the single active line: it adds a second lineage to maintain
+   and no release identity that a tag does not already give. Create a release branch only when an
+   older line is maintained in parallel (hotfix/backport), and tag releases on that branch too.
+   Rationale: GitHub Releases are built around an immutable Git tag that pins an exact commit, so the
+   tag — not a branch — identifies a release
+   ([GitHub Docs: About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases));
+   in Git Flow a release branch is a short-lived stabilisation branch merged back into the main
+   lines, not a permanent parallel branch for the only active line
+   ([A successful Git branching model](https://nvie.com/posts/a-successful-git-branching-model/)).
+
 The release script refuses a dirty tree and refuses a `HEAD` that is not the commit-ish you pass.
 Do not work around either refusal: they exist so the recorded sha is the artifact's sha.
 
@@ -331,6 +342,43 @@ nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback pre
 `indexSha256` `00a93138…7acec9`; the eleventh serves entry `/assets/index-sCrT7EV5.js` with
 `indexSha256` `5fd59875…7526a9`. All eleven releases remain on disk as rollback targets.
 
+### 3.7 Tag and GitHub Release
+
+After the production checks in §3.4 pass, tag the **deployed build** — not whatever `master` points
+at later. A later CI or docs-only master commit is not the artifact users are served. Do not create
+a release branch for this (see §2 item 7).
+
+1. Take the commit from the deployed `/release.json` (it must equal the build summary's `sha`):
+
+   ```sh
+   export BASE=https://ctt.ahogek.com
+   version=$(curl -fsS "$BASE/release.json" | sed -n 's/.*"version": "\([^"]*\)".*/\1/p')
+   sha=$(curl -fsS "$BASE/release.json" | sed -n 's/.*"commit": "\([^"]*\)".*/\1/p')
+   git fetch origin --tags
+   git rev-parse "$sha^{commit}"                 # must be the master commit you published
+   git ls-remote --tags origin "v$version"       # must print nothing before tagging
+   ```
+
+2. Create an annotated tag on that exact commit and push it:
+
+   ```sh
+   git tag -a "v$version" "$sha" -m "Release $version"
+   git push origin "v$version"
+   ```
+
+3. Create the GitHub Release titled `v<version>` with release notes (what changed, the deployed sha
+   and the verification result):
+
+   ```sh
+   gh release create "v$version" --verify-tag --title "v$version" \
+     --notes "<release notes: contents, deployed sha, verification result>"
+   ```
+
+**Tags are immutable.** Never move, delete or reuse a published tag or GitHub Release. If a tag
+points at the wrong commit, leave it and publish the fix under a new version with its own tag. The
+annotated tag, the GitHub Release and `/release.json`'s `commit` must all name the same deployed
+commit; record the tag in §6 evidence.
+
 ## 4. Roll back (or go forward)
 
 **A release rollback is the symlink flip** — no gate, no install, no build, and no nginx reload
@@ -455,6 +503,7 @@ Write these into the release record (issue, changelog or handoff) for both publi
 | page, asset and API checks        | production              | the `curl` outputs from [operations.md](operations.md) §3                           |
 | browser result                    | production              | the route you loaded, its console errors (none expected) and the entry it requested |
 | served fingerprint equals `entry` | production              | the `entry` production returns, compared with `release.json`                        |
+| release tag and GitHub Release    | GitHub                  | `git ls-remote --tags origin "v<version>"` and the Release URL; tag points at deployed `commit` |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
 neither the build nor the directory. Attach the `release.json`, the `index.html`/asset hashes,
