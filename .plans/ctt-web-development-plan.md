@@ -101,8 +101,8 @@ left side
 [#C8E6C9] 登录会话（折叠 + 批量撤销）与数据导出
 [#C8E6C9] 设备与 API Keys（两页互链）
 [#C8E6C9] 外观：主题 / 语言 / 减少动效
-**[#E0E0E0] 待办
-[#E0E0E0] 与后端真实联调记录
+**[#C8E6C9] 后端真实联调
+[#C8E6C9] 生产验收（OAuth / Passkey / TOTP）
 @endmindmap
 ```
 ### 依赖分层
@@ -1370,8 +1370,8 @@ stateDiagram-v2
 
 - [x] 设置板块：全部设置页从侧栏与头像菜单**可达且指向正确**；无悬空路由常量（2026-10-19 S1 ✓）
 - [x] i18n：切换 zh-CN 后**全站**中文（含标签标题、图表轴、属性文案与各类 toast）、刷新保持、`<html lang>` 同步；两词条包键集合相等（2026-10-20 S2 基建 ✓ · 2026-10-27 S3 全量 ✓ 914 键）
-- [ ] 账号与安全：条款版本展示与 `/users/me` 一致；最后凭证不可解绑有提示（与 `AUTH_018` 对齐）
-- [ ] 外观：主题三档即时生效；减少动效开启后动画时长 ~0（`getAnimations()` 断言）
+- [x] 账号与安全：条款版本展示与 `/users/me` 一致；最后凭证不可解绑有提示（与 `AUTH_018` 对齐）— 2026-12-16 核实：`AccountSection.vue` 以 `authStore.termsVersion`（`/users/me` 的 `applyProfile` 写入，缺失时回退 publicConfig）展示，`AccountSection.test.ts` 覆盖；`PasskeyCard.vue` 对 `AUTH_018` 显示最后登录方式提示（`PasskeyCard.test.ts`），OAuth 解绑 `AUTH_018` 有映射 toast（`ProfileView.test.ts`）
+- [x] 外观：主题三档即时生效；减少动效开启后动画时长 ~0（`getAnimations()` 断言）— 2026-12-16 核实：`PreferencesView.test.ts` 覆盖三档单选写入 theme store；`e2e/settings/motion.spec.ts` 实测 reduce 下全文档动画/过渡时长 <1ms 且运行中 `getAnimations()` 为 0，刷新后保持，Full motion 覆盖系统偏好，落地页入场动画在 reduce 下不存在
 - [x] 门禁：单测 1589 / E2E 161 / lint / type-check / build 全绿；`check:i18n` 已接入收尾检查（2026-10-27 ✓）
 - [x] 需求文本：R1–R3 已实现（2026-10-19 · v0.83.0 最终契约：导出 = 单一 JSON + `timezoneOffset` 必填；被踢 = `AUTH_003`；会话 `lastUsedAt` 可空）；**R4 已否决**（见 §R4 决定）· **R5 已实现并接入**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0）
 
@@ -1815,10 +1815,10 @@ stateDiagram-v2
 #### 整体验收标准
 - [x] 冒烟测试：创建 → 查看 → 吊销 → 20 个上限 → 429 限流 → BOLA 越权，**无控制台报错、无未处理 promise** — E2E errors/revoke/create specs 覆盖全部异常路径（409 横幅 / 429 toast / 401 AUTH_010 不登出）
 - [x] Lighthouse 可访问性得分 ≥ 90 — 实测 91/100（v0.15.2，Lighthouse 13.4.1，见 K 节验收标准 4）
-- [ ] 与后端 dev 环境完成至少 1 次真实联调（swagger-ui `localhost:8080/ctt-server/swagger-ui）` — 待办：接口契约已对照 ctt-server 源码验证（R13 规范），但尚未在本地 dev 环境完成真实联调；建议后续在 ctt-server 启动后执行一次完整冒烟（创建 → 列表 → 吊销）
+- [x] 与后端 dev 环境完成至少 1 次真实联调（swagger-ui `localhost:8080/ctt-server/swagger-ui）` — 2026-12-16 核实（历史待办已过时）：后续真实后端已验证创建/列表（2026-08-09 真实联调暴露 Jackson NON_NULL 空值省略导致 Zod 解析失败并修复，见 `memory-bank/archives/2026-08-16-activeContext-archive.md`）、删除约束与 BOLA（2026-08-17 双账号实测 ACTIVE 409 AUTH_023 / REVOKED、EXPIRED 204 / 重复删除 BOLA，见 `memory-bank/archives/2026-09-10-activeContext-archive.md`）、创建限流（2026-08-21 实测 #1–10 201 · #11 429 RATE_LIMIT_001）；无单独一次会话的完整冒烟记录不改变已完成真实联调的事实
 - [x] README 补充 `/settings/api-keys` 路由说明 — 已并入 README「已完成 Implemented Features」API Key Management 行（含列表 / 创建 / 吊销 / 错误映射 / 响应式卡片视图描述）
 - [x] 单元 + 组件 + E2E 测试全绿 — 1026/1026 单测 + 13/13 E2E（chromium）
-**验收结论：已完成 基本达成（v0.15.2 止），1 项待办** — 4/5 达标；剩余「与后端真实联调」需 ctt-server 启动后完成
+**验收结论：已完成 基本达成（v0.15.2 止），1 项待办** — 4/5 达标；剩余「与后端真实联调」已于 2026-08-09/17/21 真实后端验证补齐（2026-12-16 记账）
 #### 相关文档
 - `dev-docs/apikey/frontend-integration.md` — 完整错误码映射、字段说明、请求/响应示例（**权威接口文档**）
 - `docs/dev-handbook.md` — 项目开发手册（如何新增路由、API、组件测试）
@@ -2246,12 +2246,12 @@ flowchart LR
 - **E2E 夹具的真实缺陷（已修）**：`mockAuthApis` 未 mock `/auth/oauth/accounts`，该请求打到真服务端返 **401** → 全局处理器 `clearAuth()` → **测试会话被清空**，表现为「无关模块间歇性失败」且失败用例名每次不同。refresh mock 亦漏 `userId`（schema 要求 UUID），使任何整页重载都清会话。两处修复后失败归零。
 - **GitHub Actions 已移除**（v0.45.2）：三个 job 均止步于 `pnpm install --frozen-lockfile`、6 秒内失败 —— 是死在校验安装而非测试。`.nvmrc` 保留（本地 Node 版本约定）。
 ### 遗留与新目标
-- [ ] **`backend-contract` 领域基线未对齐当前后端版本**：整域最后通读停在 ctt-server **v0.72.0–v0.73.0**；仅排行榜于 v0.77.0 复核过。其余端点/错误码/载荷形状需逐项重读后更新（已在 `memory-bank/domains/backend-contract/meta.md` 如实标注，不暗示已核对）。
-- [ ] **`dashboard-visualization` 领域**：渲染事实（面板清单 / 布局阈值 / 配色对比度）需重新实测 —— 目前仅以「源码自 2026-09-13 起零改动 + 布局断言仍通过」佐证，未重新测量。
+- [ ] **`backend-contract` 领域基线未对齐当前后端版本**：整域最后通读停在 ctt-server **v0.72.0–v0.73.0**；仅排行榜于 v0.77.0 复核过。其余端点/错误码/载荷形状需逐项重读后更新（已在 `memory-bank/domains/backend-contract/meta.md` 如实标注，不暗示已核对）。— 2026-12-16 核实仍成立：ctt-server 现为 **v0.125.10**（`../ctt-server` HEAD `dc55e8b5`，2026-12-15），后续仅增量补了部分契约；已建 issue **#118**
+- [ ] **`dashboard-visualization` 领域**：渲染事实（面板清单 / 布局阈值 / 配色对比度）需重新实测 —— 目前仅以「源码自 2026-09-13 起零改动 + 布局断言仍通过」佐证，未重新测量。— 2026-12-16 核实仍成立且前提已失效：2026-09-18 之后 dashboard 有多次实质改动（手机宽度 2026-10-12、summary 对比 2026-10-13、长期趋势 2026-10-14、日曲线 2026-10-16、移动修复 2026-10-17、i18n 2026-10-22/23、减少动效 2026-10-27、a11y 2026-12-16），渲染事实未重新实测；已建 issue **#120**
 - [x] ~~**i18n 接入**~~ ✅ 已完成（2026-10-27 · v0.67.1）：全站迁移收口，914 键对齐、页面无固定英文；机制与坑见 `memory-bank/domains/i18n/`。
-- [ ] **与后端真实联调**：契约均已对照源码验证，但尚无一次完整的端到端真实环境冒烟记录。
-- [ ] **侧边栏入口覆盖度**：Leaderboard 入口已补；后续新增页面需同步确认导航可达性（曾出现「页面已存在但无入口」）。
-- [ ] **`memory-bank/domains/` 是否需要新增 `leaderboard` 领域**：排行榜已积累可复用判断（7 维度单位语义、分区维度、分数格式化、切榜加载行为），目前散落在 `progress.md` 时间线层，尚未按 AGENTS.md §1.1 归入领域。需确认归属后再建档。
+- [x] **与后端真实联调**：契约均已对照源码验证，但尚无一次完整的端到端真实环境冒烟记录。— 2026-12-16 核实已完成：P7.3 生产验收（#2 于 2026-12-14 关闭）在真实浏览器跑通 GitHub OAuth 回跳、Passkey 注册/免密登录、TOTP 第二步与恢复码、无 refresh token 落 URL 片段；后续复验关闭 2FA 后直登、captcha 跟随界面语言（2026-12-14T16:33Z）；另有 2026-11-01 `localhost:8080` 真机 TOTP 联调记录（见 §7.3 与 archive）
+- [x] **侧边栏入口覆盖度**：Leaderboard 入口已补；后续新增页面需同步确认导航可达性（曾出现「页面已存在但无入口」）。— 2026-12-16 核实：当前所有 `layout: 'app'` 页面均有侧栏入口（`/dashboard`、`/achievements`、`/leaderboard`、`/settings/{profile,security,devices,preferences,api-keys}`）；`AppSidebar.test.ts` 断言 leaderboard 与五个设置入口，`e2e/settings/navigation.spec.ts` 覆盖逐页可达与手机抽屉；新增页面的路由注册/入口检查坑记录在 `memory-bank/domains/achievements/practices.md`
+- [ ] **`memory-bank/domains/` 是否需要新增 `leaderboard` 领域**：排行榜已积累可复用判断（7 维度单位语义、分区维度、分数格式化、切榜加载行为），目前散落在 `progress.md` 时间线层，尚未按 AGENTS.md §1.1 归入领域。需确认归属后再建档。— 2026-12-16 核实仍未决定：`memory-bank/domains/` 无 `leaderboard` 目录，知识散落在 backend-contract/achievements/landing-page 领域与 progress；已建 issue **#119**
 ### P2 收口新增（2026-09-24）
 
 - 感官判断类（手机上大标题大小 · 眉题虚不虚 · 面板跟不跟手 · 亮色怪不怪 · 留白高不高级）→ [`../.omp/qa/visual-qa.md`](../.omp/qa/visual-qa.md) ✓
