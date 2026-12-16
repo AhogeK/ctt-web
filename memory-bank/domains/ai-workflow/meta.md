@@ -50,12 +50,13 @@ evidence, resource ownership, read-only boundaries.
 
 ## Verification baseline
 
-- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-13**
-  (added the grouped execution architecture in `AGENTS.md` §0/§2/§3/§6: roles, worktrees, PR review gates,
-  frontend production ownership)
+- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-16**
+  (`AGENTS.md` §2.3/§4.7/§5 PR hygiene workflow + fixed roles, Renovate release-age config, exact
+  `minimumReleaseAgeExclude` allow-list, system-clock rule, owner sweep)
 - Coverage — Commit/branch procedure against `AGENTS.md` §2.1/§2.2 and the actual git history; verification recipes
   run; the `.sisyphus/` helper scripts and test-account registry read directly
-- Known drift — None known — this domain describes our own process, and §1.1's maintenance applies to it like any other
+- Known drift — `scenarios.md` S11 still says "refresh line count" for `index.yaml`; current AGENTS §1.1 and
+  the index header say paths only (no line counts). Fix on next scenarios edit.
 
 This is the one domain whose "source" is not a product artifact but the working process itself, so
 its baseline moves whenever the rules in `AGENTS.md` move.

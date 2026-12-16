@@ -121,15 +121,7 @@ declaration into the last value.
 
 **汇报必须以总结块收尾**（2026-09-21 用户反馈 ✗ "最后你的输出没啥总结就一句 git 未动"）：长汇报**结尾**不许只剩一行状态 ✗ —— 要用能独立读懂的总结块（做了什么 ✓ 证据 ✓ 还欠什么 ✓ 等谁决定
 ✓）；用户常常只看到最后一段 ✓。
-## 长操作不许静默阻塞（2026-09-21 用户反馈 ✗ "以为你会话卡了，差点停掉"）
-
-**超过 ~30 秒又无法自证进度的步骤：先挂后台 + 一句话告知**（"我挂后台 ✓ 好了贴结果 ✓"）✗ 否则他看到的就是"没动静" ✗ · `bash` 用 `async: true` ✓ · 服务用 `hub start`
-✓ · `eval` 必设 `timeout` 且**自带上限** ✓。
-**嵌套 omp 探针能做通 ✓（实测 34s 跑完 ✓）：四件套缺一不可** —— scratch cwd ✓ · 项目级 `.omp/mcp.json` 把 MCP 全 `enabled:false` ✓（真凶是启动时
-`npm exec chrome-devtools-mcp@latest` ✓ 拉 MCP 卡住 ✓）· **`timeout -k 5`（必须 `-k` ✗ 嵌套 omp 忽略 SIGTERM ✓ 只写 timeout 会永久挂
-✓）** · `stdin=/dev/null` ✓ · **`--no-session`（必须 ✗ 否则它会按 cwd 续上最近会话 ✓ 与本会话同时写同一个 jsonl ✓ → "Session file changed
-before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物」** ✗✓（2026-09-21 两次假失败）：`pnpm preview` **不构建** ✗（吃旧 `dist/` ✓）→ 先
-`vp build` ✓；长跑的 dev server 模块图会漂移 ✓ → `curl localhost:5173/src/…` 看它吐新码还是旧码 ✓。旧产物曾让我把已修好的东西判成「还坏着」✗。
+- 长操作不静默阻塞与嵌套探针原文 → `archives/2026-12-16-ai-workflow-practices-trim.md`。
 ## Memory upkeep mechanics
 
 - Update **immediately** in the same round as the change (R2) — deferred updates are how the timeline
@@ -196,3 +188,13 @@ before rewrite" ✓）** ✓。 **验证前先确认「你测的就是新产物�
   proposed `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen
   install failed; it went back to 2.12.2 (#68). Confirmed by #70/#72 held until 24h; a dependency PR is
   safe only once `--frozen-lockfile` passes at its commit.
+## PR hygiene, stages and release age（2026-12-16）
+- Hygiene workflow runs only on master stage-delivery PRs + dispatch; develop PRs incremental/local gates;
+  local `node scripts/check-pr-hygiene.mjs --pr <N>` or `--sweep` (stale 7d default).
+- Non-draft PR needs one assignee, four sections, zero `- [ ]`, fixed roles implementer ≠ reviewer (same
+  roles on rework/re-review); Renovate skips body/roles (owner comments roles) but keeps title/assignee.
+- No docs/memory-only follow-up PRs; master titles name deliverable (never "sync"); workers have explicit
+  role names, never cross roles or take another's PR/issue.
+- Early adoption only owner-approved exact `package@version` allow-list (`minimumReleaseAgeExclude` +
+  rationale); Renovate sets `minimumReleaseAge: "1 day"` + `internalChecksFilter: "strict"`. Time claims
+  from system clock with UTC/local + remaining hours; sweeps dispatch unowned/stale work immediately.

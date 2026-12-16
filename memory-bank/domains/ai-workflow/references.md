@@ -39,10 +39,9 @@ Lookup facts about the working environment and project conventions. No judgement
 - SonarLint — IDE (editor) — A **different** rule set (SonarJS/SonarTS, e.g. `typescript:S5906`). It flags things
   the project lint does not, so an IDE squiggle is worth reading rather than assuming the CLI would have caught it
 - SonarQube Cloud — hosted — project `AhogeK_ctt-web`, org `ahogek` (Free plan), connected 2026-12-16 via
-  AutoScan zero-config: no `SONAR_TOKEN`, no CI/workflow change, no `sonar-project.properties`; pushes and PR
-  pushes analyzed automatically. First analysis: 63k LOC, 117 open issues, 8.9% duplication, rating C.
-  UI triage 2026-12-16: 19 open findings resolved (12 accepted, 7 false positive); new-code duplication gate
-  pending (3.74% vs 3%).
+  AutoScan zero-config (no token/CI/workflow or properties file; pushes and PRs analyzed automatically).
+  First analysis 63k LOC, 117 open, 8.9% duplication, rating C; 19 findings resolved (12 accepted, 7 FP).
+  Later scan: 29 OPEN (28 a11y label/tabindex mostly FP + 1 `jssecurity:S8705`), new-code dup 0.0%.
 
 The first two live in `vite.config.ts` (`lint.rules`); adding a rule is a one-line change but a config
 decision, so confirm before doing it.
@@ -79,6 +78,9 @@ is byte-identical in `AGENTS.md` and `docs/release.md` — change all three toge
 push / dispatch only (develop keeps the manual fast gate). Its entry guard compares `realpathSync(argv[1])` with
 the module URL: through a symlink a raw string compare skips `main()` and exits 0 without reading a tree.
 6 node tests ride in `test:unit`.
+**PR hygiene.** `.github/workflows/pr-hygiene.yml` runs only for `master` PRs + `workflow_dispatch`, calling
+`scripts/check-pr-hygiene.mjs` (descriptive title, four sections, no `- [ ]`, assignee, fixed roles; Renovate
+skips body/roles). Local `--pr <N>`/`--sweep`; master = stage-delivery (never "sync"); no docs/memory PRs.
 
 ## Headless Chrome (verification)
 

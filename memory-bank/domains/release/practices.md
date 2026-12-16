@@ -69,6 +69,11 @@ this way inside two minutes.
 
 ## 6. Traps paid for
 
+- **Stage-delivery PRs are not "sync" PRs.** Master PRs are titled as the stage deliverable (never
+  "sync"), run full CI + PR hygiene, and are the only path for non-AI content; develop PRs are
+  incremental with local gates. The first release published from such a PR is `0.80.1-4cc1008d71f8`
+  (#117); docs `b8a26fe`/`bb77de6` align the process and live-release records.
+
 - **Copying the vhost to the home edge** — Caddy there only proxies `/ctt-server/*`; a static `root`
   is dead configuration that never serves the SPA. The cutover looked broken for one recon round
   because the config was read on the wrong host (P2).

@@ -16,7 +16,7 @@
 | HTTP          | ofetch                                 | ^1           |
 | Validation    | Vee-Validate + Zod                     | ^4 / ^4.3.6  |
 | Icons         | @iconify/vue (migrated from lucide-vue-next v0.10.5) | ^5 |
-| i18n          | Vue I18n                               | 11.5.0       |
+| i18n          | Vue I18n                               | 11.5.2       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
 | Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.29.0      |
@@ -35,6 +35,8 @@
 | Remove | `vp remove <pkg>` |
 | Install everything | `vp install` (or `vp i`) |
 | Why is this dependency here | `vp why <pkg>` |
+- **PR hygiene** — `node scripts/check-pr-hygiene.mjs --pr <N>` / `--sweep` (`--stale-days <n>`), enforced on
+  master stage-delivery PRs by `.github/workflows/pr-hygiene.yml`; four body sections + fixed roles + assignee.
 - **`pnpm check:i18n`** — scans app source for Chinese literals, compares the en/zh catalogue key sets and
   rejects hard-coded `en-US` date formatting (`scripts/check-i18n.mjs`); run it after every migration batch.
 - **The `enableGlobalVirtualStore` drift warning was a lockfile/toolchain version skew** (root-caused 2026-09-26,
@@ -59,12 +61,11 @@
   It is **drift reporting, not a broken install**; `vp install` re-records the state and clears it (output
   `Lockfile is up to date · Already up to date`, so it adds nothing), and the tree stays clean. Measured: warning 1
   → 0, `node_modules/.modules.yaml` Sep 18 → Sep 20, `git status` 0 items.
-- Snapshot (2026-12-16, PR #91/#87): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ 同 URL reload 恢复滚动，
-  landing reveal e2e 用 `loadFreshPage` reload 前滚回页顶), vue-i18n 11.5.0, vue-echarts 8.4.0,
-  vue-sonner 2.1.0, vite-plus 1.10.0 集群 (vitest 5.1.2), @testing-library/jest-dom 8.0.0, jsdom 31.3.0,
-  typescript 6.0.3 (exact), vue-tsc 3.4.1, eslint-plugin-oxlint ~1.98.0, eslint-plugin-playwright 2.12.3.
-  pnpm 12.29.0 内置 `minimumReleaseAge` 24h：过新包 frozen install 被拦；Renovate 队列 #72/#85 已清，
-  vue-router 回 vue ecosystem minor/patch 组。
+- Snapshot (2026-12-16, PR #101–#103/#117): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ reload restores
+  scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n 11.5.2, vue-echarts 8.4.0, vue-sonner 2.1.0,
+  vite-plus 1.11.0 (core 8.4.4000, vitest 5.1.2), @lucide/vue 1.93.0, jest-dom 8.0.0, jsdom 31.3.0,
+  typescript 6.0.3 exact, vue-tsc 3.4.2, eslint-plugin-oxlint ~1.98.0, playwright 2.12.3, pnpm 12.29.0
+  `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
   Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
   - **`vite-plus` / `vite` left its prerelease** (`1.0.0-rc.0` → **`1.1.0`**, 2026-10-09): `-L` takes this
     package's latest even across prerelease boundaries, so once the RC period ended the stable line is what
@@ -115,11 +116,12 @@
   server skips the command, so a build inside it would leave the suite testing a stale bundle
   without saying so.
 
-- **Renovate — `.github/renovate.json`** — `config:recommended`, `baseBranchPatterns: [develop]`, one weekly
-  window, 3 concurrent PRs. TypeScript updates **disabled** (TS 7 breaks vue-tsc); vite-plus cluster,
-  tailwindcss pair and GitHub Actions majors are grouped; every bump commits `chore(deps)`; zod PRs carry an
-  `allowedVersions.zod` reminder; 17 `ignorePaths` cover the agent dirs. **Renovate reads only the default
-  branch's config** ⇒ sync this file to `master` first, then install the App (owner action).
+- **Renovate — `.github/renovate.json`** — `config:recommended`, `baseBranchPatterns: [develop]`, 3 concurrent
+  PRs, assignees `[AhogeK]`, descriptive `prTitle`, `commitMessageLowerCase: "never"` (commits stay
+  `chore(deps)`), `minimumReleaseAge: "1 day"`, `internalChecksFilter: "strict"`. TS updates disabled; vite-plus
+  cluster, tailwind pair and Actions majors grouped; zod PRs carry `allowedVersions.zod` reminder; 17
+  `ignorePaths`. `minimumReleaseAgeExclude` exact `package@version` only (Renovate disabled for the file).
+  Renovate reads only the default branch's config ⇒ sync to `master` first (owner App install).
 
 ## API Authentication
 

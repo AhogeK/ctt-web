@@ -27,14 +27,14 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.1-881ab6ce9afa` (master `881ab6c`, master
-  sync PR #110), entry `/assets/index-6lFLg-xR.js`, `indexSha256 de7d297b…`, createdAt
-  2026-12-16T11:20:38.339Z; served `index.html` hash matches `release.json`.
-- Nine directories are real: `releases/0.80.1-881ab6ce9afa` (served), `0.80.0-51fa4cfeece9`
-  (rollback predecessor), `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`,
-  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback
-  targets, newest first). Retention counts them: `release.sh --keep 5` keeps five newest releases,
-  and the served directory is never pruned even when it falls outside that window.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.1-4cc1008d71f8` (master `4cc1008`, stage-delivery
+  PR #117), entry `/assets/index-BoqE8YfM.js`, `indexSha256 00a93138…7acec9`, createdAt
+  2026-12-16T12:28:25.069Z; served `index.html` hash matches `release.json`; production verification PASS.
+- Ten directories are real: `releases/0.80.1-4cc1008d71f8` (served), `0.80.1-881ab6ce9afa`
+  (rollback predecessor), `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
+  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
+  `0.78.3-725cb9696062` (rollback targets, newest first). Retention counts them: `release.sh --keep 5`
+  keeps five newest releases, and the served directory is never pruned even when outside that window.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -66,6 +66,11 @@
   (#109), script guard and Sonar hardening (#107), repo hygiene (#108), release docs (#106), master
   sync PR #110 (`881ab6c`); entry `/assets/index-6lFLg-xR.js`, `indexSha256 de7d297b…`. Nine
   releases on disk; rollback predecessor `0.80.0-51fa4cfeece9`.
+- **`0.80.1-4cc1008d71f8`** (2026-12-16T12:28:25.069Z) — first publish from a master stage-delivery
+  PR (#117, `4cc1008`): dependency upgrades (#101–#103), Renovate release-age safeguards (#114/#116),
+  PR hygiene guard and workflow rules (#115); entry `/assets/index-BoqE8YfM.js`, `indexSha256
+  00a93138…7acec9`. Ten releases on disk; rollback predecessor `0.80.1-881ab6ce9afa` retained;
+  production verification PASS.
 
 ## Drill log (P7.7 · 2026-12-13)
 
@@ -87,7 +92,8 @@
   the 0.80.0 health audit checked `/`, `/assets/*`, 404, SPA fallback, `/sw.js` and `/manifest.webmanifest`
 - Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
-  `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`
+  `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8` (docs `bb77de6`
+  records the live release; `b8a26fe` aligns process docs with stage-delivery PRs)
 
 ## Error reporting (Sentry)
 

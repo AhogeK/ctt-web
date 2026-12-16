@@ -32,9 +32,9 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Verification baseline
 
 Checked **2026-12-16** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.80.1-881ab6ce9afa` (commit `881ab6c…`, entry `/assets/index-6lFLg-xR.js`, indexSha256
-`de7d297b…`, createdAt 11:20:38Z; nine releases on disk, rollback predecessor
-`0.80.0-51fa4cfeece9`), the six headers are
+`0.80.1-4cc1008d71f8` (commit `4cc1008…`, entry `/assets/index-BoqE8YfM.js`, indexSha256
+`00a93138…7acec9`, createdAt 12:28:25Z; ten releases on disk, rollback predecessor
+`0.80.1-881ab6ce9afa`, production verification PASS), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with the headers repeated and `Cache-Control: no-cache` and the
 manifest type `application/manifest+json`. The 0.80.0 health audit also passed on `/assets/*`, a 404
@@ -53,7 +53,8 @@ synced README, docs and `.plans/` to the live `0.80.0` (six releases on disk, ro
 `0.79.3-4e2de7d00564`, five post-cutover publishes, corrected 2026-12-15 dates; historical drill logs
 untouched) after a plan drift audit found 7 stale statements; #78 then synced master. The live
 release has since moved to `0.80.0-c2e1c7a7308b`, then `0.80.0-51fa4cfeece9`, then
-`0.80.1-881ab6ce9afa` on 2026-12-16 (docs updated with it). `docs/operations.md`
+`0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8` on 2026-12-16 (docs updated with it; `b8a26fe`
+aligns process docs with stage-delivery PRs, `bb77de6` records the live release). `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change.
