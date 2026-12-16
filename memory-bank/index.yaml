@@ -51,6 +51,7 @@ files:
   - memory-bank/archives/2026-12-16-progress-trim-6.md
   - memory-bank/archives/2026-12-16-progress-trim-7.md
   - memory-bank/archives/2026-12-16-ai-workflow-practices-trim.md
+  - memory-bank/archives/2026-12-17-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -203,6 +204,7 @@ entries:
       - '动手前三问 / 收尾五问'
       - '合并前怎么核对清单未勾项（grep -c）'
       - '依赖 PR 为什么要过 frozen install（minimumReleaseAge）'
+      - 'CI/PR/release 状态怎么陈述，合并后盯哪个 run'
     read_when: '任何一轮工作的流程判断 · 合并 PR / 处理依赖更新'
     source_of_truth: '见该领域 meta.md 的核对基线'
 

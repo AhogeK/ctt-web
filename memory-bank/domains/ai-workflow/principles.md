@@ -1,13 +1,13 @@
 # ai-workflow — principles
 
-## P1. User-reported state is ground truth; do not re-verify it
+## P1. User-reported state is ground truth; recorded state must be re-sourced
 
-If the user says "the panel is empty" or "colours do not match", that is data. Spend effort
-explaining and fixing it, not reproducing it to convince yourself. Re-running a check the user
-already performed wastes the turn and reads as not listening.
+If the user says "the panel is empty" or "colours do not match", that is data: explain and fix it,
+not reproduce it. Re-running a check the user performed wastes the turn and reads as not listening.
 
-Corollary: *my* claims get the opposite treatment — they need evidence (measured value, screenshot,
-test output) before being stated as fact.
+Corollary: *my* claims need evidence (measured value, screenshot, test output) before being stated
+as fact. For recorded external state (CI, PR, release, queue), verify a user report immediately
+against the source of truth, never argue from cache; re-query status at speak time with timestamp.
 
 ## P2. Discussion is not instruction; task instruction is not commit authorization
 

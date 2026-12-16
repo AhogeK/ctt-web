@@ -50,9 +50,11 @@ evidence, resource ownership, read-only boundaries.
 
 ## Verification baseline
 
-- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-16**
-  (`AGENTS.md` §2.3/§4.7/§5 PR hygiene workflow + fixed roles, Renovate release-age config, exact
-  `minimumReleaseAgeExclude` allow-list, system-clock rule, owner sweep)
+- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-17**
+  (`AGENTS.md` §5 fresh CI/PR/release status queries, post-merge master push run watcher, lane run-id
+  handoff; `docs/dev-handbook.md` §4.10; `ai-workflow` practices/principles P1; earlier 2026-12-16:
+  PR hygiene workflow + fixed roles, Renovate release-age config, exact `minimumReleaseAgeExclude`
+  allow-list, system-clock rule, owner sweep)
 - Coverage — Commit/branch procedure against `AGENTS.md` §2.1/§2.2 and the actual git history; verification recipes
   run; the `.sisyphus/` helper scripts and test-account registry read directly
 - Known drift — `scenarios.md` S11 still says "refresh line count" for `index.yaml`; current AGENTS §1.1 and

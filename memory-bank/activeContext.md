@@ -1,3 +1,10 @@
+- **CI 状态回源与合并后 watcher 规则（2026-12-17）**：主 agent 在 CI 已过后仍据旧工具输出反复报告
+  「CI still pending / waiting」，用户截图指出后才更正。AGENTS §5 与 `docs/dev-handbook.md` §4.10 新增：
+  CI/PR/release/队列状态必须说话前当场重查并引用 UTC 时间戳与 run/PR id；合并 master 阶段交付 PR 后
+  立即取 master push run id 并起后台 watcher 再交发布 lane（不等已合并 PR 的 PR-run checks）；lane
+  只接收 run id/事件，不接收「等 CI 绿」轮询；用户报告状态立即回源核实并更正记录。
+  `domains/ai-workflow/practices.md`、`principles.md` P1、`meta.md` 同步；公共 `~/.omp/agent/AGENTS.md`
+  §6 加通用规则。
 - **0.80.5 阶段交付 #140（develop #139）· 生产 0.80.5-1de137848f84（2026-12-17）**：master `1de1378`
   合并阶段交付 PR #140（交付 develop PR #139），修复 DashboardFilters 自定义范围标签改用共享
   `Label` 组件并补组件测试；版本 0.80.5；生产发布 `0.80.5-1de137848f84`，entry
@@ -105,4 +112,6 @@
 - `memory-bank/archives/2026-12-16-activeContext-trim-4.md` — 2026-11 认证与登录演进（v0.73.0–v0.78.0）原文 ✓。
 - `memory-bank/archives/2026-12-16-activeContext-trim-5.md` — 2026-12-16 早期依赖/Sonar/vue-router 与
   0.79.x 发布、P7.7 切流、条款/资料页、旧门禁等原文 ✓。
+- `memory-bank/archives/2026-12-17-ai-workflow-practices-trim.md` — 2026-10-02 测试/截图坑与 2026-09-30
+  提交三坑原文（为 2026-12-17 CI 状态规则腾出 practices 200 行上限）✓。
 - 归档惯例：维持 200 行上限，溢出即裁剪 ✓。
