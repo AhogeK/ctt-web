@@ -77,9 +77,18 @@
     `interval:` on the next VueUse bump; type-check is what surfaced it, tests could not (the view's spec mocks
     `useNow` wholesale, so a dead clock would still pass).
   - **typescript 6.0.3 exact** — `-L` installs 7.x every run (re-confirmed 2026-09-25/10-09/10-18/10-27
-    ⇒ re-pin `pnpm add -D typescript@6.0.3 --save-exact`). Test by running: 7.0.2 under vue-tsc@latest
-    3.3.13 throws `ERR_PACKAGE_PATH_NOT_EXPORTED` for `./lib/tsc` at `resolveTscPath`, and
-    `@typescript-eslint/*` peers cap at `<6.1.0`. Upgrade once Vue supports it and the full gate is green.
+    ⇒ re-pin `pnpm add -D typescript@6.0.3 --save-exact`). Empirically re-tested in an isolated
+    worktree off `origin/develop` on **2026-12-16** with **typescript 7.0.2** and **vue-tsc 3.4.2**
+    (then current latest; vue-tsc declares only `typescript >=5.0.0`, which is misleading):
+    - `pnpm peers check`: `@volar/typescript@2.4.33` and `@volar/language-service@2.4.33` want
+      `typescript <7` (unmet peer).
+    - `pnpm type-check` (`vue-tsc --build`) and `pnpm build` hard-fail:
+      `ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc' is not defined by "exports" in
+      .../typescript/package.json` at `vue-tsc/index.js` `resolveTscPath` (line 100); TS 7's
+      `exports` only exposes `.`, `./package.json` and `./unstable/*`.
+    - Re-evaluation trigger: wait for TS7-compatible `vue-tsc` / `@volar/typescript` releases,
+      verified with `pnpm view @volar/typescript@latest peerDependencies` no longer capping `<7`
+      (and vue-tsc resolving tsc), then re-run the full gate. Keep 6.0.3 until then.
   - **vitest + @vitest/coverage-v8 follow vite-plus's hard pin** — the number changes with the
     toolchain, the rule does not. `0.3.x`→4.1.11 (and `-L`'s 5.0.1 caused a dual-instance peer
     conflict); `1.0.0-rc.0`→5.0.1; `1.1.0`→5.0.3; **`1.3.0` and `1.4.0`→5.0.5** (verified 2026-10-27
