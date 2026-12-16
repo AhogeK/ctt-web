@@ -16,13 +16,6 @@ import { ref, computed, getCurrentScope, onScopeDispose } from 'vue'
 /** The scene element, bound by `AuthLayout.vue`. */
 const underglowSceneEl: { value: HTMLElement | null } = { value: null }
 
-/**
- * Margin the emitter's box carries beyond the card on every side. It must exceed the light's own
- * reach (110px radius with its last stop at 80% = 88px, plus the 24px blur) so the energy reaches
- * zero before the box's edge — a box that ends mid-falloff reads as an invisible wall.
- */
-export const UNDERGLOW_BOX_MARGIN = 136
-
 function scene(): HTMLElement | null {
   return underglowSceneEl.value ?? (document.querySelector('.auth-3d-scene') as HTMLElement | null)
 }

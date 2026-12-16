@@ -275,7 +275,6 @@ const zhCN: Messages = {
       completing: '正在完成登录……',
       title: '登录未完成',
       home: '返回首页',
-      codeLabel: '错误代码：',
       sessionExpired: '授权会话已过期，请重试。',
       githubFailed: 'GitHub 授权失败，请重试。',
       linkedOther: '这个 GitHub 账号已关联到其他用户。',
@@ -800,16 +799,12 @@ const zhCN: Messages = {
     common: {
       total: '合计',
       noCoding: '无编码',
-      codingTime: '编码时长',
       vs: '对比',
-      daily: '每日',
       avg: '平均 {value}',
       coded: '编码 {value}',
       scrollMore: '向下滚动查看更多',
       others: '其他',
       shadeHint: '· 色深随窗口峰值变化',
-      less: '少',
-      more: '多',
     },
     weekdaysLong: {
       mon: '周一',
@@ -860,7 +855,6 @@ const zhCN: Messages = {
     },
     weekHour: {
       weekdayPlural: '{name}',
-      shadeHint: '· 色深随窗口峰值变化',
       aria: '每周各时段活跃度，{cells} 个格子，{weekdays} 个工作日 × 24 小时的平均编码时长',
       avgAcross: '平均 {value} · 共 {count} 个{weekday}',
       hourValue: '{value} 小时',
@@ -927,12 +921,10 @@ const zhCN: Messages = {
       regenerate: '重新生成恢复码',
       setup: {
         title: '开启双因素认证',
-        passwordTitle: '请输入密码',
         passwordHint: '第二因素有多可靠，取决于开启它的这一步。',
         passwordLabel: '密码',
         passwordRequired: '请输入密码后继续。',
         passwordPlaceholder: '请输入当前密码',
-        secretTitle: '把这段密钥添加到验证器',
         secretHint: '把这个账号添加到你的验证器应用。',
         qrLabel: '验证器应用用的二维码',
         scanHint:
