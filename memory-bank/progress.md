@@ -109,6 +109,14 @@
   5 版；回滚前驱 `0.80.1-4cc1008d71f8`；生产验证 PASS。
 - **文档**：`5dd8956` 记录 live release `0.80.3-1bc191a2a982`（README、operations、release、security）。
 
+## 发布 tag/Release 与 release 分支策略（2026-12-17）
+- **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
+  `v<package.json version>` 并推送，再建同名 GitHub Release（含 release notes）；tag/Release 不可变；
+  tag 不得指向后续仅 CI/文档的 master commit。
+- **分支**：`master` 是稳定发布线；单活跃线不建长期 `release/<major>.<minor>`；仅并行维护旧版本线
+  （hotfix/backport）时建发布分支并在该分支打 tag。落点：`docs/release.md` §2 item 7 / §3.7、AGENTS §6、
+  `domains/release/`；首个 tag 为 `v0.80.3`（`1bc191a`）。
+
 ## Leaderboard 领域沉淀（issue #119 · 2026-12-16）
 - **决定**：创建 `memory-bank/domains/leaderboard/` 独立领域，承接排行榜页面策略、单位/格式化、GROWTH 语义、
   零分排除、占位加载、语言榜、分页/跳转、路由与 E2E 夹具知识；`backend-contract` 只保留端点指针。

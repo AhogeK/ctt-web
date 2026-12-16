@@ -38,6 +38,14 @@ is a design defect of that location, not a browser cache.
 the invariants and the traps; if the two disagree about a command, the doc is the procedure and the
 domain is stale — unless the drift is about who owns production, which is P1.
 
+## P8. A published tag is immutable and names the deployed commit
+
+The release's identity is the annotated tag `v<version>` on the exact master commit that produced the
+deployed artifact, together with the GitHub Release titled `v<version>`. A published tag is never
+moved, deleted or reused; a later CI/docs-only master commit is not the deployed build. `master` is
+the only stable release line; a `release/<major>.<minor>` branch exists only while an older line is
+maintained in parallel (hotfix/backport), never for the single active line.
+
 ## P7. An installed worker holds the release it precached
 
 `current` decides what the network serves; a service worker decides what an installed browser

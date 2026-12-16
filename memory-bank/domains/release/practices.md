@@ -134,3 +134,19 @@ and the tests read the same module); the operator-facing contract is `docs/opera
 - **The two new locations repeat the six headers** (§2, §3). Verify `sw.js` and the manifest with
   `curl -sI`: `cache-control: no-cache` on both, `content-type: application/manifest+json` on the
   manifest, and the six headers present on both routes.
+
+## 9. Release tags, GitHub Releases, and release branches
+
+- **After §3.4 production verification passes**, tag the commit `release.json` names (`commit`, equal
+  to the build summary's `sha`), not current `origin/master`:
+  `git tag -a "v<version>" <commit> -m "Release <version>"`, push the tag, then create a GitHub
+  Release titled `v<version>` with release notes (`gh release create "v<version>" --verify-tag ...`).
+  A later CI or docs-only master commit is not the deployed build.
+- **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
+  by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
+- **Branches:** `master` is the stable release branch. Do not create a long-lived
+  `release/<major>.<minor>` branch for the single active line; create one only when maintaining an
+  older line in parallel (hotfix/backport), and tag releases on that branch too. Rationale: GitHub
+  Releases are built around an immutable Git tag (GitHub Docs, "About releases"); Git Flow release
+  branches are short-lived stabilisation branches merged back, not permanent parallel branches.
+- Commands and evidence field: `docs/release.md` §3.7 and §6.

@@ -8,9 +8,10 @@ is switched and rolled back, and who owns the security headers on the document p
 Owned facts: access-host topology, release-tree layout (`releases/<version>-<short-sha>` + `current`),
 where production repeats the security header set, the cutover drill record, the browser-side
 observability path (Sentry ingest allowance in the document CSP, release identity and source-map upload),
-and the service worker's release semantics — what an installed browser keeps, why a rollback does not
-reach it, and how the self-destruct kill switch is published. Header values and the `add_header`
-inheritance rule live in `docs/security.md` §2–§3.
+the service worker's release semantics — what an installed browser keeps, why a rollback does not
+reach it, and how the self-destruct kill switch is published — and the immutable release tag/GitHub
+Release rule plus the release-branch policy (`master` is the stable line). Header values and the
+`add_header` inheritance rule live in `docs/security.md` §2–§3.
 
 Not this domain: the backend API (`backend-contract`), the build and bundle budget (CI gates), local
 `pnpm dev`, and the release procedure itself — that is `docs/release.md`, this domain only points at it.
@@ -56,7 +57,9 @@ untouched) after a plan drift audit found 7 stale statements; #78 then synced ma
 release has since moved to `0.80.0-c2e1c7a7308b`, then `0.80.0-51fa4cfeece9`, then
 `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then `0.80.3-1bc191a2a982` on 2026-12-16 (docs
 updated with it; `b8a26fe` aligns process docs with stage-delivery PRs, `bb77de6` records the prior
-live release, `5dd8956` records 0.80.3). `docs/operations.md`
+live release, `5dd8956` records 0.80.3). On 2026-12-17 `docs/release.md` gained the post-verification
+annotated-tag/GitHub-Release procedure (§3.7), the tag immutability rule, and the release-branch
+policy (§2 item 7); first tag is `v0.80.3` at `1bc191a`. `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change.

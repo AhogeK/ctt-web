@@ -76,6 +76,9 @@
   API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles,
   docs refresh); entry `/assets/index-sCrT7EV5.js`, `indexSha256 5fd59875…7526a9`. Eleven releases on
   disk; rollback predecessor `0.80.1-4cc1008d71f8`; production verification PASS.
+- **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
+  `0.80.3-1bc191a2a982` commit) and GitHub Release titled `v0.80.3`; tagging and release-branch rules
+  added to `docs/release.md` §2 item 7 and §3.7 on 2026-12-17.
 
 ## Drill log (P7.7 · 2026-12-13)
 
@@ -89,6 +92,9 @@
 ## Links (evidence)
 
 - Release procedure and rollback commands — `docs/release.md`
+- GitHub Releases and tags model —
+  <https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases>
+- Git Flow release-branch role — <https://nvie.com/posts/a-successful-git-branching-model/>
 - Header values and the inheritance rule — `docs/security.md` §2–§3
 - Operations, health checks and failure triage — `docs/operations.md`
 - Release tooling — `scripts/release.sh`, `scripts/rollback.sh`

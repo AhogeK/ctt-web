@@ -1,3 +1,8 @@
+- **发布 tag/Release 与分支规则（2026-12-17）**：`docs/release.md` §3.7 增加生产验证后在已部署 master
+  commit 上打 annotated tag `v<version>`、推送并建同名 GitHub Release（含 notes）的步骤；tag/Release
+  不可变，禁指向后续仅 CI/文档的 master commit。§2 item 7 明确 `master` 为稳定发布线，单活跃线不建
+  长期 `release/<major>.<minor>`，仅并行维护旧线（hotfix/backport）时建并同样打 tag。AGENTS §6 同步；
+  `v0.80.3` 已在 `1bc191a` 打 annotated tag 并建 GitHub Release。细节 → `domains/release/`。
 - **0.80.3 阶段交付 #132 · 生产 0.80.3-1bc191a2a982（2026-12-16）**：master `1bc191a` 合并 PR #132
   （阶段交付：SonarCloud 仅 master 工作流、重发验证 hCaptcha token、API key 2FA code、仪表盘降动效与
   tooltip 转义、可访问密码显隐切换、版本 0.80.3 与文档刷新）；生产发布 `0.80.3-1bc191a2a982`，entry

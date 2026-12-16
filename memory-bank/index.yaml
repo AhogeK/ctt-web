@@ -265,7 +265,9 @@ entries:
       - 'PWA 发了以后怎么回滚，为什么回滚到旧版对已安装的浏览器无效'
       - 'kill switch（VITE_PWA_SELF_DESTROY）怎么发、发布后核对什么'
       - 'sw.js / manifest.webmanifest 的 Cache-Control 与 MIME 由谁下发'
-    read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报 · 发版或回滚 PWA'
+      - '发布后怎么打 tag / 建 GitHub Release，tag 能否移动'
+      - '什么时候才建 release/<major>.<minor> 分支'
+    read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报 · 发版或回滚 PWA · 打 tag/建 Release'
     source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'
 
   - id: 'domain.leaderboard'
