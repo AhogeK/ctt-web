@@ -1129,6 +1129,7 @@ const en = {
         scopeRequired: 'At least one scope is required',
         expiresInvalid: 'Expiration must be a valid date and time',
         expiresFuture: 'Expiration must be in the future',
+        codeMax: 'Verification code must not exceed 64 characters',
       },
     },
     common: {
