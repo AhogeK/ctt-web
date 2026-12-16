@@ -1,3 +1,13 @@
+- **依赖合并 #72/#85 · 待办 #101（2026-12-16）**：PR #72（`d1da021`）`@lucide/vue` 1.91.0→1.92.0、
+  PR #85（`cd8ff39`）`tw-animate-css` 1.4.0→1.5.0 均 squash 合入 develop（2026-12-16T10:26Z）；门禁绿，
+  含 landing e2e 33 passed。develop head `cd8ff39`；master 同步 PR（#104，另一 lane）进行中。
+  #101 vue ecosystem 组（`vue-i18n` 11.5.0→11.5.2、`vue-tsc` 3.4.1→3.4.2）仍开，被 pnpm
+  `minimumReleaseAge` 24h 拦：vue-tsc 3.4.2 发布于 2026-12-16T01:24Z（2026-12-17T01:24Z 后可合），
+  vue-i18n 11.5.2 发布于 2026-12-16T05:46Z（2026-12-17T05:46Z 后可合）。
+
+- **外部 AGENTS.md 重构获独立审查通过（2026-12-16）**：多审阅者独立审查通过公开的 `AGENTS.md` 重构
+  （仓库外 `~/.omp/agent/AGENTS.md`）；ctt-web 的 `AGENTS.md` 未因此改动。
+
 - **vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）**：PR #91（`d544fc8`）`5.4.0 exact → 5.7.1`，并移除
   `.github/renovate.json` 的 vue-router hold 规则（回 vue ecosystem 组）。根因：vue-router 5.5.0 scroll
   restoration 从内存 `Map` 改为 `sessionStorage`（`save scroll positions in sessionStorage instead of
@@ -12,27 +22,16 @@
   只同步依赖清单（`package.json` + `pnpm-lock.yaml`）到 master，master 全量 CI 绿 13m19s、SonarCloud 检查通过、
   `check-master-clean` 通过、与 develop 字节一致。**未重新发布生产**（仅 devDeps，bundle 未变）。
   SonarCloud AutoScan 已在 PR/push 生效（P7.9 完成）；PR #84 合入 master `d7dedd8`（`docs/dev-handbook.md` AutoScan 行）。
-  Renovate 队列：#72 `@lucide/vue` 1.92.0 于 2026-12-16T06:10Z 清；#85 `tw-animate-css` 1.5.0 于
-  2026-12-16T08:07Z 清；`vue-router` 已解钉 5.7.1（PR #91 / #77 关，见上）。
+  Renovate 队列：#72/#85 已合入 develop（见上）；#101 vue ecosystem 等 pnpm 24h 门（见上）；
+  `vue-router` 已解钉 5.7.1（PR #91 / #77 关，见上）。
 
 - **SonarQube Cloud 接入（2026-12-16 · P7.9 收口）**：org `ahogek`（Free 计划、无支付方式），GitHub App 仅授权
   `ctt-web` 仓库；项目 `AhogeK_ctt-web`（公开）走 AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、
   无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues、重复率 8.9%、覆盖率暂无数据、
   安全评级 C、1 条分析 warning、质量门禁未计算。推送即自动分析，PR 新推送同跑。
 
-- **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75（2026-12-15）**：线上 `release.json` 实读 `0.80.0-c2e1c7a7308b`
-  （master `c2e1c7a`、PR #78 过滤式同步；entry `/assets/index-BPBPxx6E.js`、`indexSha256 33af9562…`、createdAt
-  15:31:02Z；七版在盘、回滚前驱 `0.80.0-f8c72b5f9eb8`）。PR #75（`bbebdb4`）：vue 3.5.47 · vue-i18n 11.5.0 ·
-  vue-echarts 8.4.0 · vue-sonner 2.1.0 · vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；
-  `vue-router` 当时精确钉 5.4.0 规避 #77（已于 2026-12-16 解钉，见上）；pnpm 12.11.2 内置
-  `minimumReleaseAge` 24h ⇒ 过新包 frozen install 被拦。#73 文档同步 / #74 记忆同步已合。
-
-- **文档同步 #73 + 生产健康与计划漂移审计（2026-12-15/16）**：PR #73（`eb0e837`）把 README /
-  `docs/operations.md` / `docs/release.md` / `docs/security.md` / 开发计划的现状声明同步到线上
-  `0.80.0-f8c72b5f9eb8`（六版在盘、回滚前驱 `0.79.3-4e2de7d00564`、切流后五笔发布；历史演练记录未改）。
-  计划漂移审计查出 **7 处过期陈述**，同 #73 修掉（Renovate 历史纠正 #62/#63/#66/#67/#68；0.80.0 相关日期
-  统一为 **2026-12-15**）。0.80.0 生产健康审计通过：`release.json` 与 `index.html` hash 一致；六安全头覆盖
-  `/`、`/assets/*`、404、SPA fallback 及 `/sw.js`、`/manifest.webmanifest`（后两者 `no-cache`、MIME 正确）。
+- **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · 文档同步 #73 与审计（2026-12-15/16）**：
+  原文 → `archives/2026-12-16-activeContext-trim-3.md`。
 - **生产发布 0.80.0 · PWA 上线（2026-12-15）**：`current` = `0.80.0-f8c72b5f9eb8`，entry
   `/assets/index-C_khcvCd.js`、`indexSha256 c2ba9d13…`；回滚目标 `0.79.3-4e2de7d00564` 在盘。内容：PWA（P7.9 ☑）、
   Sentry localhost 守卫（#60）、日额度 429 文案（#61）、Lighthouse 门稳定化（#65）、依赖五笔、master 同步（#69）。
@@ -196,4 +195,5 @@
   批量撤销与收口复核原文 ✓。
 - `memory-bank/archives/2026-12-16-activeContext-trim.md` — 全项目安全审查（v0.75.2–v0.76.0）与隐私/Cookie 说明原文 ✓。
 - `memory-bank/archives/2026-12-16-activeContext-trim-2.md` — 0.79.3 Sentry 验收与 0.79.1 发布原文 ✓。
+- `memory-bank/archives/2026-12-16-activeContext-trim-3.md` — 0.80.0 切流/依赖刷新 #75 与文档同步 #73 审计原文 ✓。
 - 归档惯例：维持 200 行上限，溢出即裁剪 ✓。

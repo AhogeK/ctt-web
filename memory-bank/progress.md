@@ -152,20 +152,8 @@
   `eslint-plugin-playwright` 2.12.3，违反 pnpm 12 **内置** `minimumReleaseAge`（不是 workspace 规则）⇒
   develop frozen install 红，回退 2.12.2（#68）。
 
-## 生产 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · issue #77（2026-12-15）
-- **线上 0.80.0-c2e1c7a7308b**：master `c2e1c7a`（PR #78 过滤式同步），entry `/assets/index-BPBPxx6E.js`、
-  `indexSha256 33af9562…`、createdAt 15:31:02Z；七版在盘，回滚前驱 `0.80.0-f8c72b5f9eb8`。
-- **PR #75（`bbebdb4`）**：vue 3.5.47 · vue-i18n 11.5.0 · vue-echarts 8.4.0 · vue-sonner 2.1.0 ·
-  vite-plus 1.10.0 集群 · vitest 5.1.2 · jest-dom 8.0.0 · jsdom 31.3.0；`vue-router` 精确钉 5.4.0。
-- **issue #77**：vue-router 5.5.0+ 同 URL reload 恢复滚动 ⇒ 落地页 reveal e2e 两测失败；曾钉 5.4.0，PR #91 解钉 5.7.1（见下）。
-- **pnpm `minimumReleaseAge`**：12.11.2 内置 24h，过新包在 frozen install 被拦；#70 等满 24h 门后合并（见下），#72 待清。
-
-## 文档同步 #73 与审计（2026-12-15/16）
-- **PR #73（`eb0e837`）**：README / `docs/operations.md` / `docs/release.md` / `docs/security.md` 与开发计划同步到
-  线上 `0.80.0-f8c72b5f9eb8`：六版在盘、回滚前驱 `0.79.3-4e2de7d00564`、切流后五笔发布；历史演练记录未改。
-- **计划漂移审计**：7 处过期陈述由 #73 修正（Renovate 历史改为 #62/#63/#66/#67/#68；0.80.0 日期统一 2026-12-15）。
-- **0.80.0 生产健康审计通过**：`release.json` 与 served `index.html` hash 一致；六安全头覆盖 `/`、`/assets/*`、
-  404、SPA fallback 以及 `/sw.js`、`/manifest.webmanifest`（后两者 `Cache-Control: no-cache`、MIME 正确）。
+## 生产 0.80.0 切流与文档同步（2026-12-15/16）
+- 原文 → `archives/2026-12-16-progress-trim-5.md`。
 
 ## SonarQube Cloud 接入（2026-12-16 · P7.9 收口）
 - **owner 侧完成**：org `ahogek`（Free 计划、无支付方式）；GitHub App 仅授权 `ctt-web` 仓库；项目
@@ -181,14 +169,26 @@
   master 全量 CI 绿 13m19s、SonarCloud 检查通过、`check-master-clean` 通过、与 develop 字节一致。
 - **PR #84（master `d7dedd8`）**：`docs/dev-handbook.md` 补 SonarCloud AutoScan 说明；AutoScan 已在 PR/push 生效。
 - **无生产重发布**：仅 devDependencies，bundle 未变。
-- **Renovate 队列**：#72 `@lucide/vue` 1.92.0 清于 2026-12-16T06:10Z；#85 `tw-animate-css` 1.5.0 清于
-  2026-12-16T08:07Z；`vue-router` 已解钉 5.7.1（PR #91 / #77 关，见下）。
+- **Renovate 队列**：#72/#85 已合入 develop（见下）；#101 vue ecosystem 等 pnpm 24h 门（见下）；
+  `vue-router` 已解钉 5.7.1（PR #91 / #77 关，见下）。
 
 ## vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）
 - **PR #91（`d544fc8`）**：`vue-router` `5.4.0` → `5.7.1`；移除 Renovate hold 规则（回 vue ecosystem 组）；pnpm 12.29.0 见 #87。
 - **根因/修法**：vue-router 5.5.0 将 scroll restoration 由内存 Map 改为 sessionStorage（同 URL reload 恢复滚动）；
   `e2e/landing/composition.spec.ts` 加 `loadFreshPage`（reload 前 `scrollTo(0,0)`，断言未改），已核实 reveal 渲染正确。
 - **验证（PR head）**：frozen install · peers · type-check · unit 156 文件/1932 · lint · i18n · build · e2e 205 ✓。
+
+## 依赖合并 #72/#85 · 待办 #101（2026-12-16）
+- **PR #72（`d1da021`）**：`@lucide/vue` 1.91.0 → 1.92.0，squash 合入 develop（2026-12-16T10:26Z）；
+  门禁绿，含 landing e2e 33 passed。
+- **PR #85（`cd8ff39`）**：`tw-animate-css` 1.4.0 → 1.5.0，squash 合入 develop（2026-12-16T10:26Z）；
+  门禁绿，含 landing e2e 33 passed。
+- **develop head `cd8ff39`**；master 同步 PR（#104，另一 lane）进行中。
+- **PR #101（vue ecosystem 组）仍开**：`vue-i18n` 11.5.0 → 11.5.2、`vue-tsc` 3.4.1 → 3.4.2；被 pnpm
+  `minimumReleaseAge` 24h 拦：vue-tsc 3.4.2 发布于 2026-12-16T01:24Z（2026-12-17T01:24Z 后可合），
+  vue-i18n 11.5.2 发布于 2026-12-16T05:46Z（2026-12-17T05:46Z 后可合）。
+- **外部 AGENTS.md 重构获多审阅者独立审查通过**（仓库外 `~/.omp/agent/AGENTS.md`）；
+  ctt-web 的 `AGENTS.md` 未因此改动。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
