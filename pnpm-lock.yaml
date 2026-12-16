@@ -240,7 +240,7 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(echarts@6.1.0)(vue@3.5.47(typescript@6.0.3))
       vue-i18n:
-        specifier: ^11.5.2
+        specifier: ^11.5.0
         version: 11.5.2(vue@3.5.47(typescript@6.0.3))
       vue-router:
         specifier: 5.7.1
@@ -355,7 +355,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.12)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.2)(jiti@2.7.0)(terser@5.51.4)(typescript@6.0.3)(vue-tsc@3.4.2(typescript@6.0.3))(yaml@2.9.1))(jsdom@31.3.0)
       vue-tsc:
-        specifier: ^3.4.2
+        specifier: ^3.4.1
         version: 3.4.2(typescript@6.0.3)
       workbox-window:
         specifier: 7.4.1
