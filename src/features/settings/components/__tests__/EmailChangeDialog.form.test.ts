@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import EmailChangeDialog from '../EmailChangeDialog.vue'
 
 /**
@@ -74,17 +75,6 @@ interface ExposedForm {
   errors: { value: Record<string, string> }
 }
 
-function exposedForm(wrapper: ReturnType<typeof mount>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
-}
-
 // ==========================================
 // Tests
 // ==========================================
@@ -144,7 +134,7 @@ describe('EmailChangeDialog (real form integration)', () => {
     await emailInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.email).toBe('new@example.com')
+    expect(exposedForm<ExposedForm>(wrapper).values.email).toBe('new@example.com')
 
     await submitViaSetupState(wrapper)
 
@@ -180,7 +170,7 @@ describe('EmailChangeDialog (real form integration)', () => {
     await passwordInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.password).toBe('CurrentPass123!')
+    expect(exposedForm<ExposedForm>(wrapper).values.password).toBe('CurrentPass123!')
 
     await submitViaSetupState(wrapper)
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithQuery } from '@/test/mount-with-query'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import DisplayNameDialog from '../DisplayNameDialog.vue'
 
 /**
@@ -72,17 +73,6 @@ interface ExposedForm {
   values: { displayName: string }
 }
 
-function exposedForm(wrapper: ReturnType<typeof mountWithQuery>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mountWithQuery>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
-}
-
 describe('DisplayNameDialog (real form integration)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -113,7 +103,7 @@ describe('DisplayNameDialog (real form integration)', () => {
     await wrapper.setProps({ open: true })
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.displayName).toBe('Ada Lovelace')
+    expect(exposedForm<ExposedForm>(wrapper).values.displayName).toBe('Ada Lovelace')
     expect((wrapper.find('[data-testid="display-name-input"]').element as HTMLInputElement).value).toBe('Ada Lovelace')
     wrapper.unmount()
   })
@@ -147,7 +137,7 @@ describe('DisplayNameDialog (real form integration)', () => {
     await submitViaSetupState(wrapper)
 
     expect(mockUpdateDisplayName).not.toHaveBeenCalled()
-    expect(exposedForm(wrapper).values.displayName).toBe('x')
+    expect(exposedForm<ExposedForm>(wrapper).values.displayName).toBe('x')
     wrapper.unmount()
   })
 
