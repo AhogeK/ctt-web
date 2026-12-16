@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import DashboardFilters from '../DashboardFilters.vue'
+import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import type { DateRangePreset } from '../../composables/useDashboardFilters'
 
@@ -12,10 +13,6 @@ vi.mock('@lucide/vue', async (importOriginal) => {
     CalendarRange: { template: '<svg data-testid="icon-calendar" />' },
   }
 })
-
-vi.mock('@/components/ui/label', () => ({
-  Label: { template: '<label><slot /></label>' },
-}))
 
 vi.mock('@/composables/useDevices', () => ({
   useDevices: () => ({
@@ -82,6 +79,21 @@ describe('DashboardFilters', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-testid="custom-range"]').exists()).toBe(false)
     expect(wrapper.emitted('applyPreset')).toEqual([['month']])
+  })
+
+  it('renders the custom-range labels with the shared Label component and no unresolved warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const wrapper = mountFilters({ preset: 'custom' })
+
+      expect(wrapper.findAllComponents(Label)).toHaveLength(2)
+      expect(wrapper.findAll('label[data-slot="label"]')).toHaveLength(2)
+      expect(wrapper.get('label[data-slot="label"][for="dash-start"]').text()).toBe('Start')
+      expect(wrapper.get('label[data-slot="label"][for="dash-end"]').text()).toBe('End')
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('Failed to resolve component: Label')
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('emits range updates from the start/end date inputs', async () => {
