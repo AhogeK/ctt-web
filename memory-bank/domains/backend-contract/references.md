@@ -34,6 +34,13 @@ All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsControl
 - `GET /stats/achievements` — `timezoneOffset` only — **67 badges / 8 families** (`Achievement.java`,
   `AchievementType.java`); progress per (family, window), not per badge; `type`/`tier` included; see
   [`achievements`](../achievements/references.md).
+- **Leaderboard endpoints (`GET /leaderboard`, `GET /leaderboard/languages`)**: the server contract,
+  dimension × period matrix, score semantics, zero-score exclusion, language catalogue defaults and
+  all page-level policy/formatting/state guidance now live in
+  [`leaderboard/references.md`](../leaderboard/references.md) and
+  [`leaderboard/principles.md`](../leaderboard/principles.md). Re-read at ctt-server v0.125.10 on
+  2026-12-16; the endpoint requires `dimension`, periods depend on dimension (only `GROWTH` rejects
+  `ALL`), and illegal/partitioned combinations are HTTP 400 `COMMON_003`.
 
 ### Auth / account
 

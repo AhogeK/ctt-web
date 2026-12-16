@@ -12,6 +12,8 @@ the read-only backend repo.
 **Out of scope**:
 
 - How the data is drawn → [`dashboard-visualization`](../dashboard-visualization/meta.md)
+- Leaderboard page policy, score formatting, loading/paging/language-picker behavior →
+  [`leaderboard`](../leaderboard/meta.md)
 - Auth/session mechanics inside the app (guards, token storage, OAuth UI) → `systemPatterns.md` + `techContext.md`
 - The backend's own implementation choices — we read them, we never change them
 
@@ -64,6 +66,9 @@ source of truth to be read, never edited. Capability gaps are raised as a requir
   2FA-enabled accounts; auth resend-verification lacks `captchaToken` when hCaptcha is configured.
 - Stage-six endpoints — R1–R3 live at v0.87.1; batch revocation v0.88.0; contract re-verified at
   v0.125.10. Wiring rulings are in `progress.md` and `practices.md`.
+- Leaderboard (2026-12-16) — Re-read against ctt-server **v0.125.10**: the endpoint/DTO contract matches
+  the frontend schema; detailed page semantics and UI policy now live in
+  [`leaderboard`](../leaderboard/meta.md), with the endpoint map pointer kept in `references.md`.
 
 ### v0.125.10 audit (2026-12-16)
 
