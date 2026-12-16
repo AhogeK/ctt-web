@@ -336,7 +336,7 @@ done
 [ $# -ge 2 ] || { echo "fake ssh: missing host or command" >&2; exit 2; }
 host=$1
 shift
-[ "$host" = "dogyun-hk" ] || { echo "fake ssh: unexpected host $host" >&2; exit 2; }
+[ "$host" = "ctt-deploy@206.237.13.41" ] || { echo "fake ssh: unexpected host $host" >&2; exit 2; }
 cmd="$*"
 if [ -n "\${FAKE_SSH_FAIL_ON:-}" ] && [[ "$cmd" == *"$FAKE_SSH_FAIL_ON"* ]]; then
   if [ -n "\${FAKE_SSH_PARTIAL_DIR:-}" ]; then
@@ -344,6 +344,11 @@ if [ -n "\${FAKE_SSH_FAIL_ON:-}" ] && [[ "$cmd" == *"$FAKE_SSH_FAIL_ON"* ]]; the
     printf 'partial\\n' > "$FAKE_SSH_PARTIAL_DIR/index.html"
   fi
   echo "fake ssh: injected failure" >&2
+  exit 1
+fi
+if [ -n "\${FAKE_SSH_RUN_THEN_FAIL_ON:-}" ] && [[ "$cmd" == *"$FAKE_SSH_RUN_THEN_FAIL_ON"* ]]; then
+  bash -c "$cmd" || true
+  echo "fake ssh: executed then failed" >&2
   exit 1
 fi
 exec bash -c "$cmd"
@@ -506,7 +511,7 @@ function startAccessServer(t, fixture, { failNewHeaders = false } = {}) {
   })
 }
 
-function runPublishAccess(fixture, baseUrl, extraEnv = {}) {
+function runPublishAccess(fixture, baseUrl, extraEnv = {}, extraArgs = []) {
   return new Promise((resolve) => {
     const child = spawn(
       'bash',
@@ -519,7 +524,7 @@ function runPublishAccess(fixture, baseUrl, extraEnv = {}) {
         '--commit',
         fixture.commit,
         '--access-host',
-        'dogyun-hk',
+        'ctt-deploy@206.237.13.41',
         '--access-root',
         fixture.access,
         '--base-url',
@@ -528,6 +533,7 @@ function runPublishAccess(fixture, baseUrl, extraEnv = {}) {
         fixture.sshKey,
         '--known-hosts',
         fixture.knownHosts,
+        ...extraArgs,
       ],
       { env: { ...fixture.env, ...extraEnv } },
     )
@@ -549,7 +555,7 @@ void test('publish-access transports, flips and verifies a release', async (t) =
 
   const result = await runPublishAccess(fixture, baseUrl)
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, new RegExp(`published ${fixture.name} to dogyun-hk`))
+  assert.match(result.stdout, new RegExp(`published ${fixture.name} to ctt-deploy@206\\.237\\.13\\.41`))
   assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.name}`)
   assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
   assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'assets', 'index-test.js')))
@@ -595,4 +601,29 @@ void test('publish-access rolls production back and verifies the previous releas
   const last = requests[requests.length - 1]
   assert.equal(last.path, '/release.json')
   assert.equal(last.serving, fixture.previousName)
+})
+
+void test('publish-access restores staging current on an early validation failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl } = await startAccessServer(t, fixture)
+
+  const result = await runPublishAccess(fixture, baseUrl, {}, ['--version', '9.9.9'])
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /staged version '1\.2\.3' does not match expected '9\.9\.9'/)
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.previousName}`)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.previousName}`)
+})
+
+void test('publish-access keeps a release that current points at after an ambiguous flip failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl } = await startAccessServer(t, fixture)
+
+  const result = await runPublishAccess(fixture, baseUrl, {
+    FAKE_SSH_RUN_THEN_FAIL_ON: 'mv -T',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stderr, /current now points at/)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.name}`)
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.name}`)
 })

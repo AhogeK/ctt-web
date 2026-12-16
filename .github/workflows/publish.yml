@@ -136,6 +136,9 @@ jobs:
     if: github.repository == 'AhogeK/ctt-web' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

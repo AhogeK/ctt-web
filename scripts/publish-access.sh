@@ -4,7 +4,7 @@
 #
 #   scripts/publish-access.sh --version <x.y.z> --commit <40-hex> \
 #     --ssh-key <key> --known-hosts <known_hosts> \
-#     [--release-root /srv/ctt-web] [--release NAME] [--access-host dogyun-hk] \
+#     [--release-root /srv/ctt-web] [--release NAME] [--access-host ctt-deploy@206.237.13.41] \
 #     [--access-root /var/www/ctt.ahogek.com] [--base-url https://ctt.ahogek.com]
 #
 # The release name comes from the staging root's `current` symlink. The command fails before the
@@ -22,7 +22,7 @@ release_root=${RELEASE_ROOT:-/srv/ctt-web}
 release_name=${RELEASE_NAME:-}
 expected_version=${EXPECTED_VERSION:-}
 expected_commit=${EXPECTED_COMMIT:-}
-access_host=${ACCESS_HOST:-dogyun-hk}
+access_host=${ACCESS_HOST:-ctt-deploy@206.237.13.41}
 access_root=${ACCESS_ROOT:-/var/www/ctt.ahogek.com}
 base_url=${BASE_URL:-https://ctt.ahogek.com}
 ssh_key=${SSH_KEY:-}
@@ -37,7 +37,7 @@ Options:
   --release NAME         release directory name; must match staging current (env RELEASE_NAME)
   --version X.Y.Z        expected release version (env EXPECTED_VERSION)
   --commit SHA           expected 40-hex commit (env EXPECTED_COMMIT)
-  --access-host HOST     access host SSH alias (env ACCESS_HOST, default dogyun-hk)
+  --access-host TARGET   access host SSH target (env ACCESS_HOST, default ctt-deploy@206.237.13.41)
   --access-root DIR      access host serving root (env ACCESS_ROOT, default /var/www/ctt.ahogek.com)
   --base-url URL         production base URL (env BASE_URL, default https://ctt.ahogek.com)
   --ssh-key FILE         private key for the access host (env SSH_KEY)
@@ -62,21 +62,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$expected_version" ]] || die "--version is required"
-[[ "$expected_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-  die "expected version must look like X.Y.Z, got '$expected_version'"
-[[ "$expected_commit" =~ ^[0-9a-f]{40}$ ]] ||
-  die "expected commit must be a 40-character lowercase hex sha, got '$expected_commit'"
-[[ -n "$ssh_key" ]] || die "--ssh-key is required"
-[[ -r "$ssh_key" ]] || die "ssh key is not readable: $ssh_key"
-[[ -n "$known_hosts" ]] || die "--known-hosts is required"
-[[ -r "$known_hosts" ]] || die "known_hosts file is not readable: $known_hosts"
+# Resolve the staging symlink first: release.sh already flipped it to this candidate, so any
+# validation failure from here on puts it back on the newest other release.
 [[ -d "$release_root" ]] || die "staging root does not exist: $release_root"
-command -v node >/dev/null 2>&1 || die "node is required"
-command -v curl >/dev/null 2>&1 || die "curl is required"
-command -v ssh >/dev/null 2>&1 || die "ssh is required"
-command -v tar >/dev/null 2>&1 || die "tar is required"
-
 release_root=$(cd -- "$release_root" && pwd)
 releases="$release_root/releases"
 [[ -d "$releases" ]] || die "staging releases directory does not exist: $releases"
@@ -88,6 +76,55 @@ name=${current_rel#releases/}
   die "staging current must point inside releases/, got '$current_rel'"
 [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
   die "release name must be a plain directory name, got '$name'"
+
+# The newest other release is where staging current pointed before release.sh flipped it.
+previous_staging=
+while IFS= read -r dir; do
+  [[ -n "$dir" ]] || continue
+  candidate=${dir##*/}
+  if [[ "$candidate" != "$name" ]]; then
+    previous_staging="releases/$candidate"
+    break
+  fi
+done < <(release_ordered_dirs "$releases")
+
+restoring_staging=0
+restore_staging() {
+  [[ "$restoring_staging" -eq 0 ]] || return 0
+  restoring_staging=1
+  if [[ -n "$previous_staging" && -d "$release_root/$previous_staging" ]] &&
+    [[ "$(readlink -- "$release_root/current" 2>/dev/null || true)" != "$previous_staging" ]]; then
+    if release_flip_current "$release_root" "$previous_staging"; then
+      printf '%s: restored staging current to %s\n' "$program" "$previous_staging" >&2
+    fi
+  fi
+  restoring_staging=0
+}
+
+flip_attempted=0
+on_exit() {
+  local status=$?
+  if [[ "$status" -ne 0 && "$flip_attempted" -eq 0 ]]; then
+    restore_staging
+  fi
+  exit "$status"
+}
+trap on_exit EXIT
+
+[[ -n "$expected_version" ]] || die "--version is required"
+[[ "$expected_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+  die "expected version must look like X.Y.Z, got '$expected_version'"
+[[ "$expected_commit" =~ ^[0-9a-f]{40}$ ]] ||
+  die "expected commit must be a 40-character lowercase hex sha, got '$expected_commit'"
+[[ -n "$ssh_key" ]] || die "--ssh-key is required"
+[[ -r "$ssh_key" ]] || die "ssh key is not readable: $ssh_key"
+[[ -n "$known_hosts" ]] || die "--known-hosts is required"
+[[ -r "$known_hosts" ]] || die "known_hosts file is not readable: $known_hosts"
+command -v node >/dev/null 2>&1 || die "node is required"
+command -v curl >/dev/null 2>&1 || die "curl is required"
+command -v ssh >/dev/null 2>&1 || die "ssh is required"
+command -v tar >/dev/null 2>&1 || die "tar is required"
+
 if [[ -n "$release_name" && "$release_name" != "$name" ]]; then
   die "staging current names '$name', not requested release '$release_name'"
 fi
@@ -126,18 +163,6 @@ local_index_sha=$(sha256_file "$local_dir/index.html")
 
 local_count=$(find "$local_dir" -type f | wc -l | tr -d '[:space:]')
 
-# The release.sh run that precedes this script already flipped the staging current symlink. Keep
-# the newest other release so a pre-flip failure can put staging back where it was.
-previous_staging=
-while IFS= read -r dir; do
-  [[ -n "$dir" ]] || continue
-  candidate=${dir##*/}
-  if [[ "$candidate" != "$name" ]]; then
-    previous_staging="releases/$candidate"
-    break
-  fi
-done < <(release_ordered_dirs "$releases")
-
 remote_root=$access_root
 remote_releases="$remote_root/releases"
 remote_release="$remote_releases/$name"
@@ -168,14 +193,6 @@ tmp=\"\$root/.current.\$\$\"
 rm -f \"\$tmp\"
 ln -s \"\$target\" \"\$tmp\"
 mv -T \"\$tmp\" \"\$root/current\""
-}
-
-restore_staging() {
-  [[ -n "$previous_staging" ]] || return 0
-  [[ -d "$release_root/$previous_staging" ]] || return 0
-  [[ "$(readlink -- "$release_root/current" 2>/dev/null || true)" != "$previous_staging" ]] || return 0
-  release_flip_current "$release_root" "$previous_staging" || true
-  printf '%s: restored staging current to %s\n' "$program" "$previous_staging" >&2
 }
 
 fail_pre_flip() {
@@ -336,8 +353,23 @@ remote_hash=$(printf '%s' "$remote_hash_out" | awk '{print $1}')
 [[ "$remote_hash" = "$index_sha" ]] ||
   fail_transport "index.html sha256 mismatch: access host $remote_hash, release.json $index_sha"
 
+flip_attempted=1
 if ! flip_remote "$name"; then
-  fail_transport "could not flip $access_host:$remote_root/current"
+  # A dropped SSH connection makes the flip result ambiguous. Re-read `current` before any cleanup
+  # so a directory that is already being served can never be deleted.
+  if remote_after=$(ssh_run "readlink $(sh_quote "$remote_root/current") 2>/dev/null || true"); then
+    if [[ "$remote_after" = "releases/$name" ]]; then
+      printf '%s: flip reported non-zero but %s:%s/current now points at releases/%s; continuing verification\n' \
+        "$program" "$access_host" "$remote_root" "$name" >&2
+    else
+      fail_transport "could not flip $access_host:$remote_root/current"
+    fi
+  else
+    printf '%s: could not flip %s and cannot re-read %s:%s/current; leaving the remote release in place\n' \
+      "$program" "$access_host" "$remote_root" >&2
+    restore_staging
+    exit 1
+  fi
 fi
 
 if ! verify_external_release "$name" "release $name"; then

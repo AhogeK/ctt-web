@@ -69,7 +69,7 @@ docker build --tag "$HELPER_IMAGE" --file deploy/jenkins/Dockerfile deploy/jenki
                 dir("${REPO_DIR}") {
                     sh '''#!/bin/sh
 set -eu
-docker run --name "$HELPER_NAME" \
+docker run --rm -i --name "$HELPER_NAME" \
     --user 1000:1000 \
     -e HOME=/tmp \
     -e TAG="$TAG" \
@@ -88,15 +88,27 @@ trap cleanup EXIT
 
 git clone --quiet --filter=blob:none --no-checkout https://github.com/AhogeK/ctt-web.git "$work/repo"
 cd "$work/repo"
-git fetch --quiet origin "+refs/tags/$TAG:refs/tags/$TAG"
+git fetch --quiet origin \
+    "+refs/heads/master:refs/remotes/origin/master" \
+    "+refs/tags/$TAG:refs/tags/$TAG"
+tag_type="$(git cat-file -t "refs/tags/$TAG")"
+test "$tag_type" = "tag" || {
+    echo "tag $TAG is not annotated (object type $tag_type)" >&2
+    exit 1
+}
 git checkout --quiet --detach "refs/tags/$TAG"
 actual="$(git rev-parse HEAD)"
 test "$actual" = "$COMMIT" || {
     echo "tag $TAG resolves to $actual, not $COMMIT" >&2
     exit 1
 }
-git merge-base --is-ancestor "$COMMIT" origin/master || {
+git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/master || {
     echo "commit $COMMIT is not on origin/master" >&2
+    exit 1
+}
+master_tip="$(git rev-parse refs/remotes/origin/master)"
+test "$master_tip" = "$COMMIT" || {
+    echo "commit $COMMIT is not the origin/master tip $master_tip" >&2
     exit 1
 }
 
@@ -122,7 +134,7 @@ scripts/publish-access.sh \
     --release "$name" \
     --version "$version" \
     --commit "$COMMIT" \
-    --access-host dogyun-hk \
+    --access-host "ctt-deploy@206.237.13.41" \
     --access-root /var/www/ctt.ahogek.com \
     --base-url https://ctt.ahogek.com \
     --ssh-key /run/deploy/id_ed25519 \

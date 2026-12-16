@@ -1,4 +1,4 @@
-FROM node:24.21.0-bookworm
+FROM node:26-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git jq openssh-client tar \
