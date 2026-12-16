@@ -535,10 +535,16 @@ export function groupByWindow(
       // carries the same pair. On a disagreement the *earliest* start and *latest*
       // end are used rather than whichever badge happened to arrive first, so the
       // result cannot depend on the response's ordering.
-      const starts = items.map((t) => t.windowStart).filter((s): s is string => s !== null)
-      const ends = items.map((t) => t.windowEnd).filter((s): s is string => s !== null)
-      const start = starts.length === 0 ? null : starts.reduce((a, b) => (a < b ? a : b))
-      const end = ends.length === 0 ? null : ends.reduce((a, b) => (a > b ? a : b))
+      let start: string | null = null
+      let end: string | null = null
+      for (const trophy of items) {
+        if (trophy.windowStart !== null && (start === null || trophy.windowStart < start)) {
+          start = trophy.windowStart
+        }
+        if (trophy.windowEnd !== null && (end === null || trophy.windowEnd > end)) {
+          end = trophy.windowEnd
+        }
+      }
       // The span is resolved once, above, and the countdown derived from that
       // resolved end rather than from one arbitrary member's own field.
       const daysLeft = daysLeftUntil(end, now)

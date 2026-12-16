@@ -1102,13 +1102,13 @@ Route configuration:
 ```typescript
 // src/main.ts
 function handleVueError(err: unknown, instance: unknown, info: string): void {
-  // TODO: Integrate with Sentry/Datadog for production error tracking
   console.error('[Vue Global Error]', { error: err, component: instance, info })
+  reportError(err, { route: String(router.currentRoute.value.name ?? '/'), source: 'vue' })
 }
 
 function handleUnhandledRejection(event: PromiseRejectionEvent): void {
-  // TODO: Integrate with Sentry/Datadog for production error tracking
   console.error('[Unhandled Promise Rejection]', event.reason)
+  reportError(event.reason, { route: String(router.currentRoute.value.name ?? '/'), source: 'unhandledrejection' })
   event.preventDefault()
 }
 
@@ -1156,7 +1156,7 @@ toast.promise(saveSettings(), {
 5. **Dev mode details**: Show error stack in development, hide in production for security
 6. **Chunk error recovery**: Auto-reload on deployment-induced chunk failures with single retry
 7. **Type-safe navigation**: Use `RouteNames` constants for 404 navigation actions
-8. **TODO integration**: Mark Sentry/Datadog integration points for future production monitoring
+8. **Error reporting**: Global handlers route through `reportError` (`@/lib/observability`), which forwards to Sentry once a deployment configures `VITE_SENTRY_DSN` on a non-local origin (Sentry is initialized after mount; local development and previews send nothing)
 
 
 ## AuthLayout: the pointer-light stacking model

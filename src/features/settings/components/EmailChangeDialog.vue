@@ -121,6 +121,7 @@ watch(
           <FormItem>
             <FormLabel
               class="text-sm font-emphasis text-foreground/80 [font-feature-settings:'cv01'_'ss03'] dark:text-muted-foreground"
+              for="new-email"
             >
               {{ t('settings.emailChange.newEmail') }}
             </FormLabel>
@@ -150,6 +151,7 @@ watch(
           <FormItem>
             <FormLabel
               class="text-sm font-emphasis text-foreground/80 [font-feature-settings:'cv01'_'ss03'] dark:text-muted-foreground"
+              for="current-password"
             >
               {{ t('settings.emailChange.currentPassword') }}
             </FormLabel>

@@ -107,6 +107,22 @@ describe('SetPasswordDialog (real form integration)', () => {
     pendingState.value = false
   })
 
+  it('associates every password input with its visible label', async () => {
+    const wrapper = mount(SetPasswordDialog, {
+      props: { open: true, hasPassword: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    for (const id of ['current-password', 'new-password', 'confirm-password']) {
+      const input = wrapper.find(`#${id}`)
+      expect(input.exists()).toBe(true)
+      expect(input.attributes('id')).toBe(id)
+      expect(wrapper.find(`label[for="${id}"]`).text().trim().length).toBeGreaterThan(0)
+    }
+    wrapper.unmount()
+  })
+
   it('does not submit when the new password is empty and shows the schema error', async () => {
     const wrapper = mount(SetPasswordDialog, {
       props: { open: true },

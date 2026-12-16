@@ -424,9 +424,9 @@ export const useAuthStore = defineStore('auth', () => {
     const result = await loginApi(payload)
     if (result.status === 'two-factor') {
       pendingTwoFactor.value = result.challenge
-      return result
+    } else {
+      await completeSignIn(result.response)
     }
-    await completeSignIn(result.response)
     return result
   }
 
