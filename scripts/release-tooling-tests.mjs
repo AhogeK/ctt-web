@@ -627,3 +627,37 @@ void test('publish-access keeps a release that current points at after an ambigu
   assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
   assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.name}`)
 })
+
+void test('release pipeline passes the helper without stdin and handles Jenkins location URLs', () => {
+  const repoRoot = join(scriptsDir, '..')
+  const jenkinsfile = readFileSync(join(repoRoot, 'Jenkinsfile'), 'utf8')
+
+  assert.doesNotMatch(
+    jenkinsfile,
+    /\bbash\s+-s\b/,
+    'Jenkinsfile must not feed the helper script through stdin',
+  )
+  assert.match(jenkinsfile, /bash -c "\$helper_script" <\/dev\/null/)
+
+  const helperMatch = /cat <<'HELPER_SCRIPT'\n([\s\S]*?)\nHELPER_SCRIPT\n\)/.exec(jenkinsfile)
+  assert.ok(helperMatch, 'Jenkinsfile must define the helper script heredoc')
+  const helper = helperMatch[1]
+  assert.match(helper, /^exec <\/dev\/null$/m)
+  const releaseCall = helper.indexOf('scripts/release.sh')
+  const publishCall = helper.indexOf('scripts/publish-access.sh')
+  assert.ok(releaseCall >= 0, 'helper must call release.sh')
+  assert.ok(publishCall > releaseCall, 'helper must call publish-access.sh after release.sh')
+  assert.match(helper, /--release-root \/srv\/ctt-web/)
+  assert.match(helper, /removing unpublished leftover staging release/)
+  assert.match(helper, /rm -rf -- "\$release_dir"/)
+  assert.match(helper, /already live in production/)
+
+  const publish = readFileSync(join(repoRoot, '.github/workflows/publish.yml'), 'utf8')
+  assert.match(publish, /normalize_jenkins_url\(\)/)
+  assert.match(publish, /http:\/\/\*\)/)
+  assert.match(publish, /url="https:\/\/\$rest"/)
+  assert.match(publish, /--location --max-redirs 5 --proto-redir =https/)
+  assert.match(publish, /queue\/item\/\[0-9\]/)
+  assert.match(publish, /not a Jenkins queue item URL/)
+  assert.match(publish, /job\/ctt-web-prod\/\[0-9\]/)
+})

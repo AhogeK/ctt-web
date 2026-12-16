@@ -50,8 +50,13 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
 
           crumb_headers=()
-          crumb="$(jenkins_curl --fail-with-body --silent --show-error "$base/crumbIssuer/api/json" || true)"
+          crumb="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+            --fail-with-body --silent --show-error "$base/crumbIssuer/api/json" || true)"
           if [ -n "$crumb" ]; then
+            if ! printf '%s' "$crumb" | jq -e . >/dev/null 2>&1; then
+              echo "Jenkins crumb response was not JSON (check JENKINS_URL and redirects)" >&2
+              exit 1
+            fi
             field="$(printf '%s' "$crumb" | jq -r '.crumbRequestField // empty')"
             value="$(printf '%s' "$crumb" | jq -r '.crumb // empty')"
             if [ -n "$field" ] && [ -n "$value" ]; then
@@ -72,33 +77,58 @@ jobs:
             echo "Jenkins accepted no queue item: no Location header in the response" >&2
             exit 1
           fi
-          case "$location" in
-            http://* | https://*) queue_item="$location" ;;
-            /*) queue_item="$base$location" ;;
-            *) queue_item="$base/$location" ;;
-          esac
-          echo "Queued Jenkins ctt-web-prod for $TAG ($COMMIT): $queue_item"
-
-          normalize_url() {
-            case "$1" in
-              http://* | https://*) printf '%s' "$1" ;;
-              /*) printf '%s%s' "$base" "$1" ;;
-              *) printf '%s/%s' "$base" "$1" ;;
+          normalize_jenkins_url() {
+            local url=$1 rest host base_rest base_host
+            case "$url" in
+              /*) url="$base$url" ;;
+              http://* | https://*) ;;
+              *) url="$base/$url" ;;
             esac
+            case "$url" in
+              http://*)
+                rest=${url#http://}
+                host=${rest%%/*}
+                base_rest=${base#*://}
+                base_host=${base_rest%%/*}
+                # Jenkins can report its root URL as http:// while nginx redirects to https.
+                # Upgrade when the Jenkins base is already https or the reported URL is a
+                # different public Jenkins hostname; --location also covers any remaining 301.
+                if [ "${base%%://*}" = "https" ] || [ "$host" != "$base_host" ]; then
+                  url="https://$rest"
+                fi
+                ;;
+            esac
+            printf '%s' "$url"
           }
+
+          queue_item="$(normalize_jenkins_url "$location")"
+          if ! printf '%s' "$queue_item" | grep -Eq '^https?://[^[:space:]]+/queue/item/[0-9]+/?$'; then
+            echo "Jenkins returned a Location that is not a Jenkins queue item URL: $location" >&2
+            exit 1
+          fi
+          echo "Queued Jenkins ctt-web-prod for $TAG ($COMMIT): $queue_item"
 
           deadline=$((SECONDS + 1800))
           build_url=
           while [ "$SECONDS" -lt "$deadline" ]; do
-            queue="$(jenkins_curl --fail-with-body --silent --show-error "$queue_item/api/json" || true)"
+            queue="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+              --fail-with-body --silent --show-error "$queue_item/api/json" || true)"
             if [ -n "$queue" ]; then
+              if ! printf '%s' "$queue" | jq -e . >/dev/null 2>&1; then
+                echo "Jenkins queue item response was not JSON (check the queue URL and redirects)" >&2
+                exit 1
+              fi
               if [ "$(printf '%s' "$queue" | jq -r '.cancelled // false')" = "true" ]; then
                 echo "Jenkins queue item was cancelled" >&2
                 exit 1
               fi
               build_url="$(printf '%s' "$queue" | jq -r '.executable.url // empty')"
               if [ -n "$build_url" ]; then
-                build_url="$(normalize_url "$build_url")"
+                build_url="$(normalize_jenkins_url "$build_url")"
+                if ! printf '%s' "$build_url" | grep -Eq '^https?://[^[:space:]]+/job/ctt-web-prod/[0-9]+/?$'; then
+                  echo "Jenkins returned a build URL that does not name ctt-web-prod: $build_url" >&2
+                  exit 1
+                fi
                 break
               fi
             fi
@@ -112,9 +142,14 @@ jobs:
 
           result=
           while [ "$SECONDS" -lt "$deadline" ]; do
-            build="$(jenkins_curl --fail-with-body --silent --show-error \
+            build="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+              --fail-with-body --silent --show-error \
               "$build_url/api/json?tree=building,result" || true)"
             if [ -n "$build" ]; then
+              if ! printf '%s' "$build" | jq -e . >/dev/null 2>&1; then
+                echo "Jenkins build response was not JSON (check the build URL and redirects)" >&2
+                exit 1
+              fi
               if [ "$(printf '%s' "$build" | jq -r '.building')" = "false" ]; then
                 result="$(printf '%s' "$build" | jq -r '.result // empty')"
                 if [ -n "$result" ]; then

@@ -69,16 +69,9 @@ docker build --tag "$HELPER_IMAGE" --file deploy/jenkins/Dockerfile deploy/jenki
                 dir("${REPO_DIR}") {
                     sh '''#!/bin/sh
 set -eu
-docker run --rm -i --name "$HELPER_NAME" \
-    --user 1000:1000 \
-    -e HOME=/tmp \
-    -e TAG="$TAG" \
-    -e COMMIT="$COMMIT" \
-    -v /srv/ctt-web:/srv/ctt-web \
-    -v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro \
-    "$HELPER_IMAGE" \
-    bash -s <<'HELPER_SCRIPT'
+helper_script=$(cat <<'HELPER_SCRIPT'
 set -euo pipefail
+exec </dev/null
 : "${TAG:?missing TAG}"
 : "${COMMIT:?missing COMMIT}"
 
@@ -120,6 +113,49 @@ test "v$version" = "$TAG" || {
 
 node scripts/check-master-clean.mjs HEAD
 
+release_name="$version-$(git rev-parse --short=12 HEAD)"
+release_dir="/srv/ctt-web/releases/$release_name"
+if [ -e "$release_dir" ]; then
+    production_json=""
+    if ! production_json="$(curl -fsS --max-time 20 https://ctt.ahogek.com/release.json)"; then
+        echo "staging release $release_name exists and production /release.json could not be read; refusing to delete it" >&2
+        exit 1
+    fi
+    production_release="$(printf '%s' "$production_json" | jq -r '.release // empty')"
+    if [ -z "$production_release" ]; then
+        echo "staging release $release_name exists and production /release.json has no release id; refusing to delete it" >&2
+        exit 1
+    fi
+    if [ "$production_release" = "$release_name" ]; then
+        echo "release $release_name is already live in production; bump the version for a new release" >&2
+        exit 1
+    fi
+    echo "removing unpublished leftover staging release $release_name (production serves $production_release)"
+    rm -rf -- "$release_dir"
+    current_rel="$(readlink /srv/ctt-web/current 2>/dev/null || true)"
+    if [ "$current_rel" = "releases/$release_name" ]; then
+        previous_release=""
+        for dir in $(ls -1dt /srv/ctt-web/releases/*/ 2>/dev/null || true); do
+            base="${dir%/}"
+            base="${base##*/}"
+            [ "$base" = "$release_name" ] && continue
+            if [ -f "/srv/ctt-web/releases/$base/index.html" ]; then
+                previous_release="releases/$base"
+                break
+            fi
+        done
+        if [ -n "$previous_release" ]; then
+            tmp="/srv/ctt-web/.current.$$"
+            rm -f -- "$tmp"
+            ln -s "$previous_release" "$tmp"
+            mv -T "$tmp" /srv/ctt-web/current
+            echo "restored staging current to $previous_release"
+        else
+            rm -f /srv/ctt-web/current
+        fi
+    fi
+fi
+
 RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 "$TAG"
 
 current="$(readlink /srv/ctt-web/current)"
@@ -140,6 +176,16 @@ scripts/publish-access.sh \
     --ssh-key /run/deploy/id_ed25519 \
     --known-hosts /run/deploy/known_hosts
 HELPER_SCRIPT
+)
+docker run --rm --name "$HELPER_NAME" \
+    --user 1000:1000 \
+    -e HOME=/tmp \
+    -e TAG="$TAG" \
+    -e COMMIT="$COMMIT" \
+    -v /srv/ctt-web:/srv/ctt-web \
+    -v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro \
+    "$HELPER_IMAGE" \
+    bash -c "$helper_script" </dev/null
 '''
                 }
             }
