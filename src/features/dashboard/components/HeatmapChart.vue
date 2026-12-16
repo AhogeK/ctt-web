@@ -28,8 +28,9 @@ import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatDuration, formatMonthShort } from '@/lib/utils'
 import { useStatsStreaks } from '@/composables/useStats'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import '@/components/charts/echarts-setup'
-import { tooltipSurface } from './chart-tooltip'
+import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import {
   heatmapRenderWindow,
   countWeekColumns,
@@ -56,6 +57,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 // Streak footer data — the heatmap's own Max/Current streak line; TanStack
 // caches it under the shared streaks key.
@@ -239,14 +241,17 @@ function buildOption(points: DailyStatPoint[], pal: Palette) {
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     tooltip: {
       ...tooltipSurface(theme.isDark),
       confine: true,
       formatter: (params: { data: { date?: string; seconds?: number } }) => {
         if (!params.data?.date) return ''
         const d = new Date(`${params.data.date}T00:00:00`)
-        const weekday = t(`dashboard.weekdays.${WEEKDAY_KEYS[d.getDay()]}`)
-        return `<b>${weekday}, ${params.data.date}</b><br/>${t('dashboard.common.coded', { value: formatDuration(params.data.seconds ?? 0) })}`
+        const weekday = Number.isNaN(d.getTime()) ? '' : t(`dashboard.weekdays.${WEEKDAY_KEYS[d.getDay()]}`)
+        const date = escapeTooltipHtml(params.data.date)
+        const heading = weekday ? `${weekday}, ${date}` : date
+        return `<b>${heading}</b><br/>${t('dashboard.common.coded', { value: formatDuration(params.data.seconds ?? 0) })}`
       },
     },
     // Explicit empty axes so ECharts does not require a coordinate system.
@@ -432,6 +437,7 @@ watch(
   },
 )
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

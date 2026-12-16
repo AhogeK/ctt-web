@@ -96,8 +96,8 @@ export async function openCreateDialog(page: Page): Promise<void> {
   await expect(page.getByRole('dialog')).toContainText('Create API Key')
 }
 
-/** Fill the create form name field and submit. */
-export async function submitCreateForm(page: Page, name: string): Promise<void> {
+/** Fill the create form name (and optional 2FA code) field and submit. */
+export async function submitCreateForm(page: Page, name: string, code?: string): Promise<void> {
   const dialog = page.getByRole('dialog')
   // Target by id. fill() dispatches a native input event; the Input component
   // writes back through v-model (useVModel) and vee-validate flushes the
@@ -106,6 +106,11 @@ export async function submitCreateForm(page: Page, name: string): Promise<void> 
   // passes, warm server fails).
   const nameInput = dialog.locator('#api-key-name')
   await nameInput.fill(name)
+  if (code !== undefined) {
+    const codeInput = dialog.locator('#api-key-code')
+    await codeInput.fill(code)
+    await expect(codeInput).toHaveValue(code)
+  }
   await page.waitForTimeout(200)
   await expect(nameInput).toHaveValue(name)
   await dialog.getByRole('button', { name: 'Create API Key' }).click()

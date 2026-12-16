@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import AccountSection from '../AccountSection.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 // Hoisted Mock Variables (plain values only — no imports)
 // ==========================================
 
-const mockResend = vi.hoisted(() => vi.fn<(email: string) => void>())
+const mockResend = vi.hoisted(() => vi.fn<(email: string, captchaToken?: string) => Promise<boolean>>())
 const mockFetchUserProfile = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 
 // Mutable plain values that mock factories wrap in ref()
@@ -26,7 +26,7 @@ let isEmailStatusPendingValue = false
 let isDialogOpenValue = false
 let authStoreHasPassword = false
 const akSetPasswordDialogOpen = ref(false)
-let publicConfigValue: { termsVersion: string } | undefined = undefined
+let publicConfigValue: { termsVersion: string; captchaSiteKey?: string | null } | undefined = undefined
 let authStoreTermsVersion: string | null = null
 let authStoreProfileStatus: 'idle' | 'loading' | 'ready' | 'failed' = 'ready'
 let authStoreEmailVerified = true
@@ -77,6 +77,15 @@ vi.mock('../DisplayNameDialog.vue', () => ({
     props: ['open', 'currentName'],
     emits: ['update:open'],
     template: '<div v-if="open" data-testid="display-name-dialog" />',
+  },
+}))
+
+vi.mock('@/features/auth/components/ResendVerificationCaptchaDialog.vue', () => ({
+  default: {
+    props: ['open', 'email', 'sitekey', 'loading'],
+    emits: ['update:open', 'confirm'],
+    template:
+      '<div v-if="open" data-testid="resend-captcha-dialog"><button data-testid="resend-captcha-confirm" @click="$emit(\'confirm\', \'stub-token\')">confirm</button></div>',
   },
 }))
 
@@ -133,6 +142,7 @@ function resetMocks(): void {
   authStoreTermsVersion = null
   authStoreProfileStatus = 'ready'
   authStoreEmailVerified = true
+  mockResend.mockResolvedValue(true)
 }
 
 function setEmailStatus(
@@ -382,6 +392,30 @@ describe('AccountSection', () => {
       await verifyButton.trigger('click')
 
       expect(mockResend).toHaveBeenCalledWith('fallback@example.com')
+    })
+
+    it('opens the captcha dialog instead of resending when hCaptcha is configured', async () => {
+      setEmailStatus({ emailVerified: false, email: 'user@example.com' })
+      publicConfigValue = { termsVersion: '1', captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      const wrapper = mount(AccountSection)
+
+      await wrapper.find('[data-testid="verify-email-button"]').trigger('click')
+
+      expect(wrapper.find('[data-testid="resend-captcha-dialog"]').exists()).toBe(true)
+      expect(mockResend).not.toHaveBeenCalled()
+    })
+
+    it('resends with the captcha token and closes the dialog on success', async () => {
+      setEmailStatus({ emailVerified: false, email: 'user@example.com' })
+      publicConfigValue = { termsVersion: '1', captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      const wrapper = mount(AccountSection)
+
+      await wrapper.find('[data-testid="verify-email-button"]').trigger('click')
+      await wrapper.find('[data-testid="resend-captcha-confirm"]').trigger('click')
+      await flushPromises()
+
+      expect(mockResend).toHaveBeenCalledWith('user@example.com', 'stub-token')
+      expect(wrapper.find('[data-testid="resend-captcha-dialog"]').exists()).toBe(false)
     })
   })
 

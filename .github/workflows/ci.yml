@@ -40,7 +40,12 @@ jobs:
       # same value; both steps inherit this job-level variable.
       VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
     steps:
+      # SonarCloud's CI analysis needs the full commit history to attribute new issues and the
+      # quality gate to the right commit. The scan runs later in this job only when SONAR_TOKEN
+      # exists.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # pnpm first: setup-node's pnpm cache needs pnpm installed to locate the store, and
       # `pnpm/action-setup` reads the exact version from `packageManager` in package.json when no
@@ -77,8 +82,10 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
         run: node scripts/check-master-clean.mjs HEAD
 
+      # One Vitest run produces both the unit verdict and coverage/lcov.info. The script tests
+      # remain part of that command; SonarCloud reads the report later in this same job.
       - name: Unit tests
-        run: pnpm test:unit --run
+        run: pnpm test:coverage
 
       # The end-to-end suite runs against the production build, so it exercises what ships. The
       # bundle budget reads `dist/`, so it runs immediately after the build and fails this step when
@@ -112,6 +119,34 @@ jobs:
       # listed key has no writer, or when the two languages disagree.
       - name: Privacy notice parity
         run: node scripts/check-privacy-parity.mjs
+
+      # SonarCloud analysis runs only in this master-only workflow: pull requests against master,
+      # pushes to master, and manual dispatches. Develop pull requests never trigger this workflow
+      # and use the local gates instead. Analysis is CI-based rather than Automatic Analysis because
+      # AutoScan cannot be scoped to a pull request target; see docs/security.md and
+      # sonar-project.properties.
+      #
+      # The secrets context is not available in a step `if`, so this step checks for the token and
+      # the scan step keys off its output. A fork pull request receives no secrets and skips the
+      # scan instead of failing the gate. With a token the scan waits for the quality gate and
+      # fails this job when it is red (`sonar.qualitygate.wait=true`).
+      - name: Check SonarCloud token
+        id: sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SONAR_TOKEN is not configured; skipping the SonarCloud scan."
+          fi
+
+      - name: SonarCloud scan
+        if: steps.sonar.outputs.enabled == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium

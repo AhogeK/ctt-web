@@ -202,6 +202,7 @@ export type VerifyEmailParam = z.infer<typeof VerifyEmailParamSchema>
  *
  * Server-side validation (ResendVerificationRequest.java):
  * - email: @NotBlank + @Email, server normalizes to lowercase via compact constructor
+ * - captchaToken: verified when hCaptcha is configured server-side
  *
  * Backend endpoint: POST /api/v1/auth/resend-verification
  * Rate limited: 3 requests per minute per email.
@@ -211,6 +212,8 @@ export const ResendVerificationRequestSchema = z.object({
   email: z
     .email({ error: () => t('auth.validation.invalidEmail') })
     .min(1, { error: () => t('auth.validation.emailRequired') }),
+  // hCaptcha token — optional because captcha may be disabled server-side
+  captchaToken: z.string().optional(),
 })
 
 export type ResendVerificationRequest = z.infer<typeof ResendVerificationRequestSchema>

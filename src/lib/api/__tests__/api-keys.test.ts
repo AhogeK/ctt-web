@@ -111,6 +111,59 @@ describe('api-keys API', () => {
       })
     })
 
+    it('includes the two-factor code in the request body when provided', async () => {
+      vi.mocked(apiFetch).mockResolvedValue({
+        success: true,
+        message: 'OK',
+        timestamp: '2026-07-09T10:31:00Z',
+        data: {
+          rawKey: 'cttak_raw_secret_once',
+          apiKey: {
+            id: 'key-4',
+            name: 'Protected Key',
+            keyPrefix: 'cttak_abcdef12',
+            scopes: ['READ'],
+            lastUsedAt: null,
+            expiresAt: null,
+            revokedAt: null,
+            createdAt: '2026-07-09T10:31:00Z',
+            status: 'ACTIVE',
+          },
+        },
+      })
+
+      await apiKeysApi.createApiKey({
+        name: 'Protected Key',
+        scopes: ['READ'],
+        code: '123456',
+      })
+
+      expect(apiFetch).toHaveBeenCalledWith('/api/v1/auth/api-keys', {
+        method: 'POST',
+        body: { name: 'Protected Key', scopes: ['READ'], code: '123456' },
+      })
+    })
+
+    it('propagates 403 AUTH_030 and 401 AUTH_027 from ofetch without catching', async () => {
+      vi.mocked(apiFetch).mockRejectedValueOnce({
+        statusCode: 403,
+        data: { code: 'AUTH_030', message: 'Two-factor verification is required for this action' },
+      })
+      await expect(apiKeysApi.createApiKey({ name: 'X', scopes: ['READ'] })).rejects.toMatchObject({
+        statusCode: 403,
+        data: { code: 'AUTH_030' },
+      })
+
+      vi.mocked(apiFetch).mockRejectedValueOnce({
+        statusCode: 401,
+        data: { code: 'AUTH_027', message: 'Invalid two-factor code' },
+      })
+      await expect(apiKeysApi.createApiKey({ name: 'X', scopes: ['READ'], code: '000000' })).rejects.toMatchObject({
+        statusCode: 401,
+        data: { code: 'AUTH_027' },
+      })
+    })
+
     it('propagates AUTH_024 (key limit) error from ofetch without catching', async () => {
       const limitError = {
         statusCode: 409,

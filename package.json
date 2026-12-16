@@ -1,6 +1,6 @@
 {
   "name": "ctt-web",
-  "version": "0.80.1",
+  "version": "0.80.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "build": "run-s type-check build-only check:bundle",
     "preview": "vp preview",
     "test:unit": "node --test scripts/release-tooling-tests.mjs scripts/check-master-clean-tests.mjs scripts/check-i18n-tests.mjs scripts/check-pr-hygiene-tests.mjs && vp test",
+    "test:coverage": "node --test scripts/release-tooling-tests.mjs scripts/check-master-clean-tests.mjs scripts/check-i18n-tests.mjs scripts/check-pr-hygiene-tests.mjs && vp test --run --coverage",
     "test:e2e": "pnpm run build-only && playwright test",
     "build-only": "vp build",
     "type-check": "vue-tsc --build",

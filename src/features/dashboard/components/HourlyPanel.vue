@@ -33,6 +33,7 @@ import { formatDate } from '../composables/useDashboardFilters'
 import { useStatsHourly, useStatsHourlyDays } from '@/composables/useStats'
 import { formatDuration } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import { formatHourLabel, getHourAxisScale } from './axis-scale'
 import { tooltipSurface } from './chart-tooltip'
 import '@/components/charts/echarts-setup'
@@ -51,6 +52,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 const queryParams = computed(() => ({
   deviceId: props.deviceId ?? undefined,
@@ -180,6 +182,7 @@ function buildOption(pal: Palette) {
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     grid: { left: 8, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: {
       ...tooltipSurface(theme.isDark),
@@ -319,6 +322,7 @@ onBeforeUnmount(() => {
 
 watch([values, dayLines], render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

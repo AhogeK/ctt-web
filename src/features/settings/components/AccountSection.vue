@@ -20,6 +20,7 @@ import { cn, formatDate } from '@/lib/utils'
 import SetPasswordDialog from './SetPasswordDialog.vue'
 import { SETTINGS_ACTION_BUTTON_CLASS } from './action-button'
 import DisplayNameDialog from './DisplayNameDialog.vue'
+import ResendVerificationCaptchaDialog from '@/features/auth/components/ResendVerificationCaptchaDialog.vue'
 
 const authStore = useAuthStore()
 const { t } = useI18n()
@@ -41,6 +42,8 @@ const isDisplayNameDialogOpen = ref(false)
  */
 const { data: publicConfig } = usePublicConfig(computed(() => authStore.termsVersion === null))
 const termsVersionLabel = computed(() => authStore.termsVersion ?? publicConfig.value?.termsVersion ?? '—')
+const captchaSiteKey = computed(() => publicConfig.value?.captchaSiteKey ?? null)
+const captchaDialogOpen = ref(false)
 
 /** Label for the password button based on detection state */
 const passwordButtonLabel = computed(() => {
@@ -82,9 +85,18 @@ function handleOpenChangeDialog() {
 }
 
 function handleResendVerification() {
-  if (email.value) {
-    void resend(email.value)
+  if (!email.value) return
+  if (captchaSiteKey.value) {
+    captchaDialogOpen.value = true
+    return
   }
+  void resend(email.value)
+}
+
+async function handleCaptchaConfirm(token: string) {
+  if (!email.value) return
+  const ok = await resend(email.value, token)
+  if (ok) captchaDialogOpen.value = false
 }
 
 function handleOpenSetPasswordDialog() {
@@ -237,5 +249,14 @@ function handleSetPasswordSuccess() {
     :open="isDisplayNameDialogOpen"
     :current-name="authStore.displayName ?? ''"
     @update:open="isDisplayNameDialogOpen = $event"
+  />
+
+  <ResendVerificationCaptchaDialog
+    v-if="captchaSiteKey"
+    v-model:open="captchaDialogOpen"
+    :email="email ?? ''"
+    :sitekey="captchaSiteKey"
+    :loading="isResendPending"
+    @confirm="handleCaptchaConfirm"
   />
 </template>

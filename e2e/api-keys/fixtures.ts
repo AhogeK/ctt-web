@@ -104,3 +104,20 @@ export const RATE_LIMIT_WITH_RETRY_AFTER_BODY: Record<string, unknown> = {
 export const AUTH_010_BODY = errorBody('AUTH_010', 'API key invalid')
 /** 409 for permanent delete of a non-REVOKED key (backend AUTH_023). */
 export const AUTH_023_BODY = errorBody('AUTH_023', 'Active API keys must be revoked before they can be deleted')
+
+/** GET /api/v1/users/me/2fa payloads used by the create dialog. */
+export const TWO_FACTOR_STATUS_DISABLED = {
+  enabled: false,
+  confirmedAt: null,
+  recoveryCodesRemaining: 0,
+  hasPassword: true,
+  recentAuthentication: true,
+}
+
+export const TWO_FACTOR_STATUS_ENABLED = {
+  enabled: true,
+  confirmedAt: '2026-11-01T10:00:00Z',
+  recoveryCodesRemaining: 10,
+  hasPassword: true,
+  recentAuthentication: true,
+}

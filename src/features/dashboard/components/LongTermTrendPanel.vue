@@ -30,8 +30,9 @@ import { TrendingDown, TrendingUp } from '@lucide/vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatDuration, formatMonthShort, formatWeekdayShort } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import { formatHourLabel, getHourAxisScale } from './axis-scale'
-import { tooltipSurface } from './chart-tooltip'
+import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import {
   centeredWeeklyAverage,
   changePercent,
@@ -53,6 +54,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 interface Palette {
   /** Dot ink — muted, so the cloud reads as raw data rather than the message */
@@ -252,6 +254,7 @@ function buildOption(points: DailyStatPoint[], weekly: number[], mean: number | 
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     grid: { left: 8, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: {
       ...tooltipSurface(theme.isDark),
@@ -263,9 +266,10 @@ function buildOption(points: DailyStatPoint[], weekly: number[], mean: number | 
         const point = index === undefined ? undefined : points[index]
         if (index === undefined || point === undefined) return ''
         const d = new Date(`${point.date}T00:00:00`)
-        const weekday = formatWeekdayShort(d)
+        const weekday = Number.isNaN(d.getTime()) ? '' : formatWeekdayShort(d)
+        const date = escapeTooltipHtml(point.date)
         const lines = [
-          `<b>${weekday}, ${point.date}</b>`,
+          `<b>${weekday ? `${weekday}, ${date}` : date}</b>`,
           `${t('dashboard.common.coded', { value: formatDuration(point.seconds) })}`,
         ]
         const average = weekly[index]
@@ -345,6 +349,7 @@ onBeforeUnmount(() => {
 // Data or palette change → update the existing instance (no re-init flicker).
 watch(() => props.points, render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

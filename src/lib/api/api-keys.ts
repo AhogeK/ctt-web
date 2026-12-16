@@ -44,10 +44,12 @@ export async function listApiKeys(): Promise<ApiKey[]> {
  * again. Callers must surface it to the user immediately.
  *
  * Known error codes:
+ * - 403 AUTH_030: account has 2FA enabled but no code was supplied
+ * - 401 AUTH_027: supplied TOTP/recovery code is invalid or already used
  * - 409 AUTH_024: per-user active key limit (20) reached
  * - 429 RATE_LIMIT_001: creation rate limit exceeded
  *
- * @param data - Create request (name, scopes, optional expiresAt)
+ * @param data - Create request (name, scopes, optional expiresAt, optional code when 2FA is enabled)
  * @returns Create response containing the one-time rawKey and key metadata
  * @throws Error if request fails or is rejected by validation
  */

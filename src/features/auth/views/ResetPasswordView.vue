@@ -37,7 +37,7 @@ const mutation = useMutation({
     confirmPasswordReset({ token: data.token, newPassword: data.newPassword }),
   onSuccess: () => {
     toast.success(t('auth.reset.success'))
-    router.push({ name: RouteNames.LOGIN })
+    void router.push({ name: RouteNames.LOGIN })
   },
   onError: (error: unknown) => {
     if (!isApiError(error)) {
@@ -49,7 +49,7 @@ const mutation = useMutation({
 
     if (error.statusCode === 401 && data?.code === 'AUTH_003') {
       toast.error(mapApiErrorCode('AUTH_003'))
-      router.push({ name: RouteNames.FORGOT_PASSWORD })
+      void router.push({ name: RouteNames.FORGOT_PASSWORD })
     } else if (error.statusCode === 409 && data?.code === 'PASSWORD_SAME_AS_OLD') {
       form.setFieldError('newPassword', mapApiErrorCode('PASSWORD_SAME_AS_OLD'))
     } else if (data?.code === DAILY_MAIL_QUOTA_CODE) {
@@ -209,6 +209,9 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
+              :aria-label="
+                showNewPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
+              "
               @click="showNewPassword = !showNewPassword"
             >
               <svg
@@ -262,6 +265,9 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
+              :aria-label="
+                showConfirmPassword ? t('settings.password.hideConfirmation') : t('settings.password.showConfirmation')
+              "
               @click="showConfirmPassword = !showConfirmPassword"
             >
               <svg

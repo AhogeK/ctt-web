@@ -594,9 +594,13 @@ The factories live in `src/test/factories/index.ts` and use `@faker-js/faker` to
 ```bash
 pnpm test:unit                    # All unit tests
 pnpm test:unit src/stores         # A specific directory
-pnpm test:unit -- --coverage      # Coverage report
+pnpm test:coverage                # Coverage report + coverage/lcov.info for SonarCloud
 pnpm test:unit -- -t "Auth Store" # Run tests whose name matches
 ```
+
+`pnpm test:coverage` is the one master CI uses for its unit gate: it writes `coverage/lcov.info`, which
+the SonarCloud scan step reads in the same job. It is not a second test run — Vitest collects coverage
+during the ordinary suite, so the report and the pass/fail verdict come from the same execution.
 
 E2E tests (Playwright):
 
@@ -713,11 +717,22 @@ SonarTypeScript (**closed source**). The latter's `typescript:S…` rules have n
 | Situation | What to do |
 | --- | --- |
 | oxlint has an equivalent rule (`S7760` ↔ `unicorn/prefer-default-parameters`) | Measure the blast radius on the existing code → prove the rule bites with a probe → add it to `lint.rules` |
-| oxlint has no equivalent | **Say so plainly** — never claim coverage; the remaining option is SonarQube Cloud (free for public repositories; AutoScan analyzes pushes without a CI change) |
+| oxlint has no equivalent | **Say so plainly** — never claim coverage; the remaining option is SonarQube Cloud (free for public repositories; CI-based analysis runs on master pull requests, master pushes and manual dispatches through the master-only CI workflow) |
 | The finding is a false positive (e.g. the assertions live in a shared helper) | Configure the rule (`assertFunctionNames`), or suppress one line with `oxlint-disable-next-line` and a reason |
 
 Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` brings 13 transitive dependencies
 (including a second copy of `typescript`) and does **not** include `S7760` — it cannot close the closed-source gap.
+
+SonarQube Cloud analysis runs only from the master-only `.github/workflows/ci.yml` workflow:
+pull requests targeting `master`, pushes to `master`, and manual `workflow_dispatch`. It reads the
+root `sonar-project.properties` and requires the `SONAR_TOKEN` repository secret; without it (as on
+a fork pull request) the scan step skips instead of failing. Automatic Analysis must be disabled in
+the SonarQube Cloud project settings because the GitHub App cannot be scoped to a pull request
+target and would analyze pushes to the default branch and pull requests targeting any branch
+(including `develop`); the project has no `develop` branch analysis. Develop pull requests use the
+local gates only. `sonar-project.properties` reads `coverage/lcov.info`, produced by `pnpm test:coverage`
+earlier in the same job, and classifies `__tests__/`, `src/test/` and `e2e/` paths as test code so test
+files do not count as uncovered source. The findings register lives in `docs/security.md`.
 
 ### 4.6 Pull request hygiene
 
@@ -757,11 +772,32 @@ The main agent also keeps the board honest: after every agent completion and per
 
 ### 4.7 Dependency release age
 
-pnpm's built-in 24-hour `minimumReleaseAge` is not bypassed by default. Renovate must configure its
-own `minimumReleaseAge` / `internalChecksFilter` so it does not open pull requests before that
-window. Only when the owner explicitly approves early adoption, add exact `package@version` entries
-to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` with a rationale comment — never global
-switches, wildcards or whole-package exclusions.
+`renovate.json` encodes the release-age policy, with AGENTS.md §4.7 as its contract:
+
+- `minimumReleaseAge` is `"1 day"` and `internalChecksFilter` is `"strict"` (also Renovate's
+  default), so Renovate skips branch creation and branch updates until the 24-hour window pnpm
+  enforces has passed. Renovate's default 30-minute `minimumReleaseAgeBuffer` stays enabled on
+  purpose, so the effective wait is never shorter than the pnpm window.
+- Dependency PR titles use the descriptive `prTitle` template — `Update the <dep> dependency to
+  <version>` or `Update the <group> dependencies to their latest versions` — with no
+  `type(scope):` prefix. Commit messages keep the `chore(deps)` semantic type, and
+  `commitMessageLowerCase` is `"never"` so neither the PR title nor the commit subject is
+  lowercased.
+- Every new Renovate PR is assigned to `["AhogeK"]`; the dependency dashboard is disabled, so the
+  assignee is the owner channel.
+ - `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
+   with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
+   adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
+- `typescript` stays pinned at exactly `6.0.3` and its Renovate rule stays disabled: testing
+  `typescript@7.0.2` against `vue-tsc@3.4.2` (current latest) on 2026-12-16 failed two gates —
+  `pnpm peers check` reports `@volar/typescript@2.4.33` / `@volar/language-service@2.4.33` want
+  `typescript <7`, and `pnpm type-check` / `pnpm build` hard-fail with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc' is not defined by "exports" in
+  typescript/package.json` at `vue-tsc/index.js` `resolveTscPath` (TS 7's exports only expose `.`,
+  `./package.json` and `./unstable/*`). `vue-tsc`'s broad `>=5.0.0` peer is misleading. Re-evaluate
+  when `vue-tsc` / `@volar/typescript` publish TS7-compatible versions, verified with
+  `pnpm view @volar/typescript@latest peerDependencies` no longer capping `<7`, and the full gate
+  passes.
 
 ### 4.8 Time and date claims
 

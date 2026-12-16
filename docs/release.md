@@ -92,7 +92,8 @@ stale lock by hand.
    `/var/www/ctt.ahogek.com/current`.
 6. **The published branch carries product code only.** Agent tooling — `memory-bank/`, `AGENTS.md`,
    `DESIGN.md`, `.plans/`, `.omp/`, `.agents/`, `skills/`, `.claude/`, `.opencode/`, `SKILL_GRAPH.md`,
-   `skills-lock.json` — stays on `develop`. A sync or cherry-pick run before this release must pass:
+   `skills-lock.json` — stays on `develop`. The master stage-delivery PR that brings this release
+   must pass:
 
    ```sh
    node scripts/check-master-clean.mjs             # origin/master by default; exits 1 naming each path
@@ -295,7 +296,7 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Eight releases followed, all built from `origin/master` and transported with §3.3:
+Nine releases followed, all built from `origin/master` and transported with §3.3:
 
 | Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -307,6 +308,12 @@ Eight releases followed, all built from `origin/master` and transported with §3
 | `0.80.0-c2e1c7a7308b` | `2026-12-15T15:31:02Z` | Dependency refresh (#75; vue-router held at 5.4.0 for #77); docs sync (#73); master sync (#78). Version unchanged at 0.80.0 per AGENTS.md §4.7 because the release is dependency-only |
 | `0.80.0-51fa4cfeece9` | `2026-12-16T10:47:05Z` | Dependency upgrades only (#72 `@lucide/vue` 1.92.0, #85 `tw-animate-css` 1.5.0); master sync (#104). Version unchanged at 0.80.0 per AGENTS.md §4.7 because the release is dependency-only |
 | `0.80.1-881ab6ce9afa` | `2026-12-16T11:20:38Z` | Version bump to 0.80.1; a11y form labels (#109); script guard and Sonar hardening (#107); repo hygiene (#108); release docs (#106); master sync (#110) |
+| `0.80.1-4cc1008d71f8` | `2026-12-16T12:28:25Z` | Stage-delivery PR #117: dependency upgrades (`@lucide/vue` 1.93.0, vite-plus 1.11.0), Renovate release-age safeguards and the PR hygiene guard. Version unchanged at 0.80.1 |
+
+> **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
+> rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
+> the time. Current master PRs are stage-delivery PRs titled with the stage deliverable, never
+> "sync"; the `0.80.1-4cc1008d71f8` row is the first published from such a PR.
 
 `0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
 on both hosts, served entry `/assets/index-BUEKeF2U.js`, `indexSha256` `52b7b0…`, flipped with no
@@ -314,10 +321,12 @@ nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback pre
 `0.80.0-f8c72b5f9eb8`, and `0.80.0-f8c72b5f9eb8` is the rollback predecessor of
 `0.80.0-c2e1c7a7308b`; `0.80.0-c2e1c7a7308b` is the rollback predecessor of
 `0.80.0-51fa4cfeece9`; `0.80.0-51fa4cfeece9` is the rollback predecessor of
-`0.80.1-881ab6ce9afa`. The seventh release serves entry `/assets/index-BPBPxx6E.js` with
+`0.80.1-881ab6ce9afa`; `0.80.1-881ab6ce9afa` is the rollback predecessor of
+`0.80.1-4cc1008d71f8`. The seventh release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
-`indexSha256` `de7d297b…accfdf`. All nine releases remain on disk as rollback targets.
+`indexSha256` `de7d297b…accfdf`; the tenth serves entry `/assets/index-BoqE8YfM.js` with
+`indexSha256` `00a93138…7acec9`. All ten releases remain on disk as rollback targets.
 
 ## 4. Roll back (or go forward)
 
@@ -421,9 +430,9 @@ there is whatever has been transported. After the cutover drill's cleanup only
 `0.78.3-725cb9696062` remained; the `0.79.0-b44a0cba1bdd` publish added the first real second
 release, `0.79.1-27bab0f216ea` the third, `0.79.2-0e33e4e042bf` the fourth, `0.79.3-4e2de7d00564`
 the fifth, `0.80.0-f8c72b5f9eb8` the sixth, `0.80.0-c2e1c7a7308b` the seventh,
-`0.80.0-51fa4cfeece9` the eighth, and `0.80.1-881ab6ce9afa` the ninth — all nine are on disk, so
-§4's rollback has eight targets and `0.80.0-51fa4cfeece9` is the last known good predecessor of
-`0.80.1-881ab6ce9afa`.
+`0.80.0-51fa4cfeece9` the eighth, `0.80.1-881ab6ce9afa` the ninth, and `0.80.1-4cc1008d71f8` the
+tenth — all ten are on disk, so §4's rollback has nine targets and `0.80.1-881ab6ce9afa` is the
+last known good predecessor of `0.80.1-4cc1008d71f8`.
 Never delete the release `readlink current` names or its last known good predecessor; disk is
 cheaper than an incident.
 
