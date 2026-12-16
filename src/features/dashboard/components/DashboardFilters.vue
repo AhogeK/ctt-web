@@ -12,7 +12,6 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { CalendarRange } from '@lucide/vue'
 import { Select, SelectContent, SelectItem, SelectItemText, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useDevices } from '@/composables/useDevices'
@@ -93,9 +92,9 @@ function onEndChange(event: Event): void {
   <div class="filter-bar flex flex-wrap items-end gap-4">
     <!-- Date range preset -->
     <div class="filter-block flex flex-col gap-1.5">
-      <Label id="filter-period-label" class="filter-label text-xs text-muted-foreground">
+      <span id="filter-period-label" class="filter-label text-xs text-muted-foreground">
         {{ t('dashboard.filters.period') }}
-      </Label>
+      </span>
       <Select :model-value="selectValue" @update:model-value="onPresetChange">
         <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-period-label">
           <CalendarRange class="filter-leading-icon mr-2 h-4 w-4 text-muted-foreground" />
@@ -164,9 +163,9 @@ function onEndChange(event: Event): void {
 
     <!-- Device filter -->
     <div class="filter-block filter-block--device flex flex-col gap-1.5">
-      <Label id="filter-device-label" class="filter-label text-xs text-muted-foreground">
+      <span id="filter-device-label" class="filter-label text-xs text-muted-foreground">
         {{ t('dashboard.filters.device') }}
-      </Label>
+      </span>
       <Select :model-value="deviceValue" @update:model-value="onDeviceChange">
         <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-device-label">
           <SelectValue />
@@ -187,9 +186,9 @@ function onEndChange(event: Event): void {
     <!-- IDE filter (mutually exclusive with the device filter server-side;
          the parent clears the other one on change) -->
     <div class="filter-block flex flex-col gap-1.5">
-      <Label id="filter-ide-label" class="filter-label text-xs text-muted-foreground">
+      <span id="filter-ide-label" class="filter-label text-xs text-muted-foreground">
         {{ t('dashboard.filters.ide') }}
-      </Label>
+      </span>
       <Select :model-value="ideValue" @update:model-value="onIdeChange">
         <SelectTrigger class="filter-trigger w-44" aria-labelledby="filter-ide-label">
           <SelectValue />

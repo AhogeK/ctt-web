@@ -33,12 +33,41 @@ export const AGENT_ONLY_PATHS = Object.freeze([
   'skills-lock.json',
 ])
 
-/** Root entries of `ref`, as `git ls-tree` reports them, in the repository containing `cwd`. */
-export function listRootEntries(ref, cwd = process.cwd()) {
-  // A leading dash would be parsed by git as an option rather than a tree-ish.
+/**
+ * Characters a ref passed on the command line may contain. Only the forms this guard needs are
+ * accepted — branch/tag names and commit-ish spellings such as `HEAD`, `origin/master` or a hex
+ * object id — so arbitrary tree-ish syntax (`HEAD:path`, `HEAD~1`) and option-like values never
+ * reach git.
+ */
+const SAFE_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/
+
+/**
+ * Reject a ref that is not a plain branch/tag/commit name.
+ *
+ * `execFileSync` invokes git without a shell, so the risk is git option or tree-ish syntax rather
+ * than shell injection. Returning the checked ref keeps call sites explicit about validation.
+ */
+export function validateRef(ref) {
   if (ref.startsWith('-')) {
     throw new Error(`refusing a ref that starts with "-": ${ref}`)
   }
+  if (
+    !SAFE_REF_PATTERN.test(ref) ||
+    ref.includes('..') ||
+    ref.includes('//') ||
+    ref.includes('@{') ||
+    ref.endsWith('/') ||
+    ref.endsWith('.') ||
+    ref.endsWith('.lock')
+  ) {
+    throw new Error(`refusing a ref with unsafe characters or shape: ${JSON.stringify(ref)}`)
+  }
+  return ref
+}
+
+/** Root entries of `ref`, as `git ls-tree` reports them, in the repository containing `cwd`. */
+export function listRootEntries(ref, cwd = process.cwd()) {
+  validateRef(ref)
   const output = execFileSync('git', ['-C', cwd, 'ls-tree', '--name-only', '--full-tree', ref], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

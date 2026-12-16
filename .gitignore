@@ -83,3 +83,6 @@ skills-lock.fast-update-cache.json
 # Lighthouse CI run artifacts (LHR JSON, assertion results)
 .lighthouseci/
 
+# Local code graph index
+.codegraph/
+

@@ -72,7 +72,7 @@ vi.mock('@/components/ui/checkbox', () => ({
 }))
 
 vi.mock('@/components/ui/label', () => ({
-  Label: { template: '<label><slot /></label>' },
+  Label: { template: '<label v-bind="$attrs"><slot /></label>' },
 }))
 
 vi.mock('vue-sonner', () => ({
@@ -226,6 +226,30 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     const dateInput = wrapper.get('#api-key-expires')
     expect(dateInput.attributes('aria-label')).toBe('Custom date')
     expect(wrapper.findAll('fieldset')[1]!.find('#api-key-expires').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('associates each Custom-mode scope checkbox with its label', async () => {
+    const wrapper = mount(CreateApiKeyDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const customButton = wrapper.findAll('button').find((b) => b.text().includes('Custom'))!
+    await customButton.trigger('click')
+    await flushPromises()
+
+    const permissions = wrapper.findAll('fieldset')[0]!
+    const checkboxes = permissions.findAll('input[type="checkbox"]')
+    expect(checkboxes.length).toBeGreaterThan(0)
+    for (const checkbox of checkboxes) {
+      const id = checkbox.attributes('id')
+      expect(id).toBeTruthy()
+      const label = permissions.find(`label[for="${id}"]`)
+      expect(label.exists()).toBe(true)
+      expect(label.text().trim().length).toBeGreaterThan(0)
+    }
     wrapper.unmount()
   })
 

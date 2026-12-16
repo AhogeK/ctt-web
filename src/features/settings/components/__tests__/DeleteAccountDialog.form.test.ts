@@ -44,6 +44,34 @@ describe('DeleteAccountDialog - empty submit', () => {
     wrapper.unmount()
   })
 
+  it('associates the password input with its visible label', async () => {
+    const wrapper = mount(DeleteAccountDialog, {
+      props: { open: true, email: 'me@example.com', hasPassword: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const input = document.body.querySelector('#delete-account-password')!
+    const label = document.body.querySelector('label[for="delete-account-password"]')
+    expect(input).not.toBeNull()
+    expect(label?.textContent?.trim().length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
+  it('associates the email confirmation input with its visible label', async () => {
+    const wrapper = mount(DeleteAccountDialog, {
+      props: { open: true, email: 'me@example.com', hasPassword: false },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const input = document.body.querySelector('#delete-account-email')!
+    const label = document.body.querySelector('label[for="delete-account-email"]')
+    expect(input).not.toBeNull()
+    expect(label?.textContent?.trim().length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
   it('asks for the typed email when the account has no password', async () => {
     const wrapper = mount(DeleteAccountDialog, {
       props: { open: true, email: 'me@example.com', hasPassword: false },

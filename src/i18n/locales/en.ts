@@ -276,7 +276,6 @@ const en = {
       completing: 'Completing sign in...',
       title: 'Sign in failed',
       home: 'Back to home',
-      codeLabel: 'Error code:',
       sessionExpired: 'Authorization session expired. Please try again.',
       githubFailed: 'GitHub authorization failed. Please try again.',
       linkedOther: 'This GitHub account is already linked to another user.',
@@ -810,16 +809,12 @@ const en = {
     common: {
       total: 'Total',
       noCoding: 'No coding',
-      codingTime: 'Coding time',
       vs: 'vs',
-      daily: 'Daily',
       avg: 'avg {value}',
       coded: '{value} coded',
       scrollMore: 'scroll for more',
       others: 'Others',
       shadeHint: "· shade scales with the window's peak",
-      less: 'Less',
-      more: 'More',
     },
     weekdaysLong: {
       mon: 'Monday',
@@ -870,7 +865,6 @@ const en = {
     },
     weekHour: {
       weekdayPlural: '{name}s',
-      shadeHint: "· shade scales with the window's peak",
       aria: 'Weekly coding activity by hour, {cells} cells of average coding time across {weekdays} weekdays and 24 hours',
       avgAcross: 'avg {value} across {count} {weekday}',
       hourValue: '{value} h',
@@ -937,12 +931,10 @@ const en = {
       regenerate: 'New recovery codes',
       setup: {
         title: 'Turn on two-factor authentication',
-        passwordTitle: 'Confirm your password',
         passwordHint: 'A second factor is only as strong as the step that turns it on.',
         passwordLabel: 'Password',
         passwordRequired: 'Enter your password to continue.',
         passwordPlaceholder: 'Enter your current password',
-        secretTitle: 'Add this key to your authenticator',
         secretHint: 'Add this account to your authenticator app.',
         qrLabel: 'QR code for your authenticator app',
         scanHint:
