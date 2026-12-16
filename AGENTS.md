@@ -393,9 +393,12 @@
 - 前端静态产物归 ctt-web 发布流程所有；后端不得代发、覆盖或手工拷贝前端产物。生产交接以 ctt-web#2 与 P7.2 为准。
 - 发布从 clean checkout 构建：不可变目录 `releases/<version>-<sha>`、原子 symlink `current`、
   edge/nginx 指向该目录、旧 release 至少保留 1 个；发布脚本禁覆盖正在服务的目录。
-- 发布验收通过后在产出已部署产物的确切 master commit 上打 annotated tag `v<package.json version>`
-  并推送，再发同名 GitHub Release（含 release notes）；tag/Release 不可变，禁止移动、删除或复用
-  已发布 tag；tag 必须指向已部署构建，不得指向其后仅 CI/文档的 master commit。
+- 合并 master 阶段交付 PR 并完成版本号提升后，在确切 master commit 上创建 annotated tag
+  `v<package.json version>` 并推送；tag 推送自动经 Jenkins 部署生产，生产验证通过后才创建同名
+  GitHub Release（含 deployed commit、release id 与验证结果）；tag/Release 不可变，禁止移动、删除或复用
+  已发布 tag；tag 必须指向部署的构建，不得指向其后仅 CI/文档的 master commit。
+- **硬规则：ctt-web 是公开仓库，禁止使用 self-hosted GitHub Actions runner。** 部署 workflow 只在
+  GitHub-hosted runner 上运行，且只调用 Jenkins；构建、发布与生产访问由 Jenkins 一次性 helper 完成。
 - `master` 是稳定发布分支；单条活跃线不建长期 `release/<major>.<minor>` 分支（只增分叉、无独立
   发布身份）；仅当同时维护旧版本线（hotfix/backport）时才建发布分支，且发布同样在该分支打 tag。
 - 生产发布条件：P7.2/P7.7 计划、回滚命令、明确授权、可回滚上一版本；发布后检查版本、

@@ -764,7 +764,7 @@ The main agent also keeps the board honest: after every agent completion and per
 
 ### 4.7 Dependency release age
 
-`renovate.json` encodes the release-age policy, with AGENTS.md §4.7 as its contract:
+`renovate.json` encodes the repository's release-age policy:
 
 - `minimumReleaseAge` is `"1 day"` and `internalChecksFilter` is `"strict"` (also Renovate's
   default), so Renovate skips branch creation and branch updates until the 24-hour window pnpm
