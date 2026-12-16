@@ -302,6 +302,10 @@ const en = {
       close: 'Close',
       backToSignIn: 'Back to sign in',
       tryAgain: 'Try again',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
+      showConfirmPassword: 'Show confirm password',
+      hideConfirmPassword: 'Hide confirm password',
     },
     validation: {
       invalidEmail: 'Invalid email format',

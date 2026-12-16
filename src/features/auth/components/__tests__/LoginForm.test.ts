@@ -260,3 +260,19 @@ describe('LoginForm - accessible field labels', () => {
     expect(label.text().trim().length).toBeGreaterThan(0)
   })
 })
+
+describe('LoginForm - password visibility toggle', () => {
+  it('names the toggle for assistive technology and keeps it in the tab order', async () => {
+    const wrapper = mount(LoginForm)
+    const toggle = wrapper.find('button[aria-label="Show password"]')
+
+    expect(toggle.exists()).toBe(true)
+    expect(toggle.attributes('tabindex')).toBeUndefined()
+    expect(wrapper.find('input[type="password"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+
+    expect(wrapper.find('input[type="text"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Hide password"]').exists()).toBe(true)
+  })
+})

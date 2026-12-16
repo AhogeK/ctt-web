@@ -177,8 +177,8 @@ defineExpose({
           </FormControl>
           <button
             type="button"
-            tabindex="-1"
             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+            :aria-label="showPassword ? t('auth.common.hidePassword') : t('auth.common.showPassword')"
             @click="showPassword = !showPassword"
           >
             <EyeOff v-if="!showPassword" class="h-4 w-4" />
@@ -218,8 +218,10 @@ defineExpose({
           </FormControl>
           <button
             type="button"
-            tabindex="-1"
             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+            :aria-label="
+              showConfirmPassword ? t('auth.common.hideConfirmPassword') : t('auth.common.showConfirmPassword')
+            "
             @click="showConfirmPassword = !showConfirmPassword"
           >
             <EyeOff v-if="!showConfirmPassword" class="h-4 w-4" />

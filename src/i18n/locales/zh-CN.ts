@@ -301,6 +301,10 @@ const zhCN: Messages = {
       close: '关闭',
       backToSignIn: '返回登录',
       tryAgain: '重试',
+      showPassword: '显示密码',
+      hidePassword: '隐藏密码',
+      showConfirmPassword: '显示确认密码',
+      hideConfirmPassword: '隐藏确认密码',
     },
     validation: {
       invalidEmail: '邮箱格式不正确',
