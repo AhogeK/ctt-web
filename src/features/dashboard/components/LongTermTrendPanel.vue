@@ -30,6 +30,7 @@ import { TrendingDown, TrendingUp } from '@lucide/vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatDuration, formatMonthShort, formatWeekdayShort } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import { formatHourLabel, getHourAxisScale } from './axis-scale'
 import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import {
@@ -53,6 +54,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 interface Palette {
   /** Dot ink — muted, so the cloud reads as raw data rather than the message */
@@ -252,6 +254,7 @@ function buildOption(points: DailyStatPoint[], weekly: number[], mean: number | 
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     grid: { left: 8, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: {
       ...tooltipSurface(theme.isDark),
@@ -346,6 +349,7 @@ onBeforeUnmount(() => {
 // Data or palette change → update the existing instance (no re-init flicker).
 watch(() => props.points, render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

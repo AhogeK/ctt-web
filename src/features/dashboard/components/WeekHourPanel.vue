@@ -36,6 +36,7 @@ import { useStatsWeekHour } from '@/composables/useStats'
 import { formatDuration } from '@/lib/utils'
 import { currentLocale } from '@/i18n'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import { buildWeekHourMatrix } from './week-hour-matrix'
 import { tooltipSurface } from './chart-tooltip'
 import '@/components/charts/echarts-setup'
@@ -54,6 +55,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 const query = useStatsWeekHour(
   computed(() => ({
@@ -214,6 +216,7 @@ function buildOption(cellsForOption: ReturnType<typeof buildWeekHourMatrix>, pal
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     tooltip: {
       ...tooltipSurface(theme.isDark),
       confine: true,
@@ -377,6 +380,7 @@ onBeforeUnmount(() => {
 
 watch(cells, render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 // Weekday names are baked into the chart option; a language switch must redraw
 // them, otherwise the axis keeps the previous language's labels.
 watch(currentLocale, render)

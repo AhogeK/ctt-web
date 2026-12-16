@@ -1,46 +1,9 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
 import LongTermTrendPanel from '../LongTermTrendPanel.vue'
 import { centeredWeeklyAverage } from '../trend-baseline'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
-
-// ==========================================
-// Mocks — ECharts init/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit, mockInitCalls } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit, mockInitCalls: () => mockInit.mock.calls }
-})
-vi.mock('echarts/core', () => ({
-  init: mockInit,
-  graphic: {
-    // `new`-able stand-in for graphic.LinearGradient.
-    LinearGradient: class {
-      stops: Array<{ offset: number; color: string }>
-      constructor(_x: number, _y: number, _x2: number, _y2: number, stops: Array<{ offset: number; color: string }>) {
-        this.stops = stops
-      }
-    },
-  },
-}))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: false })),
-}))
-
-vi.mock('@/components/charts/echarts-setup', () => ({}))
 
 interface SeriesShape {
   type: string
@@ -76,15 +39,11 @@ function lastOption(): OptionShape {
   return call[0] as OptionShape
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
 describe('LongTermTrendPanel', () => {
+  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+    await expectMotionHonors(() => mount(LongTermTrendPanel, { props: { points: points([0, 3600]) } }))
+  })
+
   it('initializes ECharts once and renders dots plus the centered average line', () => {
     const list = [0, 3600, 7200, 0, 1800, 5400, 0, 0, 7200, 3600]
     mount(LongTermTrendPanel, { props: { points: points(list) } })

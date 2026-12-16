@@ -1,41 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { expectMotionHonors, mockChart, mockInitCalls } from './chart-test-helpers'
 import TimeOfDayPanel from '../TimeOfDayPanel.vue'
-
-// ==========================================
-// Mocks — ECharts init/resize/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit, mockInitCalls } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-    convertToPixel: vi.fn<(finder: { xAxisIndex?: number; yAxisIndex?: number }, value: unknown) => number>(() => 100),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit, mockInitCalls: () => mockInit.mock.calls }
-})
-
-vi.mock('echarts/core', () => ({
-  init: mockInit,
-}))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: false })),
-}))
-
-vi.mock('@/stores/motion', () => ({
-  useMotionStore: vi.fn<() => { isReduced: boolean }>(() => ({ isReduced: false })),
-}))
-
-vi.mock('@/components/charts/echarts-setup', () => ({}))
 
 // The composable resolves through TanStack Query — stub it to feed data.
 const { mockDistributionData } = vi.hoisted(() => {
@@ -62,12 +28,7 @@ vi.mock('@/composables/useStats', () => ({
 }))
 
 beforeEach(() => {
-  vi.clearAllMocks()
   mockDistributionData.value = undefined
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 function timeOfDayFor(entries: Array<[name: string, seconds: number]>): void {
@@ -200,6 +161,11 @@ describe('TimeOfDayPanel', () => {
     const wrapper = mount(TimeOfDayPanel, { props: { deviceId: null, ideName: null } })
     // Silent buckets render em dash, not "0s"
     expect(wrapper.text()).toContain('—')
+  })
+
+  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+    timeOfDayFor([['NIGHT', 3600]])
+    await expectMotionHonors(() => mount(TimeOfDayPanel, { props: { deviceId: null, ideName: null } }))
   })
 
   it('disposes the chart on unmount', () => {

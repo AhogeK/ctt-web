@@ -1,38 +1,11 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { expectMotionHonors, mockChart } from './chart-test-helpers'
 import HeatmapChart from '../HeatmapChart.vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 
-// ==========================================
-// Mocks — ECharts init/resize/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit }
-})
-vi.mock('echarts/core', () => ({ init: mockInit }))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: false })),
-}))
-
-vi.mock('@/components/charts/echarts-setup', () => ({}))
-
 vi.mock('@/composables/useStats', () => ({
-  useStatsStreaks: () => ({ data: ref(undefined) }),
+  useStatsStreaks: () => ({ data: { value: undefined } }),
 }))
 
 function points(): DailyStatPoint[] {
@@ -41,14 +14,6 @@ function points(): DailyStatPoint[] {
     { date: '2026-08-05', seconds: 3600 },
   ]
 }
-
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 describe('HeatmapChart', () => {
   it('escapes server date strings in the tooltip HTML', () => {
@@ -77,5 +42,9 @@ describe('HeatmapChart', () => {
     const html = option.tooltip.formatter({ data: { date: '2026-08-05', seconds: 60 } })
     expect(html).toContain('<b>Wed, 2026-08-05</b>')
     wrapper.unmount()
+  })
+
+  it('disables ECharts animation under reduced motion and restores it for full', async () => {
+    await expectMotionHonors(() => mount(HeatmapChart, { props: { points: points(), deviceId: null, ideName: null } }))
   })
 })
