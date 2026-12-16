@@ -307,7 +307,7 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Ten releases followed, all built from `origin/master` and transported with §3.3:
+Eleven releases followed, all built from `origin/master` and transported with §3.3:
 
 | Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -321,6 +321,7 @@ Ten releases followed, all built from `origin/master` and transported with §3.3
 | `0.80.1-881ab6ce9afa` | `2026-12-16T11:20:38Z` | Version bump to 0.80.1; a11y form labels (#109); script guard and Sonar hardening (#107); repo hygiene (#108); release docs (#106); master sync (#110) |
 | `0.80.1-4cc1008d71f8` | `2026-12-16T12:28:25Z` | Stage-delivery PR #117: dependency upgrades (`@lucide/vue` 1.93.0, vite-plus 1.11.0), Renovate release-age safeguards and the PR hygiene guard. Version unchanged at 0.80.1 |
 | `0.80.3-1bc191a2a982` | `2026-12-16T15:19:00Z` | Stage-delivery PR #132 (`1bc191a`): product changes through 0.80.3 — SonarCloud on master only, resend-verification hCaptcha token, API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles; docs refresh; version 0.80.3 |
+| `0.80.4-6c9f1ccab679` | `2026-12-16T20:12:16Z` | Stage-delivery PRs #134 and #137 (`6c9f1cc`): external SonarCloud integration removed from the delivery pipeline; API-key RawKeyDialog icon rendering and spacing fix with component tests; release runbook updates; version 0.80.4 |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
 > rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
@@ -335,12 +336,14 @@ nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback pre
 `0.80.0-51fa4cfeece9`; `0.80.0-51fa4cfeece9` is the rollback predecessor of
 `0.80.1-881ab6ce9afa`; `0.80.1-881ab6ce9afa` is the rollback predecessor of
 `0.80.1-4cc1008d71f8`; `0.80.1-4cc1008d71f8` is the rollback predecessor of
-`0.80.3-1bc191a2a982`. The seventh release serves entry `/assets/index-BPBPxx6E.js` with
+`0.80.3-1bc191a2a982`; `0.80.3-1bc191a2a982` is the rollback predecessor of
+`0.80.4-6c9f1ccab679`. The seventh release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
 `indexSha256` `de7d297b…accfdf`; the tenth serves entry `/assets/index-BoqE8YfM.js` with
 `indexSha256` `00a93138…7acec9`; the eleventh serves entry `/assets/index-sCrT7EV5.js` with
-`indexSha256` `5fd59875…7526a9`. All eleven releases remain on disk as rollback targets.
+`indexSha256` `5fd59875…7526a9`; the twelfth serves entry `/assets/index-9efPTTK6.js` with
+`indexSha256` `4edeb518…57a478`. All twelve releases remain on disk as rollback targets.
 
 ### 3.7 Tag and GitHub Release
 
@@ -482,11 +485,12 @@ there is whatever has been transported. After the cutover drill's cleanup only
 release, `0.79.1-27bab0f216ea` the third, `0.79.2-0e33e4e042bf` the fourth, `0.79.3-4e2de7d00564`
 the fifth, `0.80.0-f8c72b5f9eb8` the sixth, `0.80.0-c2e1c7a7308b` the seventh,
 `0.80.0-51fa4cfeece9` the eighth, `0.80.1-881ab6ce9afa` the ninth, `0.80.1-4cc1008d71f8` the
-tenth, and `0.80.3-1bc191a2a982` the eleventh — all eleven are on disk, so §4's rollback has ten
-targets and `0.80.1-4cc1008d71f8` is the last known good predecessor of `0.80.3-1bc191a2a982`.
+tenth, `0.80.3-1bc191a2a982` the eleventh, and `0.80.4-6c9f1ccab679` the twelfth — all twelve are on
+disk, so §4's rollback has eleven targets and `0.80.3-1bc191a2a982` is the last known good
+predecessor of `0.80.4-6c9f1ccab679`.
 The build-host staging root `/srv/ctt-web` retains the five newest
-(`0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
-`0.80.0-c2e1c7a7308b`) after `--keep 5`; the access host keeps every transported directory.
+(`0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`,
+`0.80.0-51fa4cfeece9`) after `--keep 5`; the access host keeps every transported directory.
 Never delete the release `readlink current` names or its last known good predecessor; disk is
 cheaper than an incident.
 
