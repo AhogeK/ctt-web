@@ -38,10 +38,9 @@ Lookup facts about the working environment and project conventions. No judgement
   actually enabled
 - SonarLint — IDE (editor) — A **different** rule set (SonarJS/SonarTS, e.g. `typescript:S5906`). It flags things
   the project lint does not, so an IDE squiggle is worth reading rather than assuming the CLI would have caught it
-- SonarQube Cloud — hosted — project `AhogeK_ctt-web`, org `ahogek` (Free plan), connected 2026-12-16 via
-  AutoScan zero-config (no token/CI/workflow or properties file; pushes and PRs analyzed automatically).
-  First analysis 63k LOC, 117 open, 8.9% duplication, rating C; 19 findings resolved (12 accepted, 7 FP).
-  Later scan: 29 OPEN (28 a11y label/tabindex mostly FP + 1 `jssecurity:S8705`), new-code dup 0.0%.
+- SonarQube Cloud — removed from the repository on 2026-12-16 (its personal token expired every 30 days
+  and needed manual renewal; local gates are now the verification before PRs). Earlier snapshots: first
+  analysis 63k LOC, 117 open, 8.9% duplication, rating C; later 29 OPEN (mostly a11y false positives).
 
 The first two live in `vite.config.ts` (`lint.rules`); adding a rule is a one-line change but a config
 decision, so confirm before doing it.
