@@ -355,6 +355,27 @@ describe('auth API', () => {
       expect(result.message).toBe('Verification email sent')
     })
 
+    it('includes captchaToken in body when provided', async () => {
+      vi.mocked(apiFetch).mockResolvedValue({
+        success: true,
+        message: 'Verification email sent',
+        timestamp: '2026-04-11T10:00:00Z',
+        data: {
+          success: true,
+          message: 'Verification email sent',
+          timestamp: '2026-04-11T10:00:00Z',
+        },
+      })
+
+      const result = await authApi.resendVerification('user@example.com', 'stub-token-123')
+
+      expect(apiFetch).toHaveBeenCalledWith('/api/v1/auth/resend-verification', {
+        method: 'POST',
+        body: { email: 'user@example.com', captchaToken: 'stub-token-123' },
+      })
+      expect(result.success).toBe(true)
+    })
+
     it('sends POST request with invalid email (backend validates)', async () => {
       vi.mocked(apiFetch).mockResolvedValue({
         success: false,

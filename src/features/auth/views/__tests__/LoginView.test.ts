@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent } from 'vue'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { defineComponent, ref } from 'vue'
 import LoginView from '../LoginView.vue'
 
 // ==========================================
@@ -107,15 +107,19 @@ vi.mock('@/composables/useCooldown', () => ({
   })),
 }))
 
-vi.mock('../composables/useResendVerification', () => ({
+vi.mock('../../composables/useResendVerification', () => ({
   useResendVerification: vi.fn<() => { resend: unknown; countdown: { value: number }; isPending: { value: boolean } }>(
     () => ({
       resend: mockResend,
-      countdown: { value: 0 },
-      isPending: { value: false },
+      countdown: ref(0),
+      isPending: ref(false),
     }),
   ),
 }))
+
+vi.mock('@/stores/theme', async () => (await import('@/test/captcha-mocks')).themeStoreMock())
+
+vi.mock('@hcaptcha/vue3-hcaptcha', async () => (await import('@/test/captcha-mocks')).hcaptchaStubMock())
 
 vi.mock('@/composables/usePublicConfig', () => ({
   usePublicConfig: vi.fn<() => { data: unknown; isLoading: { value: boolean }; error: { value: null } }>(() => ({
@@ -173,8 +177,9 @@ function createLoginFormStub() {
   })
 }
 
+// Mirrors reka-ui's unmountOnHide: dialog content disappears when closed, while parent state lives on.
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: { template: '<div><slot /></div>' },
+  Dialog: { props: ['open'], emits: ['update:open'], template: '<div v-if="open"><slot /></div>' },
   DialogContent: { template: '<div><slot /></div>' },
   DialogDescription: { template: '<div><slot /></div>' },
   DialogFooter: { template: '<div><slot /></div>' },
@@ -216,6 +221,7 @@ function resetMocks() {
   mockCaptchaReset.mockClear()
   mockIsApiError.mockReset()
   mockMapApiErrorCode.mockReset().mockImplementation((code) => code)
+  mockResend.mockReset()
 }
 
 // ==========================================
@@ -339,6 +345,68 @@ describe('LoginView - hCaptcha integration', () => {
       mutations[0]!.onSuccess!(signedIn)
       expect(mockPush).toHaveBeenCalledWith({ name: 'dashboard' })
       expect(mockPush).not.toHaveBeenCalledWith('/')
+    })
+  })
+
+  describe('resend verification captcha', () => {
+    const RESEND_EMAIL = 'user@example.com'
+
+    function openVerificationDialog(wrapper: VueWrapper, error: unknown): void {
+      wrapper.findComponent({ name: 'LoginForm' }).vm.$emit('submit', { email: RESEND_EMAIL })
+      mockIsApiError.mockReturnValue(true)
+      mutations[0]!.onError!(error)
+    }
+
+    it('blocks resending without a captcha token', async () => {
+      const wrapper = mount(LoginView, { global: { stubs: { LoginForm: createLoginFormStub() } } })
+      openVerificationDialog(wrapper, createApiError(400, 'AUTH_006'))
+      await flushPromises()
+
+      expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+      const sendButton = wrapper.findAll('button').find((b) => b.text().includes('Resend Email'))
+      await sendButton!.trigger('click')
+      await flushPromises()
+
+      expect(mockResend).not.toHaveBeenCalled()
+      expect(wrapper.find('.text-destructive').text()).toContain('Please complete the captcha verification')
+    })
+
+    it('forwards the solved captcha token with the resend request', async () => {
+      const wrapper = mount(LoginView, { global: { stubs: { LoginForm: createLoginFormStub() } } })
+      openVerificationDialog(wrapper, createApiError(400, 'AUTH_006'))
+      await flushPromises()
+
+      await wrapper.findComponent({ name: 'VueHcaptchaStub' }).vm.$emit('verify', 'test-captcha-token')
+      await flushPromises()
+      const sendButton = wrapper.findAll('button').find((b) => b.text().includes('Resend Email'))
+      await sendButton!.trigger('click')
+      await flushPromises()
+
+      expect(mockResend).toHaveBeenCalledWith(RESEND_EMAIL, 'test-captcha-token')
+    })
+
+    it('clears a stale captcha token when the dialog closes and reopens', async () => {
+      const wrapper = mount(LoginView, { global: { stubs: { LoginForm: createLoginFormStub() } } })
+      openVerificationDialog(wrapper, createApiError(400, 'AUTH_006'))
+      await flushPromises()
+
+      await wrapper.findComponent({ name: 'VueHcaptchaStub' }).vm.$emit('verify', 'stale-token')
+      await flushPromises()
+
+      const closeButton = wrapper.findAll('button').find((b) => b.text().trim() === 'Close')
+      await closeButton!.trigger('click')
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(false)
+
+      openVerificationDialog(wrapper, createApiError(400, 'AUTH_006'))
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'VueHcaptchaStub' }).exists()).toBe(true)
+
+      const sendButton = wrapper.findAll('button').find((b) => b.text().includes('Resend Email'))
+      await sendButton!.trigger('click')
+      await flushPromises()
+      expect(mockResend).not.toHaveBeenCalled()
+      expect(wrapper.find('.text-destructive').text()).toContain('Please complete the captcha verification')
     })
   })
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import EmailVerificationBanner from '../EmailVerificationBanner.vue'
 
@@ -7,11 +7,12 @@ import EmailVerificationBanner from '../EmailVerificationBanner.vue'
 // Hoisted Mock Variables (plain values only — no imports)
 // ==========================================
 
-const mockResend = vi.hoisted(() => vi.fn<(email: string) => void>())
+const mockResend = vi.hoisted(() => vi.fn<(email: string, captchaToken?: string) => Promise<boolean>>())
 let countdownValue = 0
 let isPendingValue = false
 let emailVerifiedValue: boolean | null = false
 let emailValue: string | null = 'user@example.com'
+let publicConfigValue: { captchaSiteKey: string | null } | undefined = undefined
 
 // ==========================================
 // Mocks
@@ -23,6 +24,21 @@ vi.mock('@/features/auth/composables/useResendVerification', () => ({
     countdown: ref(countdownValue),
     isPending: ref(isPendingValue),
   })),
+}))
+
+vi.mock('@/composables/usePublicConfig', () => ({
+  usePublicConfig: vi.fn<() => unknown>(() => ({
+    data: ref(publicConfigValue),
+  })),
+}))
+
+vi.mock('@/features/auth/components/ResendVerificationCaptchaDialog.vue', () => ({
+  default: {
+    props: ['open', 'email', 'sitekey', 'loading'],
+    emits: ['update:open', 'confirm'],
+    template:
+      '<div v-if="open" data-testid="resend-captcha-dialog"><button data-testid="resend-captcha-confirm" @click="$emit(\'confirm\', \'stub-token\')">confirm</button></div>',
+  },
 }))
 
 vi.mock('@/features/settings/composables/useEmailVerification', () => ({
@@ -57,6 +73,8 @@ function resetMocks(): void {
   isPendingValue = false
   emailVerifiedValue = false
   emailValue = 'user@example.com'
+  publicConfigValue = undefined
+  mockResend.mockResolvedValue(true)
 }
 
 // ==========================================
@@ -131,6 +149,28 @@ describe('EmailVerificationBanner', () => {
       await resendButton.trigger('click')
 
       expect(mockResend).not.toHaveBeenCalled()
+    })
+
+    it('opens the captcha dialog instead of resending when hCaptcha is configured', async () => {
+      publicConfigValue = { captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      const wrapper = mount(EmailVerificationBanner)
+
+      await wrapper.find('button').trigger('click')
+
+      expect(wrapper.find('[data-testid="resend-captcha-dialog"]').exists()).toBe(true)
+      expect(mockResend).not.toHaveBeenCalled()
+    })
+
+    it('resends with the captcha token and closes the dialog on success', async () => {
+      publicConfigValue = { captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      const wrapper = mount(EmailVerificationBanner)
+
+      await wrapper.find('button').trigger('click')
+      await wrapper.find('[data-testid="resend-captcha-confirm"]').trigger('click')
+      await flushPromises()
+
+      expect(mockResend).toHaveBeenCalledWith('user@example.com', 'stub-token')
+      expect(wrapper.find('[data-testid="resend-captcha-dialog"]').exists()).toBe(false)
     })
   })
 

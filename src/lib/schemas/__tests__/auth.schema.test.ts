@@ -901,6 +901,18 @@ describe('ResendVerificationRequestSchema', () => {
     expect(result.data.email).toBe('user@example.com')
   })
 
+  it('accepts an optional captchaToken', () => {
+    const result = ResendVerificationRequestSchema.safeParse({
+      email: 'user@example.com',
+      captchaToken: 'stub-token-123',
+    })
+    expect(result.success).toBe(true)
+    if (!result.success) {
+      throw new Error(`Parse failed: ${JSON.stringify(result.error)}`)
+    }
+    expect(result.data.captchaToken).toBe('stub-token-123')
+  })
+
   it('rejects invalid email format', () => {
     const invalidData = { email: 'not-an-email' }
     const result = ResendVerificationRequestSchema.safeParse(invalidData)
