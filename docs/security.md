@@ -414,15 +414,17 @@ dispatches. Develop pull requests do not trigger that workflow — they use the 
 
 The repository-side configuration is the root `sonar-project.properties` (organization, project
 key, encoding), which CI-based analysis reads. It requires the repository secret `SONAR_TOKEN`,
-passed only to the scan step. Without that secret — as on a fork pull request — the scan step is
-skipped instead of failing the gate.
+exposed only to the token-check and scan steps — never to the build, test or end-to-end steps.
+Without that secret — as on a fork pull request — the scan step is skipped instead of failing the
+gate.
 
 SonarQube Cloud Automatic Analysis must stay **disabled** in the project's settings
 (Administration → Analysis Method). It is a GitHub App integration that cannot be scoped to a pull
-request target: left on, it would analyze every push, including `develop`, and ignore
-`sonar-project.properties`. Rule-level dispositions live in the SonarQube Cloud UI, and this
-register records the reviewed findings that are deliberately accepted or false positives, so they
-are not "fixed" by weakening behaviour later:
+request target: left on, it would analyze pushes to the default branch and pull requests targeting
+any branch (including pull requests targeting `develop`) and ignore `sonar-project.properties`.
+The project has no `develop` branch analysis. Rule-level dispositions live in the SonarQube Cloud
+UI, and this register records the reviewed findings that are deliberately accepted or false
+positives, so they are not "fixed" by weakening behaviour later:
 
 Triage on 2026-12-16 in the SonarQube Cloud UI resolved all 19 open findings under these rules:
 12 accepted (2 × `Web:S7039`, 9 × `S4036` — 8 JavaScript and 1 TypeScript, 1 × `typescript:S7767`)

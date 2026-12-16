@@ -724,8 +724,9 @@ pull requests targeting `master`, pushes to `master`, and manual `workflow_dispa
 root `sonar-project.properties` and requires the `SONAR_TOKEN` repository secret; without it (as on
 a fork pull request) the scan step skips instead of failing. Automatic Analysis must be disabled in
 the SonarQube Cloud project settings because the GitHub App cannot be scoped to a pull request
-target and would also analyze `develop`. Develop pull requests use the local gates only. The
-findings register lives in `docs/security.md`.
+target and would analyze pushes to the default branch and pull requests targeting any branch
+(including `develop`); the project has no `develop` branch analysis. Develop pull requests use the
+local gates only. The findings register lives in `docs/security.md`.
 
 ### 4.6 Pull request hygiene
 
