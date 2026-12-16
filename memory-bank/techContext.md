@@ -114,7 +114,8 @@
 - **The lint gate is oxlint-first** (`vite.config.ts` → `lint`; `pnpm lint` runs `--fix` and must end with **zero
   output** — a warning is fixed or suppressed with a stated reason). The IDE's SonarLint half that is closed source
   (SonarTypeScript, `typescript:S…`) cannot be gated: oxlint's equivalent is enabled where one exists
-  (`unicorn/prefer-default-parameters` ← `S7760`), the rest is covered by SonarQube Cloud AutoScan (2026-12-16).
+  (`unicorn/prefer-default-parameters` ← `S7760`); there is no hosted analysis service (SonarCloud was
+  removed on 2026-12-16), so local gates are the verification.
   See AGENTS.md §4.1.
 - **The E2E suite runs against the production build, locally and in CI** (2026-10-27 · v0.68.1).
   The dev server translates modules on demand, so a local run queued every spec behind the same

@@ -60,7 +60,7 @@ flowchart TB
 | 第四阶段 设备管理 | ✅ 已完成 | — |
 | 第五阶段 排行榜 | ✅ 已完成 | 显式分页与「Find me」均已交付（旧记录的缺口行已于 2026-10-02 核实并纠正 ✓） |
 | 第六阶段 个人设置 | ✅ 已完成（**S1 ✅ · S2 ✅ · S3 ✅ · S4a ✅ v0.70.1 · S4b ✅ v0.71.0 · S5 ✅ · S6 ✅**）| 已交付面：邮箱变更/密码/OAuth/删号/条款/API Key/设备/**登录会话（折叠 + 批量撤销）与数据导出（`/settings/security`）**；**i18n 全量迁移已完成**（1128 键对齐，页面无固定英文）· **设置 IA 已落地（五节）** · **偏好页三件套完成**（主题/语言/减少动效）· **设备与 API Keys 两页互链 + 关系说明**（S6）· 后端 R1–R3 已接线（部署 0.88.0，2026-10-30 复核 ✓）；**R4 已否决**（2026-10-30：周报会挤占身份类邮件的免费额度）· **R5 已交付**（登录第二步 v0.73.0 · 安全页开启侧 v0.74.0，2026-11-01：TOTP + 恢复码 + Passkey）|
-| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-15 随 0.80.0 交付，SonarQube Cloud 于 2026-12-16 接入） | 生产 0.80.1 · Sentry/PWA 已验收；Renovate 已核（#55 关闭 / #56 合入）；SonarCloud 已接入；安全头归后端，详见 §7.10 |
+| 第七阶段 工程质量与生产化 | ✅ 已完成（P7.1–P7.8；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-15 随 0.80.0 交付；SonarQube Cloud 于 2026-12-16 接入后移除） | 生产 0.80.1 · Sentry/PWA 已验收；Renovate 已核（#55 关闭 / #56 合入）；SonarCloud 已移除（免费计划个人 token 30 天到期需续期，改为 PR 前本地自验证）；安全头归后端，详见 §7.10 |
 | 第八阶段 产品首页（落地页） | ✅ 已完成 | P1–P6 全交付（v0.47.0 → v0.55.19，2026-10-17 记账收口）；唯一外挂待办：托管实例开通后更新落地页卡片（等后端/运维侧，见 P5） |
 
 ### 功能地图
@@ -1380,7 +1380,7 @@ stateDiagram-v2
 - 统计面板功能与改进（先放着 ✓）· 邮件模板本地化（后端侧）· 显示时区偏好 · **头像上传（本阶段不做**，保持哈希种子头像 ✓）·
   通知/邮件偏好（R4 已否决）· 托管/运维（第七阶段）· 任何后端代码改动（只出需求文本 ✓）
 
-### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口；P7.9 的 PWA 与 SonarQube Cloud 于 2026-12-15/16 交付收口）
+### 第七阶段：工程质量与生产化 ✅ 已完成（P7.1–P7.8 全交付；P7.6 于 2026-12-15 收口；P7.9 的 PWA 于 2026-12-15 交付，SonarQube Cloud 于 2026-12-16 接入后移除）
 
 > **现状**：生产静态产物由前端发布流程持有（`current` = `0.80.1-881ab6ce9afa`，
 > `0.80.0-51fa4cfeece9` 及更早版本留作回滚），后端只保留 `/ctt-server/*` API 路由；
@@ -1507,7 +1507,7 @@ stateDiagram-v2
 - **证据**：`master` = `2368599`（`#37` 同步；agent-only 路径 0）；门禁 `49135700591` 是同一棵树的 PR run（绿，9m56s），不是合并后另跑的一次；`memory-bank/domains/release/*`、`index.yaml`、`progress.md`、`activeContext.md` 与 runbook 同步。
 - **残差**：API 响应头交接（P7.5）与 #2 生产验收不属于文档范围，见 §7.10。
 
-#### 7.9 首发后的增强项 ✅（PWA 与 SonarQube Cloud 已交付）
+#### 7.9 首发后的增强项 ✅（PWA 已交付；SonarQube Cloud 已移除）
 
 - [x] PWA（2026-12-15 · 随 `0.80.0` 上线）：`vite-plugin-pwa` + Workbox，`registerType: 'prompt'`（`autoUpdate` 会在
   部署瞬间整页刷新，丢半写的 API Key、打开的对话框与滚动位置）+ 每小时检查一次更新；预缓存只有构建产物
@@ -1522,12 +1522,11 @@ stateDiagram-v2
   只前缀 `pnpm build-only` 会把 stub 建进随后被覆盖的目录），且必须来自 `current` 未服务的 commit；发布后核对
   `sw.js` 是 ~608 B 的 stub（`grep -c 'registration.unregister()'` = 1），多 KB 的 Workbox worker 说明开关没生效。
   `VITE_DISABLE_PWA=1` 不是这个开关：已安装的 worker 不会再被访问，会一直留着缓存。
-- [x] Sonar 全量规则（2026-12-16 · 已接入 SonarQube Cloud）：org `ahogek`（Free 计划，无支付方式），
-  项目 `AhogeK_ctt-web`（公开）；GitHub App 仅授权 `ctt-web` 仓库；AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、
-  无工作流改动、无 `sonar-project.properties`。首轮分析：63k LOC、117 open issues（Overall code）、
-  重复率 8.9%、覆盖率暂无数据、安全评级 C、1 条分析 warning、质量门禁未计算。推送自动分析，PR 新推送同跑。
-  接入前继续用 oxlint 覆盖能覆盖的规则，覆盖不了的明说。2026-12-16 UI 分诊：19 个 OPEN 全部处置
-  （Accept 12 / False positive 7，登记见 `docs/security.md`）；新代码重复率门禁待处理（3.74% vs 3%）。
+- [x] Sonar 全量规则（2026-12-16 · 已接入后移除）：曾于 2026-12-16 接入 SonarQube Cloud（org `ahogek`，
+  Free 计划；项目 `AhogeK_ctt-web` 公开），完成首轮分析与 19 个 OPEN 分诊。因免费计划个人 token
+  30 天到期需手工续期，且团队改为 PR 前本地自验证，已于 2026-12-16 移除：删除 CI 扫描步骤与
+  `SONAR_TOKEN` 引用、删除根 `sonar-project.properties`，不再有托管分析或外部检查。规则覆盖以 oxlint
+  为准，覆盖不了的明说；历史分诊登记不再维护，CSP 接受项保留在 `docs/security.md` §1。
 - [x] 依赖自动升级：Renovate/Dependabot 只开小 PR，CI 全绿才合并；基础镜像与前端依赖分开配置。
   （2026-12-15：配置已随 #51 合入 master，`app/renovate` 开出 #55/#56，但无 check、无合并，生效待核。）
   （2026-12-15 复核：生效已确认。#56（@tsconfig/node24 → 24.0.6 patch）2026-12-14T17:10:46Z 合入 develop
@@ -1580,7 +1579,7 @@ stateDiagram-v2
   分支（#55 关闭后未清理），不影响其他 PR。
 - **需 owner**：P7.6 已无阻塞（#8 关闭；DSN、上传 token、CSP 均已就位并端到端验证）；
   API 安全头五处分歧已移交 ctt-server（P7.5），不阻塞前端发布，只阻塞「同一 origin 响应头一致」的表述。
-  P7.9 的 Sonar 已于 2026-12-16 接入 SonarQube Cloud（AutoScan 零配置，无 token/工作流改动），不再阻塞。
+  P7.9 的 SonarQube Cloud 于 2026-12-16 接入后已移除（免费计划个人 token 30 天到期需续期，改为 PR 前本地自验证），无外部阻塞。
 - **已修复（2026-12-15，随 0.80.0 上线）**：`JAVASCRIPT-VUE-1` 经查为 `url=http://localhost:4173/settings/profile`、
   `release=0.79.3+4b6ddef` 的本地 preview 事件，不是生产用户。根因：本地/测试构建带 DSN 时会把事件写进生产
   Sentry 项目。#60 让 localhost / 127.0.0.1 / ::1 / 0.0.0.0 完全不加载 SDK，preview 与 e2e 不再污染生产信号。

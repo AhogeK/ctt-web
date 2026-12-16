@@ -85,7 +85,7 @@
 - **0.80.1-881ab6ce9afa**：entry `/assets/index-6lFLg-xR.js`、`indexSha256 de7d297b…accfdf`、createdAt
   2026-12-16T11:20:38.339Z；九版在盘，回滚前驱 `0.80.0-51fa4cfeece9`。内容：版本 0.80.1、a11y 表单标签（#109）、
   脚本守卫与 Sonar 修复（#107）、仓库卫生（#108）、发布文档（#106）、master 同步（#110）。
-- **SonarCloud UI 分诊**：19 个 OPEN 全部处置（Accept 12 / False positive 7；按规则见 `docs/security.md`）。
+- **SonarCloud UI 分诊**：19 个 OPEN 全部处置（Accept 12 / False positive 7；登记表已随 2026-12-16 SonarCloud 移除而删除）。
 
 ## 生产切流 0.80.1-4cc1008d71f8（2026-12-16）
 - **0.80.1-4cc1008d71f8**：master `4cc1008` 合并 PR #117（阶段交付：依赖升级、Renovate release-age
