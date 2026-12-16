@@ -104,13 +104,13 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.80.1-881ab6ce9afa
+/var/www/ctt.ahogek.com/current -> releases/0.80.1-4cc1008d71f8
 ```
 
-Nine releases are on disk — `0.80.1-881ab6ce9afa` (served), `0.80.0-51fa4cfeece9`,
-`0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2-0e33e4e042bf`,
-`0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` — so a rollback has a real
-target. `current` is a symlink and the only mutable state;
+Ten releases are on disk — `0.80.1-4cc1008d71f8` (served), `0.80.1-881ab6ce9afa`,
+`0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`,
+`0.79.2-0e33e4e042bf`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` — so
+a rollback has a real target. `current` is a symlink and the only mutable state;
 `open_file_cache` is off, so the next request sees a flip. Only `/ctt-server/*` goes anywhere else:
 that prefix is tunneled to the Caddy edge in front of
 [ctt-server](https://github.com/AhogeK/ctt-server), which keeps the API on the same origin.
