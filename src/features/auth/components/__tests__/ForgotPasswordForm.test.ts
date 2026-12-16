@@ -131,3 +131,16 @@ describe('ForgotPasswordForm - hCaptcha integration', () => {
     })
   })
 })
+
+describe('ForgotPasswordForm - accessible field labels', () => {
+  it('associates the email input with its visible label', () => {
+    const wrapper = mount(ForgotPasswordForm)
+    const control = wrapper.find('input[type="email"]')
+
+    const id = control.attributes('id')
+    expect(id).toBeTruthy()
+    const label = wrapper.find(`label[for="${id}"]`)
+    expect(label.exists()).toBe(true)
+    expect(label.text().trim().length).toBeGreaterThan(0)
+  })
+})
