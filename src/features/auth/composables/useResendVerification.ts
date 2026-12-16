@@ -39,12 +39,12 @@ export function useResendVerification() {
     }
   })
 
-  const resend = async (email: string) => {
-    if (countdown.value > 0 || isPending.value) return
+  const resend = async (email: string, captchaToken?: string): Promise<boolean> => {
+    if (countdown.value > 0 || isPending.value) return false
 
     isPending.value = true
     try {
-      const response = await resendVerification(email)
+      const response = captchaToken ? await resendVerification(email, captchaToken) : await resendVerification(email)
       if (response.idempotentSkip) {
         toast.info(t('auth.errors.alreadySentWithin'), {
           description: t('auth.errors.checkInbox'),
@@ -55,12 +55,15 @@ export function useResendVerification() {
         })
       }
       startCountdown(60)
+      return true
     } catch (error: unknown) {
       if (isApiError(error)) {
         const code = extractErrorCode(error)
         if (code === DAILY_MAIL_QUOTA_CODE) {
           // The daily mail budget is spent until UTC midnight, so a countdown would promise a
           // recovery the server cannot honour. Say what happened and leave the button enabled.
+          toast.error(mapApiErrorCode(code))
+        } else if (code === 'SECURITY_006' || code === 'SECURITY_007') {
           toast.error(mapApiErrorCode(code))
         } else if (error.statusCode === 429) {
           const retryAfter = 60
@@ -75,6 +78,7 @@ export function useResendVerification() {
             description: t('auth.errors.checkInbox'),
           })
           startCountdown(60)
+          return true
         } else {
           toast.error(t('auth.errors.failedResend'), {
             description: t('auth.errors.tryAgainLater'),
@@ -85,6 +89,7 @@ export function useResendVerification() {
           description: t('auth.errors.tryAgainLater'),
         })
       }
+      return false
     } finally {
       isPending.value = false
     }

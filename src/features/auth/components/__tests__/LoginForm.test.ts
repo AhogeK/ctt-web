@@ -57,6 +57,7 @@ vi.mock('@/stores/theme', () => ({
 // ==========================================
 
 import LoginForm from '../LoginForm.vue'
+import { setLocale } from '@/i18n'
 
 // ==========================================
 // Tests
@@ -258,5 +259,40 @@ describe('LoginForm - accessible field labels', () => {
     const label = wrapper.find(`label[for="${id}"]`)
     expect(label.exists()).toBe(true)
     expect(label.text().trim().length).toBeGreaterThan(0)
+  })
+})
+
+describe('LoginForm - password visibility toggle', () => {
+  it('names the toggle for assistive technology and keeps it in the tab order', async () => {
+    const wrapper = mount(LoginForm)
+    const toggle = wrapper.find('button[aria-label="Show password"]')
+
+    expect(toggle.exists()).toBe(true)
+    expect(toggle.attributes('tabindex')).toBeUndefined()
+    expect(wrapper.find('input[type="password"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+
+    expect(wrapper.find('input[type="text"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Hide password"]').exists()).toBe(true)
+  })
+
+  it('localizes the toggle accessible name after switching language', async () => {
+    const wrapper = mount(LoginForm)
+
+    try {
+      await setLocale('zh-CN')
+      await flushPromises()
+
+      const toggle = wrapper.find('button[aria-label="显示密码"]')
+      expect(toggle.exists()).toBe(true)
+      expect(toggle.attributes('tabindex')).toBeUndefined()
+
+      await toggle.trigger('click')
+
+      expect(wrapper.find('button[aria-label="隐藏密码"]').exists()).toBe(true)
+    } finally {
+      await setLocale('en')
+    }
   })
 })

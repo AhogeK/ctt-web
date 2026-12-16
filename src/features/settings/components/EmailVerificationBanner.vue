@@ -6,18 +6,23 @@
  * Provides a resend verification button with 60-second cooldown
  * to prevent abuse (backend rate limit: 3 requests/minute).
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Mail, Loader2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { useEmailVerification } from '@/features/settings/composables/useEmailVerification'
 import { useResendVerification } from '@/features/auth/composables/useResendVerification'
+import { usePublicConfig } from '@/composables/usePublicConfig'
+import ResendVerificationCaptchaDialog from '@/features/auth/components/ResendVerificationCaptchaDialog.vue'
 import { cn } from '@/lib/utils'
 
 const { t } = useI18n()
 const { email, emailVerified } = useEmailVerification()
 
 const { resend, countdown, isPending } = useResendVerification()
+const { data: publicConfig } = usePublicConfig()
+const captchaSiteKey = computed(() => publicConfig.value?.captchaSiteKey ?? null)
+const captchaDialogOpen = ref(false)
 
 /**
  * Shown only when the address is known to be unverified.
@@ -33,9 +38,18 @@ const buttonLabel = computed(() => {
 })
 
 function handleResend() {
-  if (email.value) {
-    void resend(email.value)
+  if (!email.value) return
+  if (captchaSiteKey.value) {
+    captchaDialogOpen.value = true
+    return
   }
+  void resend(email.value)
+}
+
+async function handleCaptchaConfirm(token: string) {
+  if (!email.value) return
+  const ok = await resend(email.value, token)
+  if (ok) captchaDialogOpen.value = false
 }
 </script>
 
@@ -80,4 +94,13 @@ function handleResend() {
       </Button>
     </div>
   </div>
+
+  <ResendVerificationCaptchaDialog
+    v-if="captchaSiteKey"
+    v-model:open="captchaDialogOpen"
+    :email="email ?? ''"
+    :sitekey="captchaSiteKey"
+    :loading="isPending"
+    @confirm="handleCaptchaConfirm"
+  />
 </template>

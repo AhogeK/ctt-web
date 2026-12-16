@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CheckCircle2, AlertTriangle, Loader2 } from '@lucide/vue'
 import { verifyEmail } from '@/lib/api/auth'
@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { usePublicConfig } from '@/composables/usePublicConfig'
+import ResendVerificationCaptcha from '../components/ResendVerificationCaptcha.vue'
 import { useResendVerification } from '../composables/useResendVerification'
 
 const { t } = useI18n()
@@ -25,11 +27,26 @@ const errorMessage = ref('')
 const autoRedirectTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const { resend, countdown, isPending } = useResendVerification()
 const resendEmail = ref('')
+const { data: publicConfig } = usePublicConfig()
+const captchaSiteKey = computed(() => publicConfig.value?.captchaSiteKey ?? null)
+const captchaRef = ref<InstanceType<typeof ResendVerificationCaptcha> | null>(null)
+const captchaToken = ref<string | null>(null)
+const captchaError = ref(false)
 
-const handleResend = () => {
-  if (resendEmail.value.trim()) {
-    void resend(resendEmail.value.trim())
+watch(captchaToken, (token) => {
+  if (token) captchaError.value = false
+})
+
+const handleResend = async () => {
+  const email = resendEmail.value.trim()
+  if (!email) return
+  if (captchaSiteKey.value && !captchaToken.value) {
+    captchaError.value = true
+    return
   }
+  await resend(email, captchaToken.value ?? undefined)
+  captchaRef.value?.reset()
+  captchaToken.value = null
 }
 
 onMounted(async () => {
@@ -42,7 +59,7 @@ onMounted(async () => {
     await verifyEmail(token)
     status.value = 'success'
     autoRedirectTimer.value = setTimeout(() => {
-      router.push({ name: RouteNames.LOGIN })
+      void router.push({ name: RouteNames.LOGIN })
     }, 3000)
   } catch (error: unknown) {
     status.value = 'error'
@@ -178,6 +195,13 @@ onUnmounted(() => {
           v-model="resendEmail"
           type="email"
           :placeholder="t('auth.verify.emailPlaceholder')"
+        />
+        <ResendVerificationCaptcha
+          v-if="captchaSiteKey"
+          ref="captchaRef"
+          v-model="captchaToken"
+          :sitekey="captchaSiteKey"
+          :show-error="captchaError"
         />
         <button
           :class="

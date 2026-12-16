@@ -1,36 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { mockChart, motionAnimationStates, theme } from './chart-test-helpers'
 import WeekHourPanel from '../WeekHourPanel.vue'
-
-// ==========================================
-// Mocks — ECharts init/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit }
-})
-
-vi.mock('echarts/core', () => ({
-  init: mockInit,
-}))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: true })),
-}))
-
-vi.mock('@/components/charts/echarts-setup', () => ({}))
 
 // The composable resolves through TanStack Query — stub it to feed data.
 const { mockWeekHourData } = vi.hoisted(() => {
@@ -74,6 +45,16 @@ interface OptionShape {
 }
 
 describe('WeekHourPanel', () => {
+  beforeEach(() => {
+    theme.isDark = true
+  })
+
+  it('WeekHourPanel disables ECharts animation under reduced motion and restores it for full', async () => {
+    feed()
+    const states = await motionAnimationStates(() => mountPanel())
+    expect(states).toEqual({ reduced: false, full: true })
+  })
+
   it('states the quiet state and the continuous ramp separately in the legend', () => {
     feed()
     const wrapper = mountPanel()

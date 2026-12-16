@@ -1116,6 +1116,7 @@ const zhCN: Messages = {
         scopeRequired: '请至少选择一个权限',
         expiresInvalid: '过期时间必须是有效的日期和时间',
         expiresFuture: '过期时间必须在未来',
+        codeMax: '验证码不能超过 64 个字符',
       },
     },
     common: {

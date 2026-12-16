@@ -58,6 +58,42 @@ describe('CreateApiKeyRequestSchema', () => {
     })
     expect(result.success).toBe(false)
   })
+
+  it('accepts an optional TOTP code', () => {
+    const result = CreateApiKeyRequestSchema.safeParse({
+      name: 'Key',
+      scopes: ['READ'],
+      code: '123456',
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('accepts an optional recovery code', () => {
+    const result = CreateApiKeyRequestSchema.safeParse({
+      name: 'Key',
+      scopes: ['READ'],
+      code: 'KYQV-BATK-MZVK-MMXO',
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('trims surrounding whitespace from the two-factor code', () => {
+    const parsed = CreateApiKeyRequestSchema.parse({
+      name: 'Key',
+      scopes: ['READ'],
+      code: '  123456  ',
+    })
+    expect(parsed.code).toBe('123456')
+  })
+
+  it('rejects a two-factor code longer than 64 characters', () => {
+    const result = CreateApiKeyRequestSchema.safeParse({
+      name: 'Key',
+      scopes: ['READ'],
+      code: 'x'.repeat(65),
+    })
+    expect(result.success).toBe(false)
+  })
 })
 
 describe('ApiKeySchema', () => {

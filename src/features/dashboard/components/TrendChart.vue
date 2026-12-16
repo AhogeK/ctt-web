@@ -23,9 +23,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { graphic, init, type EChartsType } from 'echarts/core'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
 import { formatHourLabel, getHourAxisScale } from './axis-scale'
-import { tooltipSurface } from './chart-tooltip'
+import { escapeTooltipHtml, tooltipSurface } from './chart-tooltip'
 import { formatDuration, formatWeekdayShort } from '@/lib/utils'
 import { useThemeStore } from '@/stores/theme'
+import { useMotionStore } from '@/stores/motion'
 import '@/components/charts/echarts-setup'
 
 const { t } = useI18n()
@@ -36,6 +37,7 @@ const props = defineProps<{
 }>()
 
 const theme = useThemeStore()
+const motion = useMotionStore()
 
 interface Palette {
   /** Line stroke at the TOP of the plot (high coding time) — brighter ink */
@@ -137,6 +139,7 @@ function buildOption(points: DailyStatPoint[], pal: Palette) {
 
   return {
     backgroundColor: 'transparent',
+    animation: !motion.isReduced,
     grid: { left: 8, right: 8, top: 12, bottom: 4, containLabel: true },
     tooltip: {
       ...tooltipSurface(theme.isDark),
@@ -151,8 +154,10 @@ function buildOption(points: DailyStatPoint[], pal: Palette) {
         const point = p === undefined ? undefined : points[p.dataIndex]
         if (!point) return ''
         const d = new Date(`${point.date}T00:00:00`)
-        const weekday = formatWeekdayShort(d)
-        return `<b>${weekday}, ${point.date}</b><br/>${t('dashboard.common.coded', { value: formatDuration(point.seconds) })}`
+        const weekday = Number.isNaN(d.getTime()) ? '' : formatWeekdayShort(d)
+        const date = escapeTooltipHtml(point.date)
+        const heading = weekday ? `${weekday}, ${date}` : date
+        return `<b>${heading}</b><br/>${t('dashboard.common.coded', { value: formatDuration(point.seconds) })}`
       },
     },
     xAxis: {
@@ -319,6 +324,7 @@ onBeforeUnmount(() => {
 // Data or palette change → update the existing instance (no re-init flicker).
 watch(() => props.points, render)
 watch(palette, render)
+watch(() => motion.isReduced, render)
 </script>
 
 <template>

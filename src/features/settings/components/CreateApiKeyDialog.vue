@@ -6,12 +6,19 @@
  * then calls POST /api/v1/auth/api-keys. On success emits `success` with the
  * create response so the parent can open the RawKeyDialog (raw key shown once).
  *
+ * Two-factor authentication:
+ * - When the account has 2FA enabled, a verification code field is shown and its
+ *   trimmed value is sent as `code`.
+ * - 403 AUTH_030 (code missing/expired session) reveals the field with an inline
+ *   prompt; 401 AUTH_027 (wrong/expired code) shows an inline error and clears it
+ *   for retry. Both keep the rest of the form intact.
+ *
  * Error handling:
  * - 409 AUTH_024 (per-user limit of 20 reached) shows an inline banner and
  *   keeps the form values intact.
  * - 429 RATE_LIMIT_001 and other failures surface as a toast.
  */
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
@@ -28,6 +35,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { cn } from '@/lib/utils'
 import {
@@ -38,6 +46,7 @@ import {
 } from '@/lib/schemas/api-key.schema'
 import { extractErrorCode, getErrorMessage, getRetryAfterSeconds } from '@/lib/utils/api-error'
 import { useCreateApiKey } from '@/composables/useApiKeys'
+import { fetchTwoFactorStatus } from '@/lib/api/two-factor'
 import { markFailureReported } from '@/lib/utils/operation-failure'
 
 const props = defineProps<{
@@ -94,6 +103,44 @@ const customExpiresDate = ref('')
 const dateFieldActive = ref(false)
 /** Inline banner for the per-user key limit error */
 const limitError = ref<string | null>(null)
+/** Whether the account has 2FA enabled and creation therefore needs a code */
+const requiresTwoFactor = ref(false)
+/** TOTP or recovery code; kept local and sent only when non-empty */
+const verificationCode = ref('')
+/** Inline error for the verification code field */
+const codeError = ref<string | null>(null)
+/** Guards the async 2FA status lookup against a dialog that closed or reopened meanwhile */
+let twoFactorLookupId = 0
+
+function clearTwoFactorState() {
+  twoFactorLookupId += 1
+  requiresTwoFactor.value = false
+  verificationCode.value = ''
+  codeError.value = null
+}
+
+async function loadTwoFactorRequirement() {
+  const lookupId = ++twoFactorLookupId
+  try {
+    const status = await fetchTwoFactorStatus()
+    if (lookupId !== twoFactorLookupId) return
+    if (status.enabled) requiresTwoFactor.value = true
+  } catch {
+    // Status is advisory: if it cannot be read, keep the plain flow and let the
+    // server's 403 AUTH_030 reveal the code field instead of blocking creation.
+    // Never lower a field already revealed by AUTH_030/AUTH_027.
+  }
+}
+
+// Ask whether this account needs a second factor when the dialog opens.
+watch(
+  () => props.open,
+  (isOpen) => {
+    clearTwoFactorState()
+    if (isOpen) void loadTwoFactorRequirement()
+  },
+  { immediate: true },
+)
 
 const presetExpirationDays = computed(() => [
   { days: 30, label: t('settings.apiKeys.createDialog.days30') },
@@ -102,6 +149,15 @@ const presetExpirationDays = computed(() => [
 ])
 
 const ALL_SCOPES = ApiKeyScopeEnum.options
+
+/** Shared input treatment for the dialog's text fields. */
+const inputClass = cn(
+  'h-10 rounded-md border border-input bg-muted text-foreground',
+  'placeholder:text-muted-foreground transition-[color,box-shadow] duration-200',
+  'focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
+  'dark:border-border dark:bg-secondary dark:text-foreground dark:placeholder:text-muted-foreground/70',
+  'dark:focus:border-primary dark:focus:bg-card dark:focus:ring-primary/25',
+)
 
 /**
  * Human-readable one-line purpose per scope, aligned with the ctt-server
@@ -248,13 +304,37 @@ onUnmounted(() => {
 
 const onSubmit = form.handleSubmit((values) => {
   limitError.value = null
-  mutation.mutate(values, {
+  codeError.value = null
+  const trimmedCode = verificationCode.value.trim()
+  if (requiresTwoFactor.value && !trimmedCode) {
+    codeError.value = t('auth.twoFactor.codeRequired')
+    return
+  }
+  if (trimmedCode.length > 64) {
+    codeError.value = t('settings.apiKeys.validation.codeMax')
+    return
+  }
+  const payload = trimmedCode ? { ...values, code: trimmedCode } : values
+  mutation.mutate(payload, {
     onSuccess: (response) => {
       emit('success', response)
     },
     onError: (error: unknown) => {
       markFailureReported(error)
       const code = extractErrorCode(error)
+      if (code === 'AUTH_030') {
+        requiresTwoFactor.value = true
+        codeError.value = t('api.errors.auth030')
+        void nextTick(() => document.getElementById('api-key-code')?.focus())
+        return
+      }
+      if (code === 'AUTH_027') {
+        requiresTwoFactor.value = true
+        verificationCode.value = ''
+        codeError.value = t('api.errors.auth027')
+        void nextTick(() => document.getElementById('api-key-code')?.focus())
+        return
+      }
       if (code === API_KEY_LIMIT_REACHED) {
         limitError.value = t('settings.apiKeys.createDialog.limitReached')
       } else {
@@ -282,6 +362,7 @@ const onSubmit = form.handleSubmit((values) => {
 
 function handleClose() {
   limitError.value = null
+  clearTwoFactorState()
   form.resetForm()
   scopeMode.value = 'recommended'
   expiresMode.value = 'preset'
@@ -290,22 +371,6 @@ function handleClose() {
   customExpiresDate.value = ''
   emit('update:open', false)
 }
-
-// Reset form state every time the dialog opens.
-watch(
-  () => props.open,
-  (isOpen) => {
-    if (isOpen) {
-      limitError.value = null
-      form.resetForm()
-      scopeMode.value = 'recommended'
-      expiresMode.value = 'preset'
-      selectedPresetDays.value = null
-      customExpiresDate.value = ''
-      form.setFieldValue('scopes', ['READ', 'SYNC'])
-    }
-  },
-)
 </script>
 
 <template>
@@ -352,15 +417,7 @@ watch(
                 maxlength="100"
                 :aria-label="t('settings.apiKeys.createDialog.name')"
                 :placeholder="t('settings.apiKeys.createDialog.namePlaceholder')"
-                :class="
-                  cn(
-                    'h-10 rounded-md border border-input bg-muted text-foreground',
-                    'placeholder:text-muted-foreground transition-[color,box-shadow] duration-200',
-                    'focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
-                    'dark:border-border dark:bg-secondary dark:text-foreground dark:placeholder:text-muted-foreground/70',
-                    'dark:focus:border-primary dark:focus:bg-card dark:focus:ring-primary/25',
-                  )
-                "
+                :class="inputClass"
                 v-bind="componentField"
               />
             </FormControl>
@@ -510,6 +567,32 @@ watch(
             {{ form.errors.value.expiresAt }}
           </p>
         </fieldset>
+
+        <!-- Two-factor verification (shown only when the account has 2FA enabled or the server asks) -->
+        <div v-if="requiresTwoFactor" class="flex flex-col gap-1.5">
+          <Label
+            for="api-key-code"
+            class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+          >
+            {{ t('auth.twoFactor.codeLabel') }}
+          </Label>
+          <Input
+            id="api-key-code"
+            v-model="verificationCode"
+            type="text"
+            inputmode="text"
+            autocomplete="one-time-code"
+            maxlength="64"
+            :placeholder="t('auth.twoFactor.codePlaceholder')"
+            :aria-invalid="codeError ? 'true' : undefined"
+            aria-describedby="api-key-code-hint"
+            :class="inputClass"
+          />
+          <p id="api-key-code-hint" class="text-xs text-muted-foreground">
+            {{ t('auth.twoFactor.subtitle') }}
+          </p>
+          <p v-if="codeError" role="alert" class="text-sm text-destructive">{{ codeError }}</p>
+        </div>
 
         <DialogFooter class="gap-2">
           <Button type="button" variant="ghost" :disabled="mutation.isPending.value" @click="handleClose">

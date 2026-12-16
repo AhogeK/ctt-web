@@ -1,47 +1,8 @@
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { mockChart, mockInitCalls, motionAnimationStates } from './chart-test-helpers'
 import TrendChart from '../TrendChart.vue'
 import type { DailyStatPoint } from '@/lib/schemas/stats.schema'
-
-// ==========================================
-// Mocks — ECharts init/resize/dispose + ResizeObserver (jsdom has neither)
-// ==========================================
-
-const { mockChart, mockInit, mockInitCalls } = vi.hoisted(() => {
-  const mockChart = {
-    setOption: vi.fn<(option: unknown, notMerge?: boolean) => void>(),
-    resize: vi.fn<() => void>(),
-    dispose: vi.fn<() => void>(),
-    convertToPixel: vi.fn<(finder: { xAxisIndex?: number; yAxisIndex?: number }, value: unknown) => number>(() => 100),
-  }
-  const mockInit = vi.fn<() => typeof mockChart>(() => mockChart)
-  return { mockChart, mockInit, mockInitCalls: () => mockInit.mock.calls }
-})
-vi.mock('echarts/core', () => ({
-  init: mockInit,
-  graphic: {
-    // `new`-able stand-in for graphic.LinearGradient.
-    LinearGradient: class {
-      stops: Array<{ offset: number; color: string }>
-      constructor(_x: number, _y: number, _x2: number, _y2: number, stops: Array<{ offset: number; color: string }>) {
-        this.stops = stops
-      }
-    },
-  },
-}))
-
-class MockResizeObserver {
-  observe = vi.fn<(target: Element) => void>()
-  disconnect = vi.fn<() => void>()
-}
-vi.stubGlobal('ResizeObserver', MockResizeObserver)
-
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({ isDark: false })),
-}))
-
-// The setup module only registers ECharts plugins — import for effect, no assertions needed.
-vi.mock('@/components/charts/echarts-setup', () => ({}))
 
 function points(n: number): DailyStatPoint[] {
   return Array.from({ length: n }, (_, i) => {
@@ -51,15 +12,12 @@ function points(n: number): DailyStatPoint[] {
   })
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
 describe('TrendChart', () => {
+  it('TrendChart disables ECharts animation under reduced motion and restores it for full', async () => {
+    const states = await motionAnimationStates(() => mount(TrendChart, { props: { points: points(30) } }))
+    expect(states).toEqual({ reduced: false, full: true })
+  })
+
   it('initializes ECharts on mount and renders the series', () => {
     mount(TrendChart, { props: { points: points(30) } })
     expect(mockInitCalls()).toHaveLength(1)
@@ -107,6 +65,17 @@ describe('TrendChart', () => {
     expect(label).toContain('30 days')
     expect(label).toContain('2026-08-05')
     expect(label).toContain('2026-09-03')
+  })
+
+  it('escapes server date strings in the tooltip HTML', () => {
+    const payload = '<img src=x onerror=alert(1)>'
+    mount(TrendChart, { props: { points: [{ date: payload, seconds: 3600 }] } })
+    const option = mockChart.setOption.mock.calls[0]![0] as {
+      tooltip: { formatter: (params: Array<{ dataIndex: number }>) => string }
+    }
+    const html = option.tooltip.formatter([{ dataIndex: 0 }])
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).not.toContain('<img')
   })
 
   it('disposes the chart and observer on unmount', async () => {

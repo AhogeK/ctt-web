@@ -92,7 +92,43 @@ git config commit.template .gitmessage
 
 ## Pull Requests
 
-**Before submitting:**
+See [docs/dev-handbook.md §4.6](docs/dev-handbook.md#46-pull-request-hygiene) for the full PR
+hygiene contract and [§4.9](docs/dev-handbook.md#49-worker-identity-and-role-boundaries) for
+worker identity and role boundaries.
+
+**Two PR lanes:**
+
+- **Develop PRs (incremental):** branch from `develop`, use the local gates below, and target
+  `develop`. The full CI suite and the PR-hygiene workflow do not run on develop PRs; reviewers can
+  run `node scripts/check-pr-hygiene.mjs --pr <number>` when needed.
+- **Master stage-delivery PRs:** title the PR after the stage deliverable in descriptive English.
+  Never use a `type(scope):` prefix and never call it "sync". The full CI suite and the
+  master-only `.github/workflows/pr-hygiene.yml` workflow run on these PRs and must pass before
+  merge.
+
+**Every non-Renovate PR body has four required sections:** `Summary`, `Verification`,
+`Residual risk`, and `Checklist`. Every checklist line must be checked (`- [x]`) or
+rewritten/removed when it does not apply; no unchecked `- [ ]` line may remain at merge.
+
+**Roles and ownership:**
+
+- Every non-draft PR has one owner (GitHub assignee).
+- Record fixed implementer and reviewer agents (role names) in the body or in a comment, using:
+  `**Fixed roles (process record):** implementer: <name> · reviewer: <name>`.
+- The reviewer must not be the implementer. Rework always returns to the same implementer and
+  re-review to the same reviewer until merge; never rotate reviewers mid-PR.
+- Renovate PRs (head branch starting with `renovate/`) are the exception: their title and
+  assignee (`AhogeK`) rules still apply, but the body structure, checklist and fixed-roles checks
+  are skipped and the owner lane records the fixed roles in a comment.
+
+**No docs-only or memory-only follow-up PRs:** bundle documentation and memory updates into the
+change PR, or into the milestone master stage-delivery PR.
+
+**Branch naming:** `<type>/<kebab-purpose>` — for example `feat/dashboard-charts`,
+`fix/auth-redirect`, `docs/contributing-guide`, or `refactor/extract-composable`. Do not put issue
+or PR numbers in the branch name; put those links in the PR body and Project.
+
+**Local gates before submitting a develop PR:**
 
 - [ ] `pnpm lint` passes
 - [ ] `pnpm type-check` passes
@@ -106,22 +142,15 @@ git config commit.template .gitmessage
 - [ ] i18n keys used (no hardcoded strings)
 - [ ] No `console.log` left in code
 
-**Branch naming:**
+**PR process:**
 
-| Type     | Pattern                         | Example                        |
-| -------- | ------------------------------- | ------------------------------ |
-| Feature  | `feat/{ticket-id}-{short-desc}` | `feat/CTT-42-dashboard-charts` |
-| Bugfix   | `fix/{ticket-id}-{short-desc}`  | `fix/CTT-55-auth-redirect`     |
-| Docs     | `docs/{short-desc}`             | `docs/contributing-guide`      |
-| Refactor | `refactor/{short-desc}`         | `refactor/extract-composable`  |
-
-**PR Process:**
-
-1. Create branch from `develop`
-2. Make changes and commit
-3. Push and create PR to `develop`
-4. Wait for review/approval
-5. Merge (squash merge preferred)
+1. Create a `<type>/<kebab-purpose>` branch from `develop`.
+2. Make changes and commit following Conventional Commits.
+3. Push and open a PR to `develop` with the four required sections, one assignee, and the fixed
+   roles record.
+4. Pass the local gates and independent review, then merge to `develop`.
+5. At stage close, open one master stage-delivery PR with the stage's non-AI content, titled with
+   the deliverable (never "sync"); full CI and PR hygiene must be green before merge.
 
 ## Testing
 
@@ -129,6 +158,7 @@ git config commit.template .gitmessage
 
 ```bash
 pnpm test:unit     # Unit tests (Vitest)
+pnpm test:coverage # Unit tests + coverage/lcov.info (what master CI sends to SonarCloud)
 pnpm test:e2e      # E2E tests (Playwright)
 ```
 
@@ -143,6 +173,7 @@ pnpm exec playwright install
 - Unit tests (composables, utils): > 80%
 - Component tests: critical interaction paths
 - E2E tests: login → dashboard → device management
+- Master CI runs `pnpm test:coverage` once: the same Vitest run produces the test verdict and the LCOV report read by SonarCloud. New code must clear the Sonar quality gate; test files are classified as test code, not uncovered source.
 
 **Test structure (AAA pattern):**
 

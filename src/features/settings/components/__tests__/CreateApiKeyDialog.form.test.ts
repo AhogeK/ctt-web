@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
 import { setLocale } from '@/i18n'
+import { twoFactorStatus } from '@/test/fixtures/two-factor'
 
 /**
  * Integration test: real vee-validate + real ui/form + real ui/input chain.
@@ -28,6 +29,7 @@ import { setLocale } from '@/i18n'
 const mockMutate = vi.hoisted(() => vi.fn<(...args: unknown[]) => unknown>())
 const mockToastError = vi.hoisted(() => vi.fn<() => void>())
 const pendingState = vi.hoisted(() => ({ value: false }))
+const mockFetchTwoFactorStatus = vi.hoisted(() => vi.fn<() => Promise<unknown>>())
 
 // ==========================================
 // Mocks (side-effect and reka-ui boundaries only)
@@ -90,6 +92,10 @@ vi.mock('@/lib/utils/api-error', () => ({
   getRetryAfterSeconds: vi.fn<(error: unknown) => number | null>(() => null),
 }))
 
+vi.mock('@/lib/api/two-factor', () => ({
+  fetchTwoFactorStatus: mockFetchTwoFactorStatus,
+}))
+
 // ==========================================
 // Helpers
 // ==========================================
@@ -108,6 +114,8 @@ describe('CreateApiKeyDialog (real form integration)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pendingState.value = false
+    mockFetchTwoFactorStatus.mockReset()
+    mockFetchTwoFactorStatus.mockReturnValue(new Promise(() => {}))
   })
 
   it('does not submit when the name is empty and shows the schema error', async () => {
@@ -189,6 +197,33 @@ describe('CreateApiKeyDialog (real form integration)', () => {
 
     expect(wrapper.emitted('success')).toBeTruthy()
     expect(wrapper.emitted('success')![0]![0]).toEqual(expect.objectContaining({ rawKey: 'cttak_raw_secret_once' }))
+    wrapper.unmount()
+  })
+
+  it('requires and submits a verification code when two-factor is enabled', async () => {
+    mockFetchTwoFactorStatus.mockResolvedValue(twoFactorStatus(true))
+    const wrapper = mount(CreateApiKeyDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await wrapper.find('#api-key-name').setValue('Protected Key')
+    await wrapper.find('#api-key-name').trigger('blur')
+    await flushPromises()
+
+    await submitViaSetupState(wrapper)
+    expect(mockMutate).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Enter your verification code')
+
+    await wrapper.find('#api-key-code').setValue('123456')
+    await flushPromises()
+    await submitViaSetupState(wrapper)
+
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Protected Key', scopes: ['READ', 'SYNC'], code: '123456' }),
+      expect.anything(),
+    )
     wrapper.unmount()
   })
 

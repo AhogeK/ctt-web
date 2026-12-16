@@ -73,4 +73,19 @@ describe('DeleteAccountDialog - empty submit', () => {
     expect(document.body.textContent).not.toContain('Invalid input')
     wrapper.unmount()
   })
+
+  it('names the password visibility toggle and keeps it keyboard reachable', async () => {
+    const wrapper = mountDialog(true)
+    await flushPromises()
+
+    const toggle = document.body.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')
+    expect(toggle).not.toBeNull()
+    expect(toggle!.getAttribute('tabindex')).toBeNull()
+
+    toggle!.click()
+    await flushPromises()
+
+    expect(document.body.querySelector('button[aria-label="Hide password"]')).not.toBeNull()
+    wrapper.unmount()
+  })
 })
