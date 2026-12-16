@@ -183,13 +183,14 @@ export async function verifyEmail(token: string): Promise<EmptyResponse> {
  * Rate limited: 3 requests per minute per email (enforced by backend).
  *
  * @param email - The email address to resend verification to
+ * @param captchaToken - hCaptcha token when hCaptcha is configured, omitted otherwise
  * @returns Parsed API response with success status and message
  * @throws Zod validation error if request or response doesn't match expected schema
  */
-export async function resendVerification(email: string): Promise<EmptyResponse> {
+export async function resendVerification(email: string, captchaToken?: string): Promise<EmptyResponse> {
   const response = await apiFetch<unknown>('/api/v1/auth/resend-verification', {
     method: 'POST',
-    body: { email },
+    body: captchaToken ? { email, captchaToken } : { email },
   })
 
   const wrapped = RestApiResponseSchema.parse(response)

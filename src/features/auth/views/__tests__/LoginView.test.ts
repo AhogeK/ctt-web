@@ -117,6 +117,24 @@ vi.mock('../composables/useResendVerification', () => ({
   ),
 }))
 
+vi.mock('@/stores/theme', () => ({
+  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
+    isDark: false,
+  })),
+}))
+
+vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
+  default: {
+    name: 'VueHcaptchaStub',
+    props: ['sitekey', 'theme', 'size', 'language'],
+    expose: ['reset'],
+    methods: {
+      reset: vi.fn<() => void>(),
+    },
+    template: '<div class="hcaptcha-stub" />',
+  },
+}))
+
 vi.mock('@/composables/usePublicConfig', () => ({
   usePublicConfig: vi.fn<() => { data: unknown; isLoading: { value: boolean }; error: { value: null } }>(() => ({
     data: publicConfigData,

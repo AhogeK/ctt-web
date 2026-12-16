@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
 import RegisterSuccessView from '../RegisterSuccessView.vue'
 import { SESSION_STORAGE_KEYS } from '@/stores/auth'
+
+const mockResend = vi.hoisted(() => vi.fn<(email: string, captchaToken?: string) => Promise<boolean>>())
+
+let publicConfigValue: { captchaSiteKey: string | null } | undefined = undefined
 
 // Mock vue-router
 vi.mock('vue-router', () => ({
@@ -39,15 +44,39 @@ vi.mock('vue-sonner', () => ({
 vi.mock('../../composables/useResendVerification', () => ({
   useResendVerification: vi.fn<
     () => {
-      resend: (email: string) => void
+      resend: (email: string, captchaToken?: string) => Promise<boolean>
       countdown: { value: number }
       isPending: { value: boolean }
     }
   >(() => ({
-    resend: vi.fn<(email: string) => void>(),
-    countdown: { value: 0 },
-    isPending: { value: false },
+    resend: mockResend,
+    countdown: ref(0),
+    isPending: ref(false),
   })),
+}))
+
+vi.mock('@/composables/usePublicConfig', () => ({
+  usePublicConfig: vi.fn<() => unknown>(() => ({
+    data: ref(publicConfigValue),
+  })),
+}))
+
+vi.mock('@/stores/theme', () => ({
+  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
+    isDark: false,
+  })),
+}))
+
+vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
+  default: {
+    name: 'VueHcaptchaStub',
+    props: ['sitekey', 'theme', 'size', 'language'],
+    expose: ['reset'],
+    methods: {
+      reset: vi.fn<() => void>(),
+    },
+    template: '<div class="hcaptcha-stub" />',
+  },
 }))
 
 // Mock @vueuse/core - useSessionStorage and useClipboard
@@ -88,6 +117,8 @@ describe('RegisterSuccessView', () => {
   beforeEach(() => {
     sessionStorage.clear()
     vi.clearAllMocks()
+    publicConfigValue = undefined
+    mockResend.mockResolvedValue(true)
   })
 
   describe('sessionStorage email reading', () => {
@@ -176,6 +207,37 @@ describe('RegisterSuccessView', () => {
       const wrapper = mount(RegisterSuccessView)
 
       expect(() => wrapper.unmount()).not.toThrow()
+    })
+  })
+
+  describe('resend verification', () => {
+    it('requires the captcha token before resending when hCaptcha is configured', async () => {
+      publicConfigValue = { captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      sessionStorage.setItem(SESSION_STORAGE_KEYS.PENDING_VERIFICATION_EMAIL, 'user@example.com')
+      const wrapper = mount(RegisterSuccessView)
+
+      const resendButton = wrapper.findAll('button').find((b) => b.text().includes('Resend verification email'))
+      await resendButton!.trigger('click')
+      await flushPromises()
+
+      expect(mockResend).not.toHaveBeenCalled()
+      expect(wrapper.text()).toContain('Please complete the captcha verification')
+    })
+
+    it('sends the solved captcha token with the resend request', async () => {
+      publicConfigValue = { captchaSiteKey: '10000000-ffff-ffff-ffff-000000000001' }
+      sessionStorage.setItem(SESSION_STORAGE_KEYS.PENDING_VERIFICATION_EMAIL, 'user@example.com')
+      const wrapper = mount(RegisterSuccessView)
+
+      const hcaptcha = wrapper.findComponent({ name: 'VueHcaptchaStub' })
+      await hcaptcha.vm.$emit('verify', 'test-captcha-token')
+      await flushPromises()
+
+      const resendButton = wrapper.findAll('button').find((b) => b.text().includes('Resend verification email'))
+      await resendButton!.trigger('click')
+      await flushPromises()
+
+      expect(mockResend).toHaveBeenCalledWith('user@example.com', 'test-captcha-token')
     })
   })
 

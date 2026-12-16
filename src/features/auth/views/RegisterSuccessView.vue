@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onUnmounted } from 'vue'
+import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { MailOpen, AlertCircle, Copy, Check } from '@lucide/vue'
 import { useClipboard, useSessionStorage } from '@vueuse/core'
@@ -8,6 +8,8 @@ import { toast } from 'vue-sonner'
 import { RouteNames } from '@/router/route-names'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { usePublicConfig } from '@/composables/usePublicConfig'
+import ResendVerificationCaptcha from '../components/ResendVerificationCaptcha.vue'
 import { useResendVerification } from '../composables/useResendVerification'
 import { SESSION_STORAGE_KEYS } from '@/stores/auth'
 
@@ -16,10 +18,19 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const { resend, countdown, isPending } = useResendVerification()
+const { data: publicConfig } = usePublicConfig()
+const captchaSiteKey = computed(() => publicConfig.value?.captchaSiteKey ?? null)
+const captchaRef = ref<InstanceType<typeof ResendVerificationCaptcha> | null>(null)
+const captchaToken = ref<string | null>(null)
+const captchaError = ref(false)
 
 // Read email from sessionStorage first, fall back to query param
 const pendingEmail = useSessionStorage<string>(SESSION_STORAGE_KEYS.PENDING_VERIFICATION_EMAIL, null)
 const email = pendingEmail.value || (route.query.email as string | undefined)
+
+watch(captchaToken, (token) => {
+  if (token) captchaError.value = false
+})
 
 // Clear sessionStorage on unmount to prevent stale data
 onUnmounted(() => {
@@ -45,10 +56,15 @@ const handleCopyEmail = () => {
   toast.success(t('auth.registerDone.copied'))
 }
 
-const handleResend = () => {
-  if (email) {
-    void resend(email)
+const handleResend = async () => {
+  if (!email) return
+  if (captchaSiteKey.value && !captchaToken.value) {
+    captchaError.value = true
+    return
   }
+  await resend(email, captchaToken.value ?? undefined)
+  captchaRef.value?.reset()
+  captchaToken.value = null
 }
 </script>
 
@@ -170,6 +186,13 @@ const handleResend = () => {
         >
           {{ t('auth.forgotDone.noEmail') }}
         </p>
+        <ResendVerificationCaptcha
+          v-if="captchaSiteKey"
+          ref="captchaRef"
+          v-model="captchaToken"
+          :sitekey="captchaSiteKey"
+          :show-error="captchaError"
+        />
         <button
           :class="
             cn(

@@ -4,7 +4,10 @@ import * as authApi from '@/lib/api/auth'
 import type { EmptyResponse } from '@/lib/schemas/api.schema'
 
 vi.mock('@/lib/api/auth', () => ({
-  resendVerification: vi.fn<() => Promise<{ success: boolean; message: string; timestamp: string }>>(),
+  resendVerification:
+    vi.fn<
+      (email: string, captchaToken?: string) => Promise<{ success: boolean; message: string; timestamp: string }>
+    >(),
 }))
 
 vi.mock('vue-sonner', () => ({
@@ -51,6 +54,20 @@ describe('useResendVerification', () => {
       await resend(testEmail)
 
       expect(authApi.resendVerification).toHaveBeenCalledWith(testEmail)
+    })
+
+    it('forwards the captcha token when provided', async () => {
+      vi.mocked(authApi.resendVerification).mockResolvedValueOnce({
+        success: true,
+        message: 'Verification email sent',
+        timestamp: new Date().toISOString(),
+      })
+
+      const { resend } = useResendVerification()
+      const result = await resend(testEmail, 'captcha-token')
+
+      expect(authApi.resendVerification).toHaveBeenCalledWith(testEmail, 'captcha-token')
+      expect(result).toBe(true)
     })
 
     it('shows success toast on successful resend', async () => {
@@ -264,6 +281,34 @@ describe('useResendVerification', () => {
       })
       expect(toast.info).not.toHaveBeenCalled()
       expect(countdown.value).toBe(60)
+    })
+
+    it('surfaces SECURITY_006 without starting a countdown', async () => {
+      vi.mocked(authApi.resendVerification).mockRejectedValueOnce({
+        statusCode: 400,
+        data: { code: 'SECURITY_006' },
+      })
+
+      const { resend, countdown } = useResendVerification()
+      const result = await resend(testEmail, 'captcha-token')
+
+      expect(toast.error).toHaveBeenCalledWith('Captcha verification failed. Please try again.')
+      expect(result).toBe(false)
+      expect(countdown.value).toBe(0)
+    })
+
+    it('surfaces SECURITY_007 without starting a countdown', async () => {
+      vi.mocked(authApi.resendVerification).mockRejectedValueOnce({
+        statusCode: 400,
+        data: { code: 'SECURITY_007' },
+      })
+
+      const { resend, countdown } = useResendVerification()
+      const result = await resend(testEmail)
+
+      expect(toast.error).toHaveBeenCalledWith('Please complete the captcha verification.')
+      expect(result).toBe(false)
+      expect(countdown.value).toBe(0)
     })
 
     it('handles 409 non-USER_007 error as generic error', async () => {

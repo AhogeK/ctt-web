@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, toValue } from 'vue'
+import { ref, computed, toValue, watch } from 'vue'
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { useMutation } from '@tanstack/vue-query'
@@ -14,6 +14,7 @@ import { useResendVerification } from '../composables/useResendVerification'
 import { usePublicConfig } from '@/composables/usePublicConfig'
 import { getGitHubAuthorizeUrl } from '@/lib/api/auth'
 import LoginForm from '../components/LoginForm.vue'
+import ResendVerificationCaptcha from '../components/ResendVerificationCaptcha.vue'
 import type { useForm } from 'vee-validate'
 import type CaptchaWidget from '@/components/CaptchaWidget.vue'
 import {
@@ -48,6 +49,13 @@ const showLockedDialog = ref(false)
 const showVerificationDialog = ref(false)
 const pendingEmail = ref('')
 const lockCountdown = ref(0)
+const captchaRef = ref<InstanceType<typeof ResendVerificationCaptcha> | null>(null)
+const captchaToken = ref<string | null>(null)
+const captchaError = ref(false)
+
+watch(captchaToken, (token) => {
+  if (token) captchaError.value = false
+})
 
 const redirectQuery = computed(() => redirectQueryOf(route.query))
 
@@ -188,10 +196,14 @@ const handleGitHubLogin = () => {
 }
 
 const handleResendVerification = async () => {
-  await resend(pendingEmail.value)
-  if (resendCountdown.value === 0) {
-    toast.success(t('auth.errors.verificationEmailSent'), { description: t('auth.errors.checkInbox') })
+  if (!pendingEmail.value) return
+  if (captchaSiteKey.value && !captchaToken.value) {
+    captchaError.value = true
+    return
   }
+  await resend(pendingEmail.value, captchaToken.value ?? undefined)
+  captchaRef.value?.reset()
+  captchaToken.value = null
 }
 </script>
 
@@ -292,6 +304,13 @@ const handleResendVerification = async () => {
             {{ t('auth.unverified.suffix') }}
           </DialogDescription>
         </DialogHeader>
+        <ResendVerificationCaptcha
+          v-if="captchaSiteKey"
+          ref="captchaRef"
+          v-model="captchaToken"
+          :sitekey="captchaSiteKey"
+          :show-error="captchaError"
+        />
         <DialogFooter>
           <Button variant="outline" @click="showVerificationDialog = false"> {{ t('auth.common.close') }} </Button>
           <Button :disabled="isResending || resendCountdown > 0" @click="handleResendVerification">

@@ -390,6 +390,8 @@ const zhCN: Messages = {
       in: '{seconds} 秒后可重发',
       send: '重新发送邮件',
       verification: '重新发送验证邮件',
+      captchaTitle: '请完成人机验证',
+      captchaDescription: '完成验证后，我们会向 {email} 重新发送验证邮件。',
     },
     verify: {
       invalidLink: '验证链接无效，请确认复制了完整链接。',
