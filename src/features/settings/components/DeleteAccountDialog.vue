@@ -179,11 +179,14 @@ watch(
              typing its own email instead — mistake prevention, not authentication. -->
         <FormField v-if="props.hasPassword" v-slot="{ componentField }" name="password">
           <FormItem>
-            <FormLabel class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+            <FormLabel
+              class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+              for="delete-account-password"
+            >
               {{ t('settings.deleteAccount.passwordLabel') }}
             </FormLabel>
-            <FormControl>
-              <div class="relative">
+            <div class="relative">
+              <FormControl>
                 <Input
                   id="delete-account-password"
                   :type="showPassword ? 'text' : 'password'"
@@ -193,27 +196,30 @@ watch(
                   data-testid="delete-account-password"
                   v-bind="componentField"
                 />
-                <button
-                  type="button"
-                  tabindex="-1"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
-                  :aria-label="
-                    showPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
-                  "
-                  @click="showPassword = !showPassword"
-                >
-                  <EyeOff v-if="!showPassword" class="h-4 w-4" />
-                  <Eye v-else class="h-4 w-4" />
-                </button>
-              </div>
-            </FormControl>
+              </FormControl>
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
+                :aria-label="
+                  showPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
+                "
+                @click="showPassword = !showPassword"
+              >
+                <EyeOff v-if="!showPassword" class="h-4 w-4" />
+                <Eye v-else class="h-4 w-4" />
+              </button>
+            </div>
             <FormMessage />
           </FormItem>
         </FormField>
 
         <FormField v-else v-slot="{ componentField }" name="confirmEmail">
           <FormItem>
-            <FormLabel class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+            <FormLabel
+              class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+              for="delete-account-email"
+            >
               {{ t('settings.deleteAccount.emailLabel') }}
             </FormLabel>
             <FormControl>

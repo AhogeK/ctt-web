@@ -414,11 +414,15 @@ dispositions therefore live in the SonarQube Cloud UI, and this register records
 findings that are deliberately accepted or false positives, so they are not "fixed" by weakening
 behaviour later:
 
+Triage on 2026-12-16 in the SonarQube Cloud UI resolved all 19 open findings under these rules:
+12 accepted (2 × `Web:S7039`, 9 × `S4036` — 8 JavaScript and 1 TypeScript, 1 × `typescript:S7767`)
+and 7 false positives (`typescript:S2068`).
+
 | Rule | Location | Disposition | Reason |
 | --- | --- | --- | --- |
 | `Web:S7039` | `index.html` CSP meta tag | Accepted | hCaptcha requires the `*.hcaptcha.com` wildcard; `style-src 'unsafe-inline'` is required by runtime style bindings (see section 1) |
 | `typescript:S2068` | `src/i18n/locales/zh-CN.ts` | False positive | Chinese UI copy mentions the credential field in prose; it contains no password or secret |
-| `javascript:S4036` | `scripts/*.mjs` | Accepted | Developer-only release and check scripts resolve tools from `PATH`; they never run as a privilege boundary and are not part of the shipped bundle |
+| `javascript:S4036`, `typescript:S4036` | `scripts/*.mjs`, `vite.config.ts` | Accepted | Developer-only release and check scripts resolve tools from `PATH`; they never run as a privilege boundary and are not part of the shipped bundle |
 | `typescript:S7767` | `src/lib/utils/avatar.ts` (`hash \|= 0`) | Accepted | Intentional 32-bit integer coercion in the deterministic hue hash; removing it changes avatar colours and defeats overflow handling |
 
 Fixed in code instead of suppressed: `jssecurity:S8705` (ref validation in

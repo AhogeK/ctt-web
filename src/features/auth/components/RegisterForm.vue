@@ -156,8 +156,8 @@ defineExpose({
           style="font-feature-settings: 'cv01', 'ss03'"
           >{{ t('auth.common.password') }}</FormLabel
         >
-        <FormControl>
-          <div class="relative">
+        <div class="relative">
+          <FormControl>
             <Input
               :type="showPassword ? 'text' : 'password'"
               :placeholder="t('auth.register.passwordPlaceholder')"
@@ -174,17 +174,17 @@ defineExpose({
               "
               v-bind="componentField"
             />
-            <button
-              type="button"
-              tabindex="-1"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-              @click="showPassword = !showPassword"
-            >
-              <EyeOff v-if="!showPassword" class="h-4 w-4" />
-              <Eye v-else class="h-4 w-4" />
-            </button>
-          </div>
-        </FormControl>
+          </FormControl>
+          <button
+            type="button"
+            tabindex="-1"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+            @click="showPassword = !showPassword"
+          >
+            <EyeOff v-if="!showPassword" class="h-4 w-4" />
+            <Eye v-else class="h-4 w-4" />
+          </button>
+        </div>
         <PasswordStrengthMeter :password="passwordValue ?? ''" />
         <FormMessage />
       </FormItem>
@@ -197,8 +197,8 @@ defineExpose({
           style="font-feature-settings: 'cv01', 'ss03'"
           >{{ t('auth.common.confirmPassword') }}</FormLabel
         >
-        <FormControl>
-          <div class="relative">
+        <div class="relative">
+          <FormControl>
             <Input
               :type="showConfirmPassword ? 'text' : 'password'"
               :placeholder="t('auth.register.confirmPasswordPlaceholder')"
@@ -215,40 +215,40 @@ defineExpose({
               "
               v-bind="componentField"
             />
-            <button
-              type="button"
-              tabindex="-1"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-              @click="showConfirmPassword = !showConfirmPassword"
-            >
-              <EyeOff v-if="!showConfirmPassword" class="h-4 w-4" />
-              <Eye v-else class="h-4 w-4" />
-            </button>
-          </div>
-        </FormControl>
+          </FormControl>
+          <button
+            type="button"
+            tabindex="-1"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+            @click="showConfirmPassword = !showConfirmPassword"
+          >
+            <EyeOff v-if="!showConfirmPassword" class="h-4 w-4" />
+            <Eye v-else class="h-4 w-4" />
+          </button>
+        </div>
         <FormMessage />
       </FormItem>
     </FormField>
 
     <FormField v-slot="{ value, handleChange }" name="agreedToTerms">
       <FormItem>
-        <FormControl>
-          <div class="flex items-start gap-2">
+        <div class="flex items-start gap-2">
+          <FormControl>
             <Checkbox :checked="value" @update:model-value="handleChange" class="mt-0.5 cursor-pointer" />
-            <div class="grid gap-1.5 leading-tight">
-              <FormLabel class="text-sm font-normal text-foreground/80 dark:text-muted-foreground">
-                {{ t('auth.register.termsPrefix') }}
-                <button
-                  type="button"
-                  class="cursor-pointer text-primary hover:text-accent underline transition-colors"
-                  @click="showTerms = true"
-                >
-                  {{ t('auth.terms.title') }}
-                </button>
-              </FormLabel>
-            </div>
+          </FormControl>
+          <div class="grid gap-1.5 leading-tight">
+            <FormLabel class="text-sm font-normal text-foreground/80 dark:text-muted-foreground">
+              {{ t('auth.register.termsPrefix') }}
+              <button
+                type="button"
+                class="cursor-pointer text-primary hover:text-accent underline transition-colors"
+                @click="showTerms = true"
+              >
+                {{ t('auth.terms.title') }}
+              </button>
+            </FormLabel>
           </div>
-        </FormControl>
+        </div>
         <FormMessage />
       </FormItem>
     </FormField>
