@@ -80,7 +80,7 @@ const mutation = useMutation({
       return
     }
 
-    router.push(resolvePostAuthTarget(router, route.query.redirect) ?? { name: RouteNames.DASHBOARD })
+    void router.push(resolvePostAuthTarget(router, route.query.redirect) ?? { name: RouteNames.DASHBOARD })
   },
   onError: (error: unknown) => {
     loginFormRef.value?.captchaRef?.reset()
@@ -160,7 +160,7 @@ const mutation = useMutation({
  */
 async function handlePasskeySignIn(response: LoginResponse): Promise<void> {
   await authStore.completeSignIn(response)
-  router.push(resolvePostAuthTarget(router, route.query.redirect) ?? { name: RouteNames.DASHBOARD })
+  await router.push(resolvePostAuthTarget(router, route.query.redirect) ?? { name: RouteNames.DASHBOARD })
 }
 
 /**

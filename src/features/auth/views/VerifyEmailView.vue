@@ -59,7 +59,7 @@ onMounted(async () => {
     await verifyEmail(token)
     status.value = 'success'
     autoRedirectTimer.value = setTimeout(() => {
-      router.push({ name: RouteNames.LOGIN })
+      void router.push({ name: RouteNames.LOGIN })
     }, 3000)
   } catch (error: unknown) {
     status.value = 'error'

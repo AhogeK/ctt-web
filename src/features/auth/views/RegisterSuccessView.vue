@@ -52,7 +52,7 @@ const truncatedEmail = computed(() => {
 const emailRef = computed(() => email || '')
 const { copied, copy } = useClipboard({ source: emailRef })
 const handleCopyEmail = () => {
-  copy()
+  void copy()
   toast.success(t('auth.registerDone.copied'))
 }
 

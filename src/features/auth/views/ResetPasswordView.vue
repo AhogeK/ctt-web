@@ -37,7 +37,7 @@ const mutation = useMutation({
     confirmPasswordReset({ token: data.token, newPassword: data.newPassword }),
   onSuccess: () => {
     toast.success(t('auth.reset.success'))
-    router.push({ name: RouteNames.LOGIN })
+    void router.push({ name: RouteNames.LOGIN })
   },
   onError: (error: unknown) => {
     if (!isApiError(error)) {
@@ -49,7 +49,7 @@ const mutation = useMutation({
 
     if (error.statusCode === 401 && data?.code === 'AUTH_003') {
       toast.error(mapApiErrorCode('AUTH_003'))
-      router.push({ name: RouteNames.FORGOT_PASSWORD })
+      void router.push({ name: RouteNames.FORGOT_PASSWORD })
     } else if (error.statusCode === 409 && data?.code === 'PASSWORD_SAME_AS_OLD') {
       form.setFieldError('newPassword', mapApiErrorCode('PASSWORD_SAME_AS_OLD'))
     } else if (data?.code === DAILY_MAIL_QUOTA_CODE) {
