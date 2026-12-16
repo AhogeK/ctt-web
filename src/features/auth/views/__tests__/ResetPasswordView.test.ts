@@ -396,4 +396,24 @@ describe('ResetPasswordView', () => {
       expect(mockToastError).toHaveBeenCalledWith('Password reset failed. Please try again later.')
     })
   })
+
+  describe('password visibility toggles', () => {
+    it('names both toggles for assistive technology and keeps them in the tab order', async () => {
+      routeQueryState.value = { token: 'valid-reset-token' }
+      const wrapper = mount(ResetPasswordView)
+      const newPasswordToggle = wrapper.find('button[aria-label="Show password"]')
+      const confirmToggle = wrapper.find('button[aria-label="Show confirmation"]')
+
+      expect(newPasswordToggle.exists()).toBe(true)
+      expect(confirmToggle.exists()).toBe(true)
+      expect(newPasswordToggle.attributes('tabindex')).toBeUndefined()
+      expect(confirmToggle.attributes('tabindex')).toBeUndefined()
+
+      await newPasswordToggle.trigger('click')
+      await confirmToggle.trigger('click')
+
+      expect(wrapper.find('button[aria-label="Hide password"]').exists()).toBe(true)
+      expect(wrapper.find('button[aria-label="Hide confirmation"]').exists()).toBe(true)
+    })
+  })
 })
