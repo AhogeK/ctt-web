@@ -199,11 +199,8 @@ watch(
               </FormControl>
               <button
                 type="button"
-                tabindex="-1"
                 class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-primary"
-                :aria-label="
-                  showPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
-                "
+                :aria-label="showPassword ? t('ui.hidePassword') : t('ui.showPassword')"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="!showPassword" class="h-4 w-4" />

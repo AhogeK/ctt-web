@@ -209,7 +209,7 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
-              :aria-label="showNewPassword ? t('auth.common.hidePassword') : t('auth.common.showPassword')"
+              :aria-label="showNewPassword ? t('ui.hidePassword') : t('ui.showPassword')"
               @click="showNewPassword = !showNewPassword"
             >
               <svg
@@ -263,9 +263,7 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
-              :aria-label="
-                showConfirmPassword ? t('auth.common.hideConfirmPassword') : t('auth.common.showConfirmPassword')
-              "
+              :aria-label="showConfirmPassword ? t('ui.hideConfirmPassword') : t('ui.showConfirmPassword')"
               @click="showConfirmPassword = !showConfirmPassword"
             >
               <svg

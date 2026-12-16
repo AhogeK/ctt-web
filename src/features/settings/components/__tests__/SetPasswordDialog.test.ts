@@ -175,6 +175,28 @@ describe('SetPasswordDialog', () => {
       expect(mockResetForm).toHaveBeenCalled()
     })
 
+    it('names every password visibility toggle and keeps them keyboard reachable', async () => {
+      const wrapper = mount(SetPasswordDialog, {
+        props: { open: true, hasPassword: true },
+      })
+
+      const toggles = [
+        ['Show current password', 'Hide current password'],
+        ['Show new password', 'Hide new password'],
+        ['Show confirm password', 'Hide confirm password'],
+      ] as const
+
+      for (const [showLabel, hideLabel] of toggles) {
+        const toggle = wrapper.find(`button[aria-label="${showLabel}"]`)
+        expect(toggle.exists()).toBe(true)
+        expect(toggle.attributes('tabindex')).toBeUndefined()
+
+        await toggle.trigger('click')
+
+        expect(wrapper.find(`button[aria-label="${hideLabel}"]`).exists()).toBe(true)
+      }
+    })
+
     it('resets form when dialog reopens', async () => {
       const wrapper = mount(SetPasswordDialog, {
         props: { open: true },

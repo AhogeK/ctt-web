@@ -107,6 +107,10 @@ const zhCN: Messages = {
     toggleSidebar: '展开或收起侧栏',
     sidebarTitle: '侧栏',
     sidebarDescription: '显示移动端侧栏。',
+    showPassword: '显示密码',
+    hidePassword: '隐藏密码',
+    showConfirmPassword: '显示确认密码',
+    hideConfirmPassword: '隐藏确认密码',
   },
   legal: {
     privacy: {
@@ -301,10 +305,6 @@ const zhCN: Messages = {
       close: '关闭',
       backToSignIn: '返回登录',
       tryAgain: '重试',
-      showPassword: '显示密码',
-      hidePassword: '隐藏密码',
-      showConfirmPassword: '显示确认密码',
-      hideConfirmPassword: '隐藏确认密码',
     },
     validation: {
       invalidEmail: '邮箱格式不正确',
@@ -1221,8 +1221,6 @@ const zhCN: Messages = {
       hideCurrent: '隐藏当前密码',
       showNew: '显示新密码',
       hideNew: '隐藏新密码',
-      showConfirmation: '显示确认密码',
-      hideConfirmation: '隐藏确认密码',
     },
     passkey: {
       title: '通行密钥',
@@ -1324,8 +1322,6 @@ const zhCN: Messages = {
       note: '插件仍保留本地历史；重新注册并同步即可恢复。',
       confirm: '删除我的账号',
       deleting: '删除中…',
-      showPassword: '显示密码',
-      hidePassword: '隐藏密码',
     },
     dangerZone: {
       title: '危险区域',

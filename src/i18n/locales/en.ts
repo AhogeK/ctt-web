@@ -108,6 +108,10 @@ const en = {
     toggleSidebar: 'Toggle Sidebar',
     sidebarTitle: 'Sidebar',
     sidebarDescription: 'Displays the mobile sidebar.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    showConfirmPassword: 'Show confirm password',
+    hideConfirmPassword: 'Hide confirm password',
   },
   legal: {
     privacy: {
@@ -302,10 +306,6 @@ const en = {
       close: 'Close',
       backToSignIn: 'Back to sign in',
       tryAgain: 'Try again',
-      showPassword: 'Show password',
-      hidePassword: 'Hide password',
-      showConfirmPassword: 'Show confirm password',
-      hideConfirmPassword: 'Hide confirm password',
     },
     validation: {
       invalidEmail: 'Invalid email format',
@@ -1237,8 +1237,6 @@ const en = {
       hideCurrent: 'Hide current password',
       showNew: 'Show new password',
       hideNew: 'Hide new password',
-      showConfirmation: 'Show confirmation',
-      hideConfirmation: 'Hide confirmation',
     },
     passkey: {
       title: 'Passkeys',
@@ -1344,8 +1342,6 @@ const en = {
       note: 'Your plugin keeps its own copy of your history, so registering again and syncing restores it.',
       confirm: 'Delete my account',
       deleting: 'Deleting…',
-      showPassword: 'Show password',
-      hidePassword: 'Hide password',
     },
     dangerZone: {
       title: 'Danger zone',
