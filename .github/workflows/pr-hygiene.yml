@@ -2,10 +2,12 @@ name: PR hygiene
 
 # Mechanical enforcement of the pull request rules in AGENTS.md section 2.3 and
 # docs/dev-handbook.md section 4.6: a descriptive title, the four body sections, no unchecked
-# checklist items, and an assignee on every non-draft pull request. The `edited` trigger matters:
-# fixing a title or body must turn the check green without pushing a new commit.
+# checklist items, an assignee and fixed implementer/reviewer roles on every non-draft pull request.
+# Only master stage-delivery PRs run the full gate; develop PRs are incremental and use local gates.
+# The `edited` trigger matters: fixing a title or body must turn the check green without a new commit.
 on:
   pull_request:
+    branches: [master]
     types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
     inputs:
