@@ -713,11 +713,20 @@ SonarTypeScript (**closed source**). The latter's `typescript:S…` rules have n
 | Situation | What to do |
 | --- | --- |
 | oxlint has an equivalent rule (`S7760` ↔ `unicorn/prefer-default-parameters`) | Measure the blast radius on the existing code → prove the rule bites with a probe → add it to `lint.rules` |
-| oxlint has no equivalent | **Say so plainly** — never claim coverage; the remaining option is SonarQube Cloud (free for public repositories; AutoScan analyzes pushes without a CI change) |
+| oxlint has no equivalent | **Say so plainly** — never claim coverage; the remaining option is SonarQube Cloud (free for public repositories; CI-based analysis runs on master pull requests, master pushes and manual dispatches through the master-only CI workflow) |
 | The finding is a false positive (e.g. the assertions live in a shared helper) | Configure the rule (`assertFunctionNames`), or suppress one line with `oxlint-disable-next-line` and a reason |
 
 Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` brings 13 transitive dependencies
 (including a second copy of `typescript`) and does **not** include `S7760` — it cannot close the closed-source gap.
+
+SonarQube Cloud analysis runs only from the master-only `.github/workflows/ci.yml` workflow:
+pull requests targeting `master`, pushes to `master`, and manual `workflow_dispatch`. It reads the
+root `sonar-project.properties` and requires the `SONAR_TOKEN` repository secret; without it (as on
+a fork pull request) the scan step skips instead of failing. Automatic Analysis must be disabled in
+the SonarQube Cloud project settings because the GitHub App cannot be scoped to a pull request
+target and would analyze pushes to the default branch and pull requests targeting any branch
+(including `develop`); the project has no `develop` branch analysis. Develop pull requests use the
+local gates only. The findings register lives in `docs/security.md`.
 
 ### 4.6 Pull request hygiene
 

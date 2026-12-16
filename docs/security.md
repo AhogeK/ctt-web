@@ -404,15 +404,27 @@ local run never uploads, even when a token happens to be present in the shell. A
 logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
 are visible in the log.
 
-## SonarCloud AutoScan findings register
+## SonarCloud findings register
 
-The project is analyzed by SonarQube Cloud Automatic Analysis. That mode **ignores
-`sonar-project.properties`**, and the only repository-side configuration it reads is
-`.sonarcloud.properties`, whose supported keys cover source/test scope, encoding and copy-paste
-exclusions — there is no property for ignoring a rule or marking an issue accepted. Rule-level
-dispositions therefore live in the SonarQube Cloud UI, and this register records the reviewed
-findings that are deliberately accepted or false positives, so they are not "fixed" by weakening
-behaviour later:
+SonarQube Cloud analysis runs only in CI, as a step in the master-only `.github/workflows/ci.yml`
+workflow: pull requests targeting `master`, pushes to `master`, and manual `workflow_dispatch`
+dispatches. Develop pull requests do not trigger that workflow — they use the local gates in
+`CONTRIBUTING.md` — and are therefore not analyzed. The scan waits for the quality gate
+(`sonar.qualitygate.wait=true`) and fails the job when it is red.
+
+The repository-side configuration is the root `sonar-project.properties` (organization, project
+key, encoding), which CI-based analysis reads. It requires the repository secret `SONAR_TOKEN`,
+exposed only to the token-check and scan steps — never to the build, test or end-to-end steps.
+Without that secret — as on a fork pull request — the scan step is skipped instead of failing the
+gate.
+
+SonarQube Cloud Automatic Analysis must stay **disabled** in the project's settings
+(Administration → Analysis Method). It is a GitHub App integration that cannot be scoped to a pull
+request target: left on, it would analyze pushes to the default branch and pull requests targeting
+any branch (including pull requests targeting `develop`) and ignore `sonar-project.properties`.
+The project has no `develop` branch analysis. Rule-level dispositions live in the SonarQube Cloud
+UI, and this register records the reviewed findings that are deliberately accepted or false
+positives, so they are not "fixed" by weakening behaviour later:
 
 Triage on 2026-12-16 in the SonarQube Cloud UI resolved all 19 open findings under these rules:
 12 accepted (2 × `Web:S7039`, 9 × `S4036` — 8 JavaScript and 1 TypeScript, 1 × `typescript:S7767`)
