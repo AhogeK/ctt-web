@@ -427,5 +427,8 @@ and 7 false positives (`typescript:S2068`).
 
 Fixed in code instead of suppressed: `jssecurity:S8705` (ref validation in
 `scripts/check-master-clean.mjs`), `javascript:S8786` (linear comment stripping in
-`scripts/check-i18n.mjs`), `typescript:S3516` (`login` in `src/stores/auth.ts`) and `typescript:S6959`
-(window aggregation in `src/features/achievements/composables/trophy-model.ts`).
+`scripts/check-i18n.mjs`), `javascript:S4036` (`scripts/check-pr-hygiene.mjs` resolves `gh` to an
+absolute path before spawning and avoids bare command literals; its test reads the log with
+`readFileSync` instead of `spawnSync('cat', ...)`), `typescript:S3516` (`login` in
+`src/stores/auth.ts`) and `typescript:S6959` (window aggregation in
+`src/features/achievements/composables/trophy-model.ts`).

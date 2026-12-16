@@ -38,6 +38,38 @@ minimumReleaseAgeExclude:
   - '@voidzero-dev/vite-plus-linux-x64-musl@0.2.7'
   - '@voidzero-dev/vite-plus-win32-arm64-msvc@0.2.7'
   - '@voidzero-dev/vite-plus-win32-x64-msvc@0.2.7'
+  # Deliberate early adoption for open Renovate PRs #101 (vue-i18n 11.5.2,
+  # vue-tsc 3.4.2), #102 (vite-plus 1.11.0, tsrs 7.1.0-rc.5) and #103
+  # (@lucide/vue 1.93.0), approved by the owner after reviewer checks. Exact
+  # versions only, so the 24h minimumReleaseAge policy stays enforced for
+  # everything else.
+  - '@intlify/core-base@11.5.2'
+  - '@intlify/devtools-types@11.5.2'
+  - '@intlify/message-compiler@11.5.2'
+  - '@intlify/shared@11.5.2'
+  - '@vue/language-core@3.4.2'
+  - vue-i18n@11.5.2
+  - vue-tsc@3.4.2
+  - '@tsrs/darwin-arm64@7.1.0-rc.5'
+  - '@tsrs/darwin-x64@7.1.0-rc.5'
+  - '@tsrs/linux-arm64-gnu@7.1.0-rc.5'
+  - '@tsrs/linux-arm64-musl@7.1.0-rc.5'
+  - '@tsrs/linux-x64-gnu@7.1.0-rc.5'
+  - '@tsrs/linux-x64-musl@7.1.0-rc.5'
+  - '@tsrs/win32-arm64@7.1.0-rc.5'
+  - '@tsrs/win32-x64@7.1.0-rc.5'
+  - '@voidzero-dev/vite-plus-core@8.4.4000'
+  - '@voidzero-dev/vite-plus-darwin-arm64@1.11.0'
+  - '@voidzero-dev/vite-plus-darwin-x64@1.11.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.11.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.11.0'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.11.0'
+  - '@voidzero-dev/vite-plus-linux-x64-musl@1.11.0'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.11.0'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.11.0'
+  - tsrs@7.1.0-rc.5
+  - vite-plus@1.11.0
+  - '@lucide/vue@1.93.0'
 peerDependencyRules:
   allowAny:
     - vue

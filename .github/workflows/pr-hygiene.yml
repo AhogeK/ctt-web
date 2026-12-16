@@ -1,0 +1,51 @@
+name: PR hygiene
+
+# Mechanical enforcement of the pull request rules in AGENTS.md section 2.3 and
+# docs/dev-handbook.md section 4.6: a descriptive title, the four body sections, no unchecked
+# checklist items, an assignee and fixed implementer/reviewer roles on every non-draft pull request.
+# Only master stage-delivery PRs run the full gate; develop PRs are incremental and use local gates.
+# The `edited` trigger matters: fixing a title or body must turn the check green without a new commit.
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to check
+        required: true
+        type: string
+
+# Reading the pull request payload needs only read access to the repository and pull requests.
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-hygiene-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: PR title, body and owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: Check PR hygiene
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            node scripts/check-pr-hygiene.mjs --pr "$PR_NUMBER"
+          else
+            node scripts/check-pr-hygiene.mjs
+          fi
