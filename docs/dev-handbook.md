@@ -723,8 +723,11 @@ Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` bri
 
 Commit messages use Conventional Commits (4.1–4.4); pull request titles do not. A PR title is a
 descriptive English sentence, with no `type(scope):` prefix — a title like `chore(deps): bump vite-plus`
-or `docs(master): sync release notes` is rejected. A PR is one acceptable stage and its body carries
-these four sections: `Summary`, `Verification`, `Residual risk`, `Checklist`.
+or `docs(master): sync release notes` is rejected. PRs targeting `develop` are incremental deliveries
+with local gates only (no full suite and no PR-hygiene workflow). PRs targeting `master` are
+stage-delivery PRs: their title names the stage deliverable (never "sync"), and the full CI suite
+plus PR hygiene run there and must pass before merging. Every PR body carries these four sections:
+`Summary`, `Verification`, `Residual risk`, `Checklist`.
 
 - Every checklist item must be ticked (`- [x]`) or rewritten/removed when it does not apply; no
   unchecked `- [ ]` line may remain.
@@ -734,14 +737,15 @@ these four sections: `Summary`, `Verification`, `Residual risk`, `Checklist`.
   be the implementer. Rework always goes back to the same implementer and re-review to the same
   reviewer until merge; never rotate reviewers mid-PR.
 - Do not open docs-only or memory-only follow-up PRs: bundle documentation and memory updates into
-  the change PR, or into the milestone master-sync PR.
+  the change PR, or into the milestone master stage-delivery PR.
 
-`.github/workflows/pr-hygiene.yml` enforces the mechanical parts on `opened`, `edited`,
-`synchronize`, `reopened`, `ready_for_review`, `converted_to_draft` and `workflow_dispatch` through
-`scripts/check-pr-hygiene.mjs`. Renovate PRs (head branch starting with `renovate/`) skip the body
-structure, checklist and fixed-roles checks; their title and assignee rules still apply, and their
-owner lane records the fixed roles in a comment. Reproduce locally with
-`node scripts/check-pr-hygiene.mjs --pr <number>`.
+`.github/workflows/pr-hygiene.yml` enforces the mechanical parts only on `pull_request` events
+targeting `master` (`opened`, `edited`, `synchronize`, `reopened`, `ready_for_review`,
+`converted_to_draft`) and on `workflow_dispatch`, through `scripts/check-pr-hygiene.mjs`. Develop PRs
+do not trigger it: they use the incremental local gates, and reviewers can run
+`node scripts/check-pr-hygiene.mjs --pr <number>` when needed. Renovate PRs (head branch starting
+with `renovate/`) skip the body structure, checklist and fixed-roles checks; their title and
+assignee rules still apply, and their owner lane records the fixed roles in a comment.
 
 The main agent also keeps the board honest: after every agent completion and periodically, run
 `node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with

@@ -90,33 +90,37 @@
 
 - 非 trivial 任务先开 issue：标题写现象/需求，正文用 Summary / Expected / Actual / Evidence；
   类型/优先级用标签，不把 `fix(scope):` 当 issue 标题。
-- PR 对应一个可独立验收的小阶段：标题用完整描述性英文，禁止 `type(scope):` 前缀；正文含
-  Summary / Verification / Residual risk / Checklist；链接 issue；计划/issue 编号只放链接与
-  Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
+- develop PR 是增量交付，不是阶段级交付、不跑完整套件与 PR-hygiene workflow；master PR 是阶段
+  交付（stage-delivery），标题用该阶段交付物的完整描述性英文（禁止 `type(scope):` 前缀，禁止
+  叫 "sync"）。两类 PR 正文都含 Summary / Verification / Residual risk / Checklist；链接 issue；
+  计划/issue 编号只放链接与 Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
 - 每个 PR 有 1 个 owner（GitHub assignee，非 draft 必填），并在正文或评论中记录固定角色行
   （role names）：`**Fixed roles (process record):** implementer: <name> · reviewer: <name>`；
   reviewer 不得是实施者。返工一律回到同一 implementer、复审回到同一 reviewer 直到合并，禁止
   PR 中途轮换 reviewer。
 - 不单独开 docs-only / memory-only 的跟进 PR：文档或记忆改动并入对应改动 PR，或并入里程碑
-  master-sync PR。
-- 以上规则由 `.github/workflows/pr-hygiene.yml` 调用 `scripts/check-pr-hygiene.mjs` 机械校验
-  （PR opened/edited/synchronize/reopened/ready_for_review/converted_to_draft 与
-  `workflow_dispatch`）：标题禁止 Conventional Commit 前缀、正文无 `- [ ]` 未勾项、非 Renovate
-  正文必须含 Summary / Verification / Residual risk / Checklist 且记录包含 implementer 与
-  reviewer 的 fixed roles 行、非 draft 必须有 assignee；`renovate/*` 分支只跳过正文结构/
-  checklist/fixed-roles 校验，标题与 assignee 仍校验（Renovate PR 的 fixed roles 由 owner lane
-  在评论中补充）。本地可用 `node scripts/check-pr-hygiene.mjs --pr <N>` 复现。
+  master 阶段交付 PR。
+- 以上规则由 `.github/workflows/pr-hygiene.yml` 调用 `scripts/check-pr-hygiene.mjs` 机械校验：
+  该 workflow 只在目标为 `master` 的 `pull_request`（opened/edited/synchronize/reopened/
+  ready_for_review/converted_to_draft）与 `workflow_dispatch` 上运行，develop PR 不触发；检查
+  标题禁止 Conventional Commit 前缀、正文无 `- [ ]` 未勾项、非 Renovate 正文必须含
+  Summary / Verification / Residual risk / Checklist 且记录包含 implementer 与 reviewer 的
+  fixed roles 行、非 draft 必须有 assignee；`renovate/*` 分支只跳过正文结构/checklist/
+  fixed-roles 校验，标题与 assignee 仍校验（Renovate PR 的 fixed roles 由 owner lane 在评论中
+  补充）。本地可用 `node scripts/check-pr-hygiene.mjs --pr <N>` 复现。
 - **主 agent 巡检**：每次 agent 完成后及周期性运行 `node scripts/check-pr-hygiene.mjs --sweep`
   （默认 7 天未更新视为 stale，可用 `--stale-days <n>` 调整）检查所有 open PR；同时巡检 open
   issues 与 Projects 项，发现无 assignee/owner、无固定角色/fixed roles、缺失分派或 stale 的
   条目时立即分派 owner/reviewer，无法继续则关闭并记录原因。
-- 合并到 `develop`：与风险匹配的本地门通过、checklist 勾选、finding 清零；不要求套件 CI。
+- 合并到 `develop`：增量 PR 只跑与风险匹配的本地门（不要求完整套件 / PR-hygiene workflow）、
+  checklist 勾选、finding 清零。
 - **合并前 checklist 必须清零（硬规则）**：合并任何 PR 前，正文每一项都是 `[x]`，或该条已删掉、
   改写为“不适用/已由 X 完成”；不得留下一个永远勾不上的项（例如 develop PR 上的“master gate green”）。
   合并前用 `gh pr view N --json body | grep -c '^- \[ \]'` 核对为 0 才执行 merge。
   已经带未勾项合并的 PR，事后必须补勾并附证据（CI run 链接、实测输出），或改写说明；不改数据直接重合并
   视为事故。
-- 合并到 `master`：master PR 的 CI 本次 run 绿；不得用「之前跑过」代替本次证据。
+- 合并到 `master`：master 阶段交付 PR 的完整 CI 与 PR-hygiene workflow 本次 run 必须全绿且
+  checklist/finding 清零；不得用「之前跑过」代替本次证据。标题描述阶段交付物，不叫 "sync"。
 - 高风险 PR（认证、契约、安全、生产发布）至少两路独立评审；作者不得在未获授权时自行合并。
 - **Git 授权优先**：创建/推送/合并 PR 仍受 §2.1 授权约束；任务指令本身不等于 Git 授权。
 
@@ -160,9 +164,9 @@
 
 ### 2.7 效率原则
 
-- 交付以**可验收阶段**为批次，不以单个提交/单次改动为批次：不按提交开 PR、同步 master 或更新看板。
-- 每个可验收小阶段收口时评估一次 master 同步：有非 AI 内容且 master CI 绿就发一次非 AI 同步 PR，不按单 PR、也不攒到全部结束；纯 AI/文档阶段不同步。
-- 验证按风险分层：日常改动用最快的本地门；完整套件、跨环境、生产级验证放在阶段收口/master，不为每轮重复跑。
+- 交付以**可验收阶段**为批次，不以单个提交/单次改动为批次：不按提交开 PR 或更新看板；develop PR 可增量提交。
+- 每个可验收小阶段收口时发一次 master 阶段交付 PR（stage-delivery）：包含该阶段非 AI 内容，标题描述阶段交付物、不叫 "sync"；纯 AI/文档阶段不发。完整 CI 与 PR-hygiene 在该 master PR 上运行并在合并前清零。
+- 验证按风险分层：日常 develop 增量改动用最快的本地门；完整套件、跨环境、生产级验证放在 master 阶段交付 PR，不为每轮重复跑。
 - 避免重复劳动：finding 先汇总再修，基线先核对再跑；不为“以后可能用”建分支、tag、看板项。
 - 效率不等于省步骤：证据、隐私、安全、回滚不可省，只省重复、等待和无意义流程。
 
