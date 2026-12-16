@@ -25,7 +25,8 @@
  * Exit codes: 0 compliant, 1 rule violation or unreadable pull request.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, realpathSync } from 'node:fs'
+import { accessSync, constants, readFileSync, realpathSync } from 'node:fs'
+import { delimiter, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Conventional Commit types; commit messages use them, pull request titles must not. */
@@ -249,8 +250,37 @@ function readEventPullRequest() {
   return payload?.pull_request ?? null
 }
 
+function isExecutable(file) {
+  try {
+    accessSync(file, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Resolve the `gh` CLI to an absolute executable path before spawning it. Passing a bare command
+ * name would let a writable PATH directory shadow `gh`; searching the PATH once and spawning the
+ * resolved absolute path keeps the resolution explicit and testable (GH_BIN overrides it).
+ */
+function resolveGhBinary() {
+  const override = process.env.GH_BIN
+  if (override) {
+    if (!isAbsolute(override)) throw new Error('GH_BIN must be an absolute path')
+    if (!isExecutable(override)) throw new Error(`GH_BIN is not executable: ${override}`)
+    return override
+  }
+  const executable = process.platform === 'win32' ? 'gh.exe' : 'gh'
+  for (const dir of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
+    const candidate = join(dir, executable)
+    if (isAbsolute(candidate) && isExecutable(candidate)) return candidate
+  }
+  throw new Error('gh CLI not found; install gh, add it to PATH, or set GH_BIN to an absolute path')
+}
+
 function ghJson(args) {
-  const output = execFileSync('gh', args, {
+  const output = execFileSync(resolveGhBinary(), args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   })

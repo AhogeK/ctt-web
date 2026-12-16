@@ -7,7 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -243,7 +243,7 @@ void test('CLI --pr reads the pull request through gh pr view', (t) => {
   })
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /is compliant/)
-  const args = spawnSync('cat', [log], { encoding: 'utf8' }).stdout.trim()
+  const args = readFileSync(log, 'utf8').trim()
   assert.match(args, /^pr view 42 --json title,body,isDraft,headRefName,assignees,url,comments$/)
 })
 
