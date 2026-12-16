@@ -90,8 +90,8 @@ sizing it forces.
 State that **every** panel on the page follows — the date range, the source filter — belongs in the
 URL: it is the page's context, it should survive a reload, and it should be shareable.
 
-A window that belongs to **one card** does not. The heatmap's year and the trend's month live in
-local refs inside `useDashboardFilters`, never in the query string.
+A window that belongs to **one card** does not. The heatmap's year, the long-term trend's year
+and the trend's month live in local refs inside `useDashboardFilters`, never in the query string.
 
 **Why it is an invariant and not a preference**: vue-router's `currentRoute` is a wholesale
 `shallowRef`, so *any* query change re-renders `RouterView` and the entire shell beneath it. Measured

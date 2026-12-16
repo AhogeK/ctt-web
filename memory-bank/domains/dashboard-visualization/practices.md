@@ -142,8 +142,8 @@ scrollbar CSS). Resist extracting the row itself: rows genuinely differ per pane
   non-zero down to one second in ~6 years of tracked time, so the readout can never round a real
   value back to `0` — which is the whole point of the rule (P8).
 - **Size the value lane for the longest output, not the common one**: the worst case is
-  `0.000000%` = 62.5px at 11px `tabular-nums`, so a 3.5rem lane spilled 6.5px into the column gap
-  (survivable only by luck). Lane widths are tabulated in `references.md`.
+  `<0.000001%` = 69.6px at 11px `tabular-nums`, which the 4.5rem (72px) lane fits; an earlier
+  3.5rem lane spilled 6.5px. Lane widths are tabulated in `references.md`.
 - Every readout path uses the **same** formatter. Missing one (e.g. the bar-end label) leaks
   float tails like `41.66666666666667%` straight into the render — screenshot it, don't assume.
 - Give each value its own fixed, right-aligned, `tabular-nums` column so numbers stack down the
@@ -155,17 +155,18 @@ scrollbar CSS). Resist extracting the row itself: rows genuinely differ per pane
 
 ```
 page column:  @container/page        grid: @[1684px]/page:grid-cols-2
-summary row:  @container/sc          grid: @[1430px]/sc:grid-cols-6
+summary row:  @container/sc          grid: grid-cols-2 md:grid-cols-3 @[1430px]/sc:grid-cols-6
 ```
 
-- Threshold = twice the required card width plus the gap (`1684 = 2×830 + 24`).
+- Threshold = twice the required card width plus the gap (`1684 = 2×830 + 24`); measured
+  2026-12-16: page column 1616 at viewport 1920 (1 col), 1744 at 2048 (2 × 860), 310 at phone 390.
 - **A container cannot query itself.** Putting `@container/x` and `@[..]/x:` on the same element
   silently never matches — the declaration must be on an ancestor (page root or a wrapper div).
 - Tailwind v4 gotcha: an arbitrary breakpoint like `min-[2400px]` can sort *before* `lg` in the
   emitted CSS, so a same-specificity `lg:` rule overrides it. Prefer real container queries here;
   if an arbitrary breakpoint is unavoidable, verify the computed value, not the class name.
 
-## Panel order is the template (v0.57.0)
+## Panel order is the template (v0.57.0; unchanged 2026-12-16)
 
 Panels are grouped by row, and the grouping **is** the DOM order in `DashboardHome.vue` —
 the long-term trend card spans the full row once the grid is two columns

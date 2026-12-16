@@ -63,10 +63,18 @@ placeholders: :style="{ minHeight: lastHeight || undefined }"
   canvas stays empty (long-term trend card, 2026-10-13)
 - Labels overlap in dense layouts — Drop the label (never shrink below the minimum size) and move detail into hover
 
-## Entrance animation
+## Entrance animation and reduced motion
 
-- Reveal on scroll into view (`IntersectionObserver`, threshold ~.25), stagger rows ~45–55ms.
-- Honour reduced motion: `motion-reduce:transition-none` on width/opacity transitions.
+- Ranked rows reveal once on `IntersectionObserver` (threshold `.25`); the bar width transitions
+  over 700ms ease-out with `transitionDelay: (i % 12) * 45ms` (45ms stagger, 12-row cycle).
+- Reduced motion is resolved once into `<html data-motion="reduce">` by `stores/motion.ts` (and the
+  first-paint `public/theme.js`) from storage `ctt.motion` (`system` | `reduce` | `full`) plus
+  `prefers-reduced-motion`. The global CSS rule zeroes every animation/transition duration to
+  0.01ms and iteration count to 1 (measured 2026-12-16: `1e-05s`; explicit `full` overrides a
+  system reduce and restores 0.2s).
+- Canvas animation is outside CSS: `TimeOfDayPanel` passes `animation: !motion.isReduced`; the other
+  ECharts panels do not read the motion store and keep ECharts' default animation under reduce
+  (measured by source audit 2026-12-16 — a known gap, not a claim that it is honoured).
 
 ## Theme verification (non-negotiable for charts)
 
@@ -78,7 +86,9 @@ await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }
 
 Injecting the theme into `localStorage` does not work — the app calls `setTheme('auto')` on mount
 and overwrites it. Verify colours by sampling rendered pixels or computed styles, never by
-reading the source values back.
+reading the source values back. Measured 2026-12-16 (computed styles): light card `#ffffff`,
+dark card `#0b0c10`; rendered hourly tooltip surface light `rgb(255,255,255)` / text contrast
+19.93 and dark `rgb(11,12,16)` / text contrast 18.37 (radius 8px, border 60% token).
 
 ## Chart container a11y (do not "fix" role="img")
 
@@ -106,8 +116,10 @@ settles (~1.5s); the same applies to pixel-diff baselines.
 A dependency-free `computed(() => formatDate(new Date()))` never re-evaluates — a session that
 crosses midnight and then refetches keeps yesterday's "today", silently dropping the current-hour
 marker and drawing the new day's unwritten hours as zeros. Sample `new Date()` **inside** the
-computation that consumes it (it re-evaluates when its data changes); `HeatmapChart` already
-follows this pattern.
+computation that consumes it (it re-evaluates when its data changes); `HeatmapChart`, `HourlyPanel`
+and `LongTermTrendPanel` follow this pattern. `DashboardHome` still captures `const today = new
+Date()` once in setup for its rolling/trend/long-term ranges (known caveat 2026-12-16: those
+ranges do not roll over midnight without a reload).
 
 ## Fixed-size glyphs in flex rows need shrink-0
 
@@ -134,18 +146,23 @@ Scaling a chart to its raw maximum is only honest when that maximum is visible: 
 dropped at phone widths, a lone tall day (6h among 1h days) stretched the axis to 7h while the drawn
 7-day average hugged the bottom third (user report). On narrow panels scale to what is drawn — the
 average line and the reference mean — and keep the raw maximum for wide panels, where the dots show
-it.
+it. `HourlyPanel` applies the same rule below 560px: day curves and the current-hour marker drop,
+so the axis scales from the average only; `LongTermTrendPanel` and `WeekHourPanel` use the same
+560px container width threshold.
 
 ## Tooltip HTML is a sink
 
 ECharts renders a tooltip formatter's string as **HTML**. Every formatter in `src/features/dashboard`
-is therefore an injection sink, and the rule is that nothing from the server reaches one:
+is therefore an injection sink; the rule is that nothing from the server reaches one:
 
-- axes, weekday/month names and ISO dates are generated locally (`lib/utils` formatters or computed);
-- copy comes from the message pack through `t()`, which is authored, not received;
+- weekday/month names and axis labels come from local formatters (`lib/utils` or computed), and
+  copy comes from the message pack through `t()`, which is authored, not received;
 - a name the server sends (language, project, device) is **never** interpolated into a formatter.
-  If one must appear, escape it or switch that chart's tooltip to `renderMode: 'richText'`, which
-  drops the HTML and with it the styling the frozen design relies on — so escaping is the fix,
-  not a new render mode, unless the chart is being redesigned anyway.
+  If one must appear, escape it or switch that chart's tooltip to `renderMode: 'richText'` (which
+  drops the styling the frozen design relies on — escaping is the fix unless redesigning).
+- **Known caveat (measured 2026-12-16):** the heatmap, trend and long-term tooltip formatters
+  interpolate `points[].date` from the response payload as text; the schema types `date` as
+  `z.string()` and does not escape it. Backend strings are trusted only for that field today —
+  do not add another without escaping.
 
 The same applies to `axisLabel.formatter` and any `formatter` returning markup.
