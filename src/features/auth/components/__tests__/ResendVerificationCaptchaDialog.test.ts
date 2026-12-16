@@ -16,23 +16,9 @@ vi.mock('@/components/ui/button', () => ({
   Button: { template: '<button><slot /></button>' },
 }))
 
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
-    isDark: false,
-  })),
-}))
+vi.mock('@/stores/theme', async () => (await import('@/test/captcha-mocks')).themeStoreMock())
 
-vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
-  default: {
-    name: 'VueHcaptchaStub',
-    props: ['sitekey', 'theme', 'size', 'language'],
-    expose: ['reset'],
-    methods: {
-      reset: vi.fn<() => void>(),
-    },
-    template: '<div class="hcaptcha-stub" />',
-  },
-}))
+vi.mock('@hcaptcha/vue3-hcaptcha', async () => (await import('@/test/captcha-mocks')).hcaptchaStubMock())
 
 describe('ResendVerificationCaptchaDialog', () => {
   const SITEKEY = '10000000-ffff-ffff-ffff-000000000001'
@@ -47,12 +33,13 @@ describe('ResendVerificationCaptchaDialog', () => {
     })
 
     expect(wrapper.text()).toContain('user@example.com')
+    expect(wrapper.find('.text-destructive').exists()).toBe(false)
     const confirmButton = wrapper.findAll('button').find((b) => b.text().includes('Resend Email'))
     await confirmButton!.trigger('click')
     await flushPromises()
 
     expect(wrapper.emitted('confirm')).toBeUndefined()
-    expect(wrapper.text()).toContain('Please complete the captcha verification')
+    expect(wrapper.find('.text-destructive').text()).toContain('Please complete the captcha verification')
   })
 
   it('emits confirm with the captcha token once solved', async () => {
@@ -88,6 +75,6 @@ describe('ResendVerificationCaptchaDialog', () => {
     await confirmButton!.trigger('click')
 
     expect(wrapper.emitted('confirm')).toBeUndefined()
-    expect(wrapper.text()).toContain('Please complete the captcha verification')
+    expect(wrapper.find('.text-destructive').text()).toContain('Please complete the captcha verification')
   })
 })

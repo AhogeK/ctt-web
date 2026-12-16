@@ -69,10 +69,8 @@ function handleConfirm() {
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>{{ t('auth.resendEmail.captchaTitle') }}</DialogTitle>
-        <DialogDescription>
-          {{ t('auth.resendEmail.captchaDescription', { email }) }}
-        </DialogDescription>
+        <DialogTitle>{{ t('auth.common.captchaRequired') }}</DialogTitle>
+        <DialogDescription>{{ email }}</DialogDescription>
       </DialogHeader>
       <ResendVerificationCaptcha
         ref="captchaRef"

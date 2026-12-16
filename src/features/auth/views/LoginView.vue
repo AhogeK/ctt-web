@@ -57,6 +57,14 @@ watch(captchaToken, (token) => {
   if (token) captchaError.value = false
 })
 
+// Reka unmounts DialogContent while closed, so a token solved before closing would otherwise
+// survive in this component and hide the freshly mounted widget on reopen.
+watch(showVerificationDialog, (isOpen) => {
+  captchaToken.value = null
+  captchaError.value = false
+  if (!isOpen) captchaRef.value?.reset()
+})
+
 const redirectQuery = computed(() => redirectQueryOf(route.query))
 
 const mutation = useMutation({

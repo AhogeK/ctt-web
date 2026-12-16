@@ -22,29 +22,13 @@ vi.mock('@/lib/api/auth', () => ({
   verifyEmail: mockVerifyEmail,
 }))
 
-vi.mock('@/composables/usePublicConfig', () => ({
-  usePublicConfig: vi.fn<() => { data: { value: { captchaSiteKey: string | null } | null } }>(() => ({
-    data: ref(publicConfigData),
-  })),
-}))
+vi.mock('@/composables/usePublicConfig', async () =>
+  (await import('@/test/captcha-mocks')).publicConfigMock(() => publicConfigData),
+)
 
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
-    isDark: false,
-  })),
-}))
+vi.mock('@/stores/theme', async () => (await import('@/test/captcha-mocks')).themeStoreMock())
 
-vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
-  default: {
-    name: 'VueHcaptchaStub',
-    props: ['sitekey', 'theme', 'size', 'language'],
-    expose: ['reset'],
-    methods: {
-      reset: vi.fn<() => void>(),
-    },
-    template: '<div class="hcaptcha-stub" />',
-  },
-}))
+vi.mock('@hcaptcha/vue3-hcaptcha', async () => (await import('@/test/captcha-mocks')).hcaptchaStubMock())
 
 vi.mock('../../composables/useResendVerification', () => ({
   useResendVerification: () => ({

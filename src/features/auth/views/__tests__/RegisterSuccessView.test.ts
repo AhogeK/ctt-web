@@ -55,29 +55,13 @@ vi.mock('../../composables/useResendVerification', () => ({
   })),
 }))
 
-vi.mock('@/composables/usePublicConfig', () => ({
-  usePublicConfig: vi.fn<() => unknown>(() => ({
-    data: ref(publicConfigValue),
-  })),
-}))
+vi.mock('@/composables/usePublicConfig', async () =>
+  (await import('@/test/captcha-mocks')).publicConfigMock(() => publicConfigValue),
+)
 
-vi.mock('@/stores/theme', () => ({
-  useThemeStore: vi.fn<() => { isDark: boolean }>(() => ({
-    isDark: false,
-  })),
-}))
+vi.mock('@/stores/theme', async () => (await import('@/test/captcha-mocks')).themeStoreMock())
 
-vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
-  default: {
-    name: 'VueHcaptchaStub',
-    props: ['sitekey', 'theme', 'size', 'language'],
-    expose: ['reset'],
-    methods: {
-      reset: vi.fn<() => void>(),
-    },
-    template: '<div class="hcaptcha-stub" />',
-  },
-}))
+vi.mock('@hcaptcha/vue3-hcaptcha', async () => (await import('@/test/captcha-mocks')).hcaptchaStubMock())
 
 // Mock @vueuse/core - useSessionStorage and useClipboard
 vi.mock('@vueuse/core', () => ({

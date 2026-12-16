@@ -393,8 +393,6 @@ const en = {
       in: 'Resend in {seconds}s',
       send: 'Resend Email',
       verification: 'Resend verification email',
-      captchaTitle: "Verify you're human",
-      captchaDescription: 'Complete the verification to resend the verification email to {email}.',
     },
     verify: {
       invalidLink: 'Invalid verification link. Please ensure you copied the complete URL.',
