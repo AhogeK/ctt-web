@@ -719,6 +719,66 @@ SonarTypeScript (**closed source**). The latter's `typescript:S…` rules have n
 Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` brings 13 transitive dependencies
 (including a second copy of `typescript`) and does **not** include `S7760` — it cannot close the closed-source gap.
 
+### 4.6 Pull request hygiene
+
+Commit messages use Conventional Commits (4.1–4.4); pull request titles do not. A PR title is a
+descriptive English sentence, with no `type(scope):` prefix — a title like `chore(deps): bump vite-plus`
+or `docs(master): sync release notes` is rejected. PRs targeting `develop` are incremental deliveries
+with local gates only (no full suite and no PR-hygiene workflow). PRs targeting `master` are
+stage-delivery PRs: their title names the stage deliverable (never "sync"), and the full CI suite
+plus PR hygiene run there and must pass before merging. Every PR body carries these four sections:
+`Summary`, `Verification`, `Residual risk`, `Checklist`.
+
+- Every checklist item must be ticked (`- [x]`) or rewritten/removed when it does not apply; no
+  unchecked `- [ ]` line may remain.
+- Every non-draft PR has one owner (GitHub assignee) and records fixed implementer and reviewer
+  agents (role names) in its body or a comment, for example
+  `**Fixed roles (process record):** implementer: <name> · reviewer: <name>`. The reviewer cannot
+  be the implementer. Rework always goes back to the same implementer and re-review to the same
+  reviewer until merge; never rotate reviewers mid-PR.
+- Do not open docs-only or memory-only follow-up PRs: bundle documentation and memory updates into
+  the change PR, or into the milestone master stage-delivery PR.
+
+`.github/workflows/pr-hygiene.yml` enforces the mechanical parts only on `pull_request` events
+targeting `master` (`opened`, `edited`, `synchronize`, `reopened`, `ready_for_review`,
+`converted_to_draft`) and on `workflow_dispatch`, through `scripts/check-pr-hygiene.mjs`. Develop PRs
+do not trigger it: they use the incremental local gates, and reviewers can run
+`node scripts/check-pr-hygiene.mjs --pr <number>` when needed. Renovate PRs (head branch starting
+with `renovate/`) skip the body structure, checklist and fixed-roles checks; their title and
+ assignee rules still apply, and their owner lane records the fixed roles in a comment.
+These title, checklist, owner and fixed-role rules are enforced mechanically by the workflow, not
+remembered by convention.
+
+The main agent also keeps the board honest: after every agent completion and periodically, run
+`node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with
+`--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without
+ fixed roles, or left stale is dispatched immediately rather than waiting idle; work that cannot
+ continue is closed with a reason.
+
+### 4.7 Dependency release age
+
+pnpm's built-in 24-hour `minimumReleaseAge` is not bypassed by default. Renovate must configure its
+own `minimumReleaseAge` / `internalChecksFilter` so it does not open pull requests before that
+window. Only when the owner explicitly approves early adoption, add exact `package@version` entries
+to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` with a rationale comment — never global
+switches, wildcards or whole-package exclusions.
+
+### 4.8 Time and date claims
+
+Any time or date claim (release windows, elapsed gates, expiry) must be derived from the system
+clock (`date -u` or JS `Date`), never from memory. When discussing gates or windows, state both UTC
+and local time with the remaining hours.
+
+### 4.9 Worker identity and role boundaries
+
+Every spawned worker (lane/worker agent) has an explicit identity and role name — implementer,
+reviewer, researcher, auditor and so on — and must not cross roles or work on another agent's PR or
+issue without being reassigned. Because all GitHub PRs and issues share the owner's single account,
+record the role names in the PR/issue description or a comment: PRs use the fixed
+implementer/reviewer process-record line from 4.6; issues and research/audit lanes record their role
+and owner in the description or a comment. Never let two workers share the same PR or issue, or swap
+roles mid-flight; a role change requires the owner/main agent to reassign and update the record.
+
 ---
 
 ## 5. Writing E2E tests
