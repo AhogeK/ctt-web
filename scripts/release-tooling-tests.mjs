@@ -9,8 +9,10 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 const scriptsDir = dirname(fileURLToPath(import.meta.url))
 const releaseScript = join(scriptsDir, 'release.sh')
 const rollbackScript = join(scriptsDir, 'rollback.sh')
+const publishAccessScript = join(scriptsDir, 'publish-access.sh')
 const helpers = join(scriptsDir, 'lib', 'releases.sh')
 
 const fakePnpm = `#!/bin/sh
@@ -319,4 +322,308 @@ void test('rollback to a missing release exits non-zero with a clear message', (
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /release '9\.9\.9-deadbeef1234' does not exist/)
   assert.equal(current(fixture), before)
+})
+
+const fakeSsh = `#!/usr/bin/env bash
+set -eu
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -i|-o|-p|-l) shift 2 ;;
+    -*) shift ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 2 ] || { echo "fake ssh: missing host or command" >&2; exit 2; }
+host=$1
+shift
+[ "$host" = "ctt-deploy@206.237.13.41" ] || { echo "fake ssh: unexpected host $host" >&2; exit 2; }
+cmd="$*"
+if [ -n "\${FAKE_SSH_FAIL_ON:-}" ] && [[ "$cmd" == *"$FAKE_SSH_FAIL_ON"* ]]; then
+  if [ -n "\${FAKE_SSH_PARTIAL_DIR:-}" ]; then
+    mkdir -p "$FAKE_SSH_PARTIAL_DIR"
+    printf 'partial\\n' > "$FAKE_SSH_PARTIAL_DIR/index.html"
+  fi
+  echo "fake ssh: injected failure" >&2
+  exit 1
+fi
+if [ -n "\${FAKE_SSH_RUN_THEN_FAIL_ON:-}" ] && [[ "$cmd" == *"$FAKE_SSH_RUN_THEN_FAIL_ON"* ]]; then
+  bash -c "$cmd" || true
+  echo "fake ssh: executed then failed" >&2
+  exit 1
+fi
+exec bash -c "$cmd"
+`
+
+// macOS mv has no -T; the access host is Linux and publish-access relies on it for the atomic flip.
+const fakeMv = `#!/usr/bin/env node
+const { renameSync } = require('node:fs')
+const { spawnSync } = require('node:child_process')
+const args = process.argv.slice(2)
+if (args[0] === '-T') {
+  const rest = args.slice(1)[0] === '--' ? args.slice(2) : args.slice(1)
+  if (rest.length !== 2) {
+    console.error('fake mv: -T needs exactly two paths')
+    process.exit(2)
+  }
+  renameSync(rest[0], rest[1])
+  process.exit(0)
+}
+const result = spawnSync('/bin/mv', args, { stdio: 'inherit' })
+process.exit(result.status ?? 1)
+`
+
+const fakeSha256sum = `#!/bin/sh
+if [ "$1" = "--" ]; then shift; fi
+exec shasum -a 256 "$@"
+`
+
+function writeRelease(dir, { version, commit, name, entry, html }) {
+  mkdirSync(join(dir, ...entry.split('/').slice(1, -1)), { recursive: true })
+  writeFileSync(join(dir, 'index.html'), html)
+  writeFileSync(join(dir, ...entry.split('/').slice(1)), 'console.log("bundle")\n')
+  writeFileSync(
+    join(dir, 'release.json'),
+    JSON.stringify(
+      {
+        version,
+        commit,
+        release: name,
+        entry,
+        indexSha256: createHash('sha256').update(html).digest('hex'),
+      },
+      null,
+      2,
+    ),
+  )
+}
+
+function createPublishFixture(t) {
+  const base = mkdtempSync(join(tmpdir(), 'ctt-publish-'))
+  const staging = join(base, 'staging')
+  const access = join(base, 'access')
+  const bin = join(base, 'bin')
+  mkdirSync(join(staging, 'releases'), { recursive: true })
+  mkdirSync(join(access, 'releases'), { recursive: true })
+  mkdirSync(bin)
+
+  const version = '1.2.3'
+  const commit = 'a'.repeat(40)
+  const name = `${version}-${commit.slice(0, 12)}`
+  const previousVersion = '1.2.2'
+  const previousCommit = 'b'.repeat(40)
+  const previousName = `${previousVersion}-${previousCommit.slice(0, 12)}`
+  const entry = '/assets/index-test.js'
+  const previousEntry = '/assets/index-prev.js'
+  const html = '<!doctype html><script type="module" src="/assets/index-test.js"></script>\n'
+  const previousHtml =
+    '<!doctype html><script type="module" src="/assets/index-prev.js"></script>\n'
+
+  writeRelease(join(staging, 'releases', name), { version, commit, name, entry, html })
+  writeRelease(join(staging, 'releases', previousName), {
+    version: previousVersion,
+    commit: previousCommit,
+    name: previousName,
+    entry: previousEntry,
+    html: previousHtml,
+  })
+  writeRelease(join(access, 'releases', previousName), {
+    version: previousVersion,
+    commit: previousCommit,
+    name: previousName,
+    entry: previousEntry,
+    html: previousHtml,
+  })
+  symlinkSync(`releases/${name}`, join(staging, 'current'))
+  symlinkSync(`releases/${previousName}`, join(access, 'current'))
+
+  const ssh = join(bin, 'ssh')
+  writeFileSync(ssh, fakeSsh)
+  chmodSync(ssh, 0o755)
+  const mv = join(bin, 'mv')
+  writeFileSync(mv, fakeMv)
+  chmodSync(mv, 0o755)
+  const sha256sum = join(bin, 'sha256sum')
+  writeFileSync(sha256sum, fakeSha256sum)
+  chmodSync(sha256sum, 0o755)
+
+  const sshKey = join(base, 'id_ed25519')
+  const knownHosts = join(base, 'known_hosts')
+  writeFileSync(sshKey, 'fake key\n')
+  chmodSync(sshKey, 0o600)
+  writeFileSync(knownHosts, 'dogyun-hk ssh-ed25519 AAAA\n')
+
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  return {
+    base,
+    staging,
+    access,
+    bin,
+    name,
+    previousName,
+    version,
+    commit,
+    entry,
+    sshKey,
+    knownHosts,
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
+  }
+}
+
+function startAccessServer(t, fixture, { failNewHeaders = false } = {}) {
+  const requests = []
+  const securityHeaders = {
+    'Content-Security-Policy': "default-src 'self'",
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Strict-Transport-Security': 'max-age=31536000',
+    'Permissions-Policy': 'camera=()',
+  }
+  const server = createServer((req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname
+    const rel = readlinkSync(join(fixture.access, 'current'))
+    const serving = rel.replace(/^releases\//, '')
+    requests.push({ path: pathname, serving })
+    const dir = join(fixture.access, rel)
+    const file =
+      pathname === '/' ? 'index.html' : pathname === '/release.json' ? 'release.json' : pathname.slice(1)
+    const target = join(dir, file)
+    if (!target.startsWith(dir) || !existsSync(target)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' })
+      res.end('not found')
+      return
+    }
+    const headers = { ...securityHeaders }
+    if (failNewHeaders && serving === fixture.name) delete headers['Permissions-Policy']
+    headers['Content-Type'] = file.endsWith('.js')
+      ? 'application/javascript'
+      : file.endsWith('.json')
+        ? 'application/json'
+        : 'text/html'
+    res.writeHead(200, headers)
+    res.end(readFileSync(target))
+  })
+  t.after(() => new Promise((resolve) => server.close(resolve)))
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ baseUrl: `http://127.0.0.1:${server.address().port}`, requests })
+    })
+  })
+}
+
+function runPublishAccess(fixture, baseUrl, extraEnv = {}, extraArgs = []) {
+  return new Promise((resolve) => {
+    const child = spawn(
+      'bash',
+      [
+        publishAccessScript,
+        '--release-root',
+        fixture.staging,
+        '--version',
+        fixture.version,
+        '--commit',
+        fixture.commit,
+        '--access-host',
+        'ctt-deploy@206.237.13.41',
+        '--access-root',
+        fixture.access,
+        '--base-url',
+        baseUrl,
+        '--ssh-key',
+        fixture.sshKey,
+        '--known-hosts',
+        fixture.knownHosts,
+        ...extraArgs,
+      ],
+      { env: { ...fixture.env, ...extraEnv } },
+    )
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (data) => {
+      stdout += data
+    })
+    child.stderr.on('data', (data) => {
+      stderr += data
+    })
+    child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr }))
+  })
+}
+
+void test('publish-access transports, flips and verifies a release', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl, requests } = await startAccessServer(t, fixture)
+
+  const result = await runPublishAccess(fixture, baseUrl)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, new RegExp(`published ${fixture.name} to ctt-deploy@206\\.237\\.13\\.41`))
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.name}`)
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'assets', 'index-test.js')))
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.previousName)))
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.name}`)
+  assert.deepEqual(
+    readdirSync(fixture.access).filter((entry) => entry.startsWith('.current.')),
+    [],
+  )
+  assert.ok(requests.some((request) => request.path === '/release.json' && request.serving === fixture.name))
+})
+
+void test('publish-access removes a partial transport and restores staging current on pre-flip failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl } = await startAccessServer(t, fixture)
+  const partialDir = join(fixture.access, 'releases', fixture.name)
+
+  const result = await runPublishAccess(fixture, baseUrl, {
+    FAKE_SSH_FAIL_ON: 'tar -C',
+    FAKE_SSH_PARTIAL_DIR: partialDir,
+  })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /transport .* failed/)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.previousName}`)
+  assert.ok(!existsSync(partialDir), 'the partial remote release directory must be removed')
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.previousName}`)
+})
+
+void test('publish-access rolls production back and verifies the previous release on post-flip failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl, requests } = await startAccessServer(t, fixture, { failNewHeaders: true })
+
+  const result = await runPublishAccess(fixture, baseUrl)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /rolling back to releases\//)
+  assert.match(result.stderr, /rolled back production current to releases\//)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.previousName}`)
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
+  assert.ok(
+    requests.some((request) => request.path === '/release.json' && request.serving === fixture.name),
+    'the new release must have been checked before rollback',
+  )
+  const last = requests[requests.length - 1]
+  assert.equal(last.path, '/release.json')
+  assert.equal(last.serving, fixture.previousName)
+})
+
+void test('publish-access restores staging current on an early validation failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl } = await startAccessServer(t, fixture)
+
+  const result = await runPublishAccess(fixture, baseUrl, {}, ['--version', '9.9.9'])
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /staged version '1\.2\.3' does not match expected '9\.9\.9'/)
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.previousName}`)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.previousName}`)
+})
+
+void test('publish-access keeps a release that current points at after an ambiguous flip failure', async (t) => {
+  const fixture = createPublishFixture(t)
+  const { baseUrl } = await startAccessServer(t, fixture)
+
+  const result = await runPublishAccess(fixture, baseUrl, {
+    FAKE_SSH_RUN_THEN_FAIL_ON: 'mv -T',
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stderr, /current now points at/)
+  assert.equal(readlinkSync(join(fixture.access, 'current')), `releases/${fixture.name}`)
+  assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
+  assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.name}`)
 })

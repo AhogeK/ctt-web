@@ -764,7 +764,7 @@ The main agent also keeps the board honest: after every agent completion and per
 
 ### 4.7 Dependency release age
 
-`renovate.json` encodes the release-age policy, with AGENTS.md §4.7 as its contract:
+`renovate.json` encodes the repository's release-age policy:
 
 - `minimumReleaseAge` is `"1 day"` and `internalChecksFilter` is `"strict"` (also Renovate's
   default), so Renovate skips branch creation and branch updates until the 24-hour window pnpm
@@ -806,6 +806,21 @@ record the role names in the PR/issue description or a comment: PRs use the fixe
 implementer/reviewer process-record line from 4.6; issues and research/audit lanes record their role
 and owner in the description or a comment. Never let two workers share the same PR or issue, or swap
 roles mid-flight; a role change requires the owner/main agent to reassign and update the record.
+
+### 4.10 CI status claims and post-merge watchers
+
+Any statement about CI, PR, release, or queue state must come from a fresh query run at the moment
+of the statement — `gh run view <id> --json status,conclusion`, `gh pr view`, `gh pr checks`, or
+`curl <origin>/release.json` — never restated from earlier tool output. Quote the query timestamp
+(UTC) and the run or PR id. When the user reports a state (for example "CI already passed"), verify
+it against the source of truth immediately and correct the record; do not argue from cached output.
+
+After merging a master stage-delivery PR, resolve the post-merge master push run
+(`gh run list --branch master --limit 1 --json databaseId,headSha,status,conclusion`) and start a
+background watcher on that run id (`gh run watch <id> --exit-status` or equivalent) before handing
+off to the release lane. PR-run checks for a merged PR are not waited on. Lanes receive the run id
+or event to wait on, never a "wait for CI green" polling instruction; when a watcher reports done,
+re-check that run once and proceed immediately.
 
 ---
 
