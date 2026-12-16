@@ -770,9 +770,19 @@ The main agent also keeps the board honest: after every agent completion and per
   lowercased.
 - Every new Renovate PR is assigned to `["AhogeK"]`; the dependency dashboard is disabled, so the
   assignee is the owner channel.
-- `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
-  with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
-  adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
+ - `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
+   with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
+   adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
+- `typescript` stays pinned at exactly `6.0.3` and its Renovate rule stays disabled: testing
+  `typescript@7.0.2` against `vue-tsc@3.4.2` (current latest) on 2026-12-16 failed two gates —
+  `pnpm peers check` reports `@volar/typescript@2.4.33` / `@volar/language-service@2.4.33` want
+  `typescript <7`, and `pnpm type-check` / `pnpm build` hard-fail with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc' is not defined by "exports" in
+  typescript/package.json` at `vue-tsc/index.js` `resolveTscPath` (TS 7's exports only expose `.`,
+  `./package.json` and `./unstable/*`). `vue-tsc`'s broad `>=5.0.0` peer is misleading. Re-evaluate
+  when `vue-tsc` / `@volar/typescript` publish TS7-compatible versions, verified with
+  `pnpm view @volar/typescript@latest peerDependencies` no longer capping `<7`, and the full gate
+  passes.
 
 ### 4.8 Time and date claims
 

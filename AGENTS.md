@@ -329,8 +329,13 @@
 ### 4.7 依赖升级 runbook（前端）
 
 - 先读 `memory-bank/techContext.md`，确认工具链快照与 TS 红线。
-- **TypeScript 固定 6.0.3（精确版本，无 `^`/`~`）**，禁止升级到 7.x；TS 7 移除了 `findConfigFile`/`sys` 等
-  programmatic API，`vue-tsc` 3.x 与 `@vue/compiler-sfc` 依赖它们，升级会导致 type-check/build 失败。
+- **TypeScript 固定 6.0.3（精确版本，无 `^`/`~`）**，禁止升级到 7.x；实测（2026-12-16，
+  `typescript@7.0.2` + 当时最新 `vue-tsc@3.4.2`）：TS 7 的 `exports` 不再暴露 `./lib/tsc`，
+  `vue-tsc --build` 在 `resolveTscPath` 抛出
+  `ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc' is not defined by "exports"`，
+  `build` 随之失败；同时 `pnpm peers check` 报 `@volar/typescript@2.4.33` /
+  `@volar/language-service@2.4.33` 要求 `typescript <7`。`vue-tsc` 的 `peerDependencies`
+  只写 `>=5.0.0`，不能据它判断兼容性。
 - 执行 `vp update -L`；若 `package.json` 的 `typescript` 变成 7.x，立即
   `pnpm add -D typescript@6.0.3 --save-exact`。禁止 `overrides` 锁版本；验证通过前不提交。
 - `pnpm peers check` 必须无警告。`@vee-validate/zod` 的 `zod ^3.24.0` peer 声明是已知滞后：
@@ -346,8 +351,10 @@
   `git diff` 核对：只出现预期依赖升级，`typescript` 字段不得出现在 diff 中，`pnpm-workspace.yaml` 不得被改动。
 - 提交 `chore(deps): …`（subject ≤72 字符），非 AI 内容 cherry-pick 到 master；不改版本号；
   `memory-bank/` 记忆更新单独提交，不混入代码提交。
-- TS 7 仅在 `pnpm view vue-tsc@latest peerDependencies` 显示支持 `typescript ^7`，且升级后
-  type-check/build/全量单测全绿，并先经用户确认时才允许；否则一律保持 6.0.3。
+- TS 7 仅在 `vue-tsc` 与 `@volar/typescript` 发布 TS7 兼容版本（以
+  `pnpm view @volar/typescript@latest peerDependencies` 不再限制 `<7` 且
+  `vue-tsc --build` 可解析 tsc 为准），且升级后 peers/type-check/build/全量单测全绿时才允许；
+  否则一律保持 6.0.3。
 
 ## 5. 测试、度量与质量门
 
