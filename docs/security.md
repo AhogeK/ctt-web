@@ -37,6 +37,24 @@ inline allowance. `script-src` must never gain `'unsafe-inline'` or `'unsafe-eva
 token sits in `localStorage`, so an injected script that runs can act as the reader until the token
 expires.
 
+Both Sonar web findings on this tag (`Web:S7039`, "Content Security Policies should be restrictive")
+are accepted rather than fixed:
+
+- **The `https://*.hcaptcha.com` wildcard stays.** hCaptcha's official CSP guide requires
+  `https://hcaptcha.com` and `https://*.hcaptcha.com` in `script-src`, `frame-src`, `style-src` and
+  `connect-src`, and explicitly says not to hard-code specific subdomains such as
+  `newassets.hcaptcha.com` because asset subdomains vary over time and by region. Narrowing the
+  wildcard would let a captcha asset change break sign-in. The app's own script loads
+  `https://hcaptcha.com/1/api.js`; everything else the widget fetches is decided by hCaptcha inside
+  its frame and can move between its subdomains.
+- **`style-src 'unsafe-inline'` stays.** The app sets inline `style` attributes at runtime through
+  Vue `:style` bindings, SVG `style` attributes and DOM style property writes; a CSP without
+  `'unsafe-inline'` (or a nonce/hash that static SFC bindings cannot provide) blocks all of them and
+  breaks layout and component styles. No `script-src` inline allowance is granted.
+
+The wildcard applies only to hCaptcha origins; `default-src` remains `'self'` and the Sentry origin
+is listed exactly.
+
 ## 2. Headers: enforced on the document path, current on the API path
 
 The document path is the target and is live. The API route is listed beside it so nobody reads the
@@ -385,3 +403,25 @@ the gate or the secrets the Vite config prints that upload is skipped and the bu
 local run never uploads, even when a token happens to be present in the shell. An upload failure is
 logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
 are visible in the log.
+
+## SonarCloud AutoScan findings register
+
+The project is analyzed by SonarQube Cloud Automatic Analysis. That mode **ignores
+`sonar-project.properties`**, and the only repository-side configuration it reads is
+`.sonarcloud.properties`, whose supported keys cover source/test scope, encoding and copy-paste
+exclusions — there is no property for ignoring a rule or marking an issue accepted. Rule-level
+dispositions therefore live in the SonarQube Cloud UI, and this register records the reviewed
+findings that are deliberately accepted or false positives, so they are not "fixed" by weakening
+behaviour later:
+
+| Rule | Location | Disposition | Reason |
+| --- | --- | --- | --- |
+| `Web:S7039` | `index.html` CSP meta tag | Accepted | hCaptcha requires the `*.hcaptcha.com` wildcard; `style-src 'unsafe-inline'` is required by runtime style bindings (see section 1) |
+| `typescript:S2068` | `src/i18n/locales/zh-CN.ts` | False positive | Chinese UI copy mentions the credential field in prose; it contains no password or secret |
+| `javascript:S4036` | `scripts/*.mjs` | Accepted | Developer-only release and check scripts resolve tools from `PATH`; they never run as a privilege boundary and are not part of the shipped bundle |
+| `typescript:S7767` | `src/lib/utils/avatar.ts` (`hash \|= 0`) | Accepted | Intentional 32-bit integer coercion in the deterministic hue hash; removing it changes avatar colours and defeats overflow handling |
+
+Fixed in code instead of suppressed: `jssecurity:S8705` (ref validation in
+`scripts/check-master-clean.mjs`), `javascript:S8786` (linear comment stripping in
+`scripts/check-i18n.mjs`), `typescript:S3516` (`login` in `src/stores/auth.ts`) and `typescript:S6959`
+(window aggregation in `src/features/achievements/composables/trophy-model.ts`).

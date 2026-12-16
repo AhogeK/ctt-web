@@ -7,9 +7,12 @@
     <!--
       Content-Security-Policy: defense-in-depth fallback for backend CSP headers.
       - default-src 'self': only same-origin by default
-      - script-src/frame-src/connect-src/img-src: allow hCaptcha (*.hcaptcha.com)
+      - script-src/frame-src/connect-src/img-src: allow hCaptcha (hcaptcha.com and *.hcaptcha.com).
+        The wildcard is required by hCaptcha's CSP guide; asset subdomains vary over time and region,
+        so pinning individual hosts such as newassets.hcaptcha.com is explicitly discouraged.
       - connect-src: allow the error-reporting ingest origin (Sentry) as well
-      - style-src 'unsafe-inline': required by shadcn-vue / Radix runtime styles
+      - style-src 'unsafe-inline': required by runtime inline style attributes (`:style` bindings,
+        SVG style attributes, Radix/shadcn component styles)
       - font-src/img-src data:: allow data URIs (base64 images, embedded fonts)
       - object-src 'none': block legacy plugin embeds (Flash, Java, etc.)
       - base-uri 'self': prevent <base> tag injection
