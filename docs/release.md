@@ -21,7 +21,7 @@
 | --------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `local-home-ubuntu`   | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout |
 | `local-home-ubuntu`   | `/srv/ctt-web/`                                           | staging root: `releases/<name>/` and a local `current`; mounted into the helper |
-| `local-home-ubuntu`   | `/home/ahogek/.ssh/ctt-web-deploy/`                       | dedicated deploy key (`id_ed25519`) and `known_hosts`; mounted read-only at `/run/deploy` in the helper |
+| `local-home-ubuntu`   | `/home/ahogek/.ssh/ctt-web-deploy/`                       | dedicated deploy key (`id_ed25519`) and `known_hosts` for `206.237.13.41`; mounted read-only at `/run/deploy` in the helper, authenticates `ctt-deploy@206.237.13.41` |
 | `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/`                | immutable release directory, written by `scripts/publish-access.sh` or the manual `tar` stream |
 | `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current`                         | the symlink nginx serves; the only mutable state                           |
 
@@ -38,12 +38,13 @@ corrected below; do not reintroduce them:
    `RELEASE_ROOT` in this page names the real one.
 2. The build host has **no standing ctt-web checkout**. Automated releases clone the pushed tag into a
    temporary directory inside the helper container (§3.1) and remove it on exit; manual emergency
-   releases build from a throwaway clone (§3.2). The build host has **no personal `ssh` Host entry
-   or key for `dogyun-hk`**; the automated route uses the dedicated deploy key and `known_hosts`
-   directory mounted read-only at `/run/deploy` in the helper (`-v
-   /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`). Until that directory exists, the automated
-   transport cannot reach the access host; a manual emergency transport (§3.3) can run from a
-   workstation that reaches both hosts. `rsync` between the two release hosts does not work.
+   releases build from a throwaway clone (§3.2). The helper does not rely on a `dogyun-hk` SSH alias
+   or Host block: it connects explicitly to `ctt-deploy@206.237.13.41` using the dedicated key and
+   `known_hosts` directory mounted read-only at `/run/deploy` (`-v
+   /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`). Until that directory exists and the key is
+   authorized for `ctt-deploy` on the access host, the automated transport cannot reach it; a manual
+   emergency transport (§3.3) can run from a workstation that reaches both hosts. `rsync` between
+   the two release hosts does not work.
 
 The nginx vhost `/etc/nginx/conf.d/ctt-server.conf` sets
 `root /var/www/ctt.ahogek.com/current;` with `open_file_cache` off, so a flip on the access host is
@@ -77,10 +78,11 @@ stale lock by hand.
    git push origin "v<version>"
    ```
 
-   The push triggers `.github/workflows/publish.yml`, which calls Jenkins; see §3.1. Tags are
-   immutable: never move, delete or reuse a published tag.
+   The push triggers `.github/workflows/publish.yml`, which calls Jenkins; see §3.1. The workflow
+   must already be on `master` before the tag push; a tag pushed before the workflow is merged does
+   not trigger it. Tags are immutable: never move, delete or reuse a published tag.
 3. **Toolchain in the helper image.** Automated releases run inside the one-shot helper built from
-   `deploy/jenkins/Dockerfile`: `node:24.21.0-bookworm` with `pnpm@12.29.0`, `git`,
+   `deploy/jenkins/Dockerfile`: `node:26-bookworm` (matching CI) with `pnpm@12.29.0`, `git`,
    `openssh-client`, `curl`, `jq` and `tar`. Manual emergency shells on the build host still load
    Node from nvm because `ssh host 'command'` does not source `~/.zshrc`:
 
@@ -90,9 +92,8 @@ stale lock by hand.
    ```
 4. **Both roots and the dedicated deploy key must exist before the first automated publish.** The
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
-   (on the access host, via root or `sudo`), and the dedicated key directory must hold the private
-   key and `known_hosts` for `dogyun-hk`, with the matching public key in the access host's
-   `authorized_keys`:
+   on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
+   entry for `206.237.13.41`, with the matching public key in `ctt-deploy`'s `authorized_keys`:
 
    ```sh
    ssh local-home-ubuntu 'install -d -m 0755 /srv/ctt-web && test -w /srv/ctt-web'
@@ -102,13 +103,15 @@ stale lock by hand.
    ```
 
    The helper mounts `/srv/ctt-web` read-write, `/home/ahogek/.ssh/ctt-web-deploy` read-only at
-   `/run/deploy`, runs as `1000:1000`, and receives **no Docker socket**. The access host login is
-   `root` as configured for the deploy key, so no `sudo` is needed there. The vhost already points
-   `root` at `/var/www/ctt.ahogek.com/current`.
-5. **Transport routes.** The automated helper uses the dedicated key mounted at `/run/deploy` to run
-   `ssh dogyun-hk` from the build host; no personal Host entry is required. The manual emergency
-   transport in §3.3 can run from a workstation that reaches both hosts, or from the build host once
-   the dedicated key is set up.
+   `/run/deploy`, runs as `1000:1000`, and receives **no Docker socket**. On the access host the
+   helper logs in as user `ctt-deploy` at `206.237.13.41`, never as `root`; the setup commands above
+   may use the operator's existing root login. The vhost already points `root` at
+   `/var/www/ctt.ahogek.com/current`.
+5. **Transport routes.** The automated helper connects explicitly to `ctt-deploy@206.237.13.41`
+   with the dedicated key mounted at `/run/deploy` and the `known_hosts` entry for `206.237.13.41`;
+   it uses no `dogyun-hk` alias or Host block. The manual emergency transport in §3.3 can run from a
+   workstation that reaches both hosts (using its own `dogyun-hk` route), or from the build host
+   with the dedicated key.
 6. **The published branch carries product code only.** Agent tooling and per-agent configuration
    directories stay on `develop`; `scripts/check-master-clean.mjs` owns the list of forbidden
    top-level paths. The helper runs this check on the tagged tree before building, and CI runs the
@@ -144,15 +147,17 @@ symlink.
 ### 3.1 Tag → auto deploy → verify → GitHub Release
 
 1. **Merge the stage-delivery PR and push the tag.** The master commit must already carry the
-   matching `package.json` version. Create the annotated tag `v<version>` on that exact master
-   commit and push it (§2.2). The tag push triggers `.github/workflows/publish.yml`. The tag is
-   immutable; if the deploy fails, fix forward under a new version and tag rather than moving or
-   deleting the tag.
+   matching `package.json` version, and `.github/workflows/publish.yml` must already be on `master`
+   (a workflow that only exists on the tag or an unmerged branch is not the trigger configuration).
+   Create the annotated tag `v<version>` on that exact master commit and push it (§2.2). The tag push
+   triggers `.github/workflows/publish.yml`. The tag is immutable; if the deploy fails, fix forward
+   under a new version and tag rather than moving or deleting the tag.
 
 2. **GitHub Actions calls Jenkins from a GitHub-hosted runner.** ctt-web is a public repository, so
    self-hosted GitHub Actions runners are forbidden. `publish.yml` runs on `ubuntu-latest`; the
-   `deploy` job is gated to `github.repository == 'AhogeK/ctt-web'`, uses concurrency group
-   `production-deploy` with `cancel-in-progress: false`, and only calls Jenkins. It requires the
+   `deploy` and `release` jobs are gated to `github.repository == 'AhogeK/ctt-web'`, share
+   concurrency group `production-deploy` with `cancel-in-progress: false` so a later tag cannot race
+   verification or Release creation, and the deploy job only calls Jenkins. It requires the
    repository secrets `JENKINS_URL`, `JENKINS_USER` and `JENKINS_API_TOKEN` and fails loudly when any
    is missing. It reads the Jenkins crumb, POSTs `TAG` and `COMMIT` to
    `/job/ctt-web-prod/buildWithParameters`, and polls the queue item and build until completion
@@ -164,17 +169,18 @@ symlink.
    triggers: only the workflow starts it. It validates `TAG` against
    `^v[0-9]+\.[0-9]+\.[0-9]+$` and `COMMIT` as 40 lowercase hex characters, checks out the tag's
    tooling, and builds the one-shot helper image from `deploy/jenkins/Dockerfile`
-   (`node:24.21.0-bookworm` with `pnpm@12.29.0`, `git`, `openssh-client`, `curl`, `jq`, `tar`).
+   (`node:26-bookworm` with `pnpm@12.29.0`, `git`, `openssh-client`, `curl`, `jq`, `tar`).
 
-4. **The helper container validates and builds the artifact.** The helper runs once as
-   `--user 1000:1000` with `-v /srv/ctt-web:/srv/ctt-web` and read-only
-   `-v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`. It receives **no Docker socket** and no
-   `--volumes-from`. Inside it:
+4. **The helper container validates and builds the artifact.** The helper runs once with `--rm -i`
+   (its script is passed on stdin) as `--user 1000:1000` with `-v /srv/ctt-web:/srv/ctt-web` and
+   read-only `-v /home/ahogek/.ssh/ctt-web-deploy:/run/deploy:ro`. It receives **no Docker socket**
+   and no `--volumes-from`. Inside it:
 
    - clones the tag into a temporary directory and removes it on exit;
+   - verifies the tag is annotated (`git cat-file -t` reports `tag`);
    - verifies the tag's commit equals `COMMIT`;
+   - verifies `COMMIT` equals the `origin/master` tip (and is an ancestor of it);
    - verifies `package.json` version equals `TAG` without the leading `v`;
-   - verifies `COMMIT` is an ancestor of `origin/master`;
    - runs `node scripts/check-master-clean.mjs HEAD`;
    - runs `RELEASE_ROOT=/srv/ctt-web scripts/release.sh --keep 5 "$TAG"`.
 
@@ -184,14 +190,14 @@ symlink.
 
 5. **`scripts/publish-access.sh` transports, flips and verifies production.** The helper invokes it
    with the staged release name (read from `/srv/ctt-web/current`), expected version and commit,
-   access host `dogyun-hk`, access root `/var/www/ctt.ahogek.com`, base URL
+   access host `ctt-deploy@206.237.13.41`, access root `/var/www/ctt.ahogek.com`, base URL
    `https://ctt.ahogek.com`, and `/run/deploy/id_ed25519` + `/run/deploy/known_hosts`. It:
 
    - validates `release.json` (`version`, `commit`, `release`, `indexSha256`) against the expected
      version/commit and the staged `index.html` hash;
    - confirms the remote release directory does not already exist;
-   - streams `tar -C /srv/ctt-web/releases -cf - <name>` through `ssh dogyun-hk
-     tar -C /var/www/ctt.ahogek.com/releases -xf -` with `pipefail`;
+   - streams `tar -C /srv/ctt-web/releases -cf - <name>` through `ssh
+     ctt-deploy@206.237.13.41 tar -C /var/www/ctt.ahogek.com/releases -xf -` with `pipefail`;
    - verifies the remote file count equals staging and the remote `index.html` sha256 equals
      `indexSha256` from `release.json`;
    - atomically flips `/var/www/ctt.ahogek.com/current` with a temporary symlink and `mv -T`;
@@ -200,14 +206,17 @@ symlink.
      headers on `/` (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`,
      `Referrer-Policy`, `Strict-Transport-Security`, `Permissions-Policy`).
 
-   **Failure auto-rollback.** On any pre-flip failure (validation, transport, remote hash/count
-   mismatch, flip failure) it removes a partially transported remote directory and restores the
-   staging `current` symlink to the previous release before exiting non-zero. On any post-flip
-   failure (external `/release.json`, entry, `/`, headers or body check) it atomically flips
-   production back to the previous release, verifies the previous `/release.json`, and exits
-   non-zero. The newly transported directory stays inert on disk; nothing is deleted from
-   production. Jenkins `post.always` removes the helper container, image and workspace regardless of
-   outcome.
+   **Failure auto-rollback.** On any pre-flip failure (early validation, transport, remote
+   hash/count mismatch, flip failure) it removes a partially transported remote directory when
+   `current` does not point at it and restores the staging `current` symlink to the previous release
+   before exiting non-zero. When the flip SSH call returns non-zero ambiguously, it re-reads the
+   remote `current` first: if `current` already points at the new release it continues to
+   verification instead of deleting the served directory; if the re-read itself fails it leaves the
+   remote directory in place. On any post-flip failure (external `/release.json`, entry, `/`,
+   headers or body check) it atomically flips production back to the previous release, verifies the
+   previous `/release.json`, and exits non-zero. The newly transported directory stays inert on
+   disk; nothing is deleted from production. Jenkins `post.always` removes the helper container,
+   image and workspace regardless of outcome.
 
 6. **After Jenkins succeeds, GitHub Actions verifies production again and creates the GitHub
    Release.** The workflow's `release` job (needs: `deploy`, `contents: write`) fetches production
@@ -319,10 +328,10 @@ curl --resolve ctt.ahogek.com:8443:127.0.0.1 -fsS -o /dev/null \
 ### 3.3 Manual emergency transport to the access host
 
 The access host has no checkout and no toolchain; copy the immutable directory, not the checkout.
-The automated helper reaches `dogyun-hk` with the dedicated key mounted at `/run/deploy`; a manual
-emergency run can use the same key from the build host, or run **from a workstation** that reaches
-both hosts — it plays one `tar` stream between two `ssh` connections. The target directory must not
-exist yet:
+The automated helper reaches `ctt-deploy@206.237.13.41` with the dedicated key mounted at
+`/run/deploy`; a manual emergency run can use the same key from the build host, or run **from a
+workstation** that reaches both hosts — it plays one `tar` stream between two `ssh` connections.
+The target directory must not exist yet:
 
 ```sh
 release=$(ssh local-home-ubuntu 'readlink /srv/ctt-web/current | sed "s#^releases/##"')
@@ -624,7 +633,7 @@ Write these into the release record (issue, changelog or handoff) for both publi
 | served fingerprint equals `entry` | production              | the `entry` production returns, compared with `release.json`                        |
 | release tag and GitHub Release    | GitHub                  | `git ls-remote --tags origin "v<version>"` and the Release URL; tag points at deployed `commit` |
 | workflow run and Jenkins build    | GitHub Actions / Jenkins | `gh run view <id>` for `publish.yml` and the `ctt-web-prod` build URL from the queue/build poll         |
-| publish and verification output   | Jenkins console         | `publish-access.sh` output (`published <release> to dogyun-hk`) and external `/release.json`, entry `200`, `/` `200` + six headers |
+| publish and verification output   | Jenkins console         | `publish-access.sh` output (`published <release> to ctt-deploy@206.237.13.41`) and external `/release.json`, entry `200`, `/` `200` + six headers |
 | auto-rollback result (if any)     | Jenkins console         | pre-flip cleanup / staging restore, or post-flip rollback target and verified previous `/release.json`          |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
@@ -635,10 +644,10 @@ before/after fingerprints and the reason it was taken.
 ## 7. Ownership
 
 The release owner owns the build-host staging root (`/srv/ctt-web`), the dedicated deploy key
-directory (`/home/ahogek/.ssh/ctt-web-deploy`) and its authorization on `dogyun-hk`, the
-`publish-access.sh` transport and flips, the Jenkins `ctt-web-prod` job and its
-`JENKINS_URL`/`JENKINS_USER`/`JENKINS_API_TOKEN` secrets, and the decision to roll back or fix
-forward. The
+directory (`/home/ahogek/.ssh/ctt-web-deploy`) and its authorization for
+`ctt-deploy@206.237.13.41`, the `publish-access.sh` transport and flips, the Jenkins
+`ctt-web-prod` job and its `JENKINS_URL`/`JENKINS_USER`/`JENKINS_API_TOKEN` secrets, and the
+decision to roll back or fix forward. The
 edge/reverse-proxy owner owns the nginx vhost that resolves `/var/www/ctt.ahogek.com/current` and
 the `/ctt-server/*` tunnel to the Caddy edge; that owner also decides when a config revert to
 `ctt-server.conf.good-*` is needed. The backend owner is not involved in a frontend release; the
