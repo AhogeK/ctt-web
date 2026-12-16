@@ -769,6 +769,16 @@ Any time or date claim (release windows, elapsed gates, expiry) must be derived 
 clock (`date -u` or JS `Date`), never from memory. When discussing gates or windows, state both UTC
 and local time with the remaining hours.
 
+### 4.9 Worker identity and role boundaries
+
+Every spawned worker (lane/worker agent) has an explicit identity and role name — implementer,
+reviewer, researcher, auditor and so on — and must not cross roles or work on another agent's PR or
+issue without being reassigned. Because all GitHub PRs and issues share the owner's single account,
+record the role names in the PR/issue description or a comment: PRs use the fixed
+implementer/reviewer process-record line from 4.6; issues and research/audit lanes record their role
+and owner in the description or a comment. Never let two workers share the same PR or issue, or swap
+roles mid-flight; a role change requires the owner/main agent to reassign and update the record.
+
 ---
 
 ## 5. Writing E2E tests

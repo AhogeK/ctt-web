@@ -143,6 +143,11 @@
 - **实施 agent**：独立 worktree/分支完成一个可验收小阶段，自己跑门禁、提交并开 PR（仅限已授权批次）。
 - **评审 agent**：独立于实施者，只读审查；finding 带文件/行号/规则或可复现命令；修复后由原 reviewer 复核。
 - **发布 agent**：只执行已评审合并的生产发布/回滚，按 P7.2/P7.7 剧本与证据要求执行。
+- **每个 worker 必须有显式身份/角色名**（implementer、reviewer、researcher、auditor 等）；不得跨角色，
+  也不得在未重新分派时接手另一个 agent 的 PR/issue。GitHub PR/issue 共用 owner 单账号，因此角色名
+  必须记录在 PR/issue 描述或评论中（PR 用 fixed roles 行；issue 与 research/audit lane 在描述或
+  评论写明角色与负责人）。同一个 PR/issue 不得由两个 worker 共享或中途换角色；需要变更先经 owner/
+  主 agent 重新分派并更新记录。
 - 能并行的独立切片不串行；主 agent 不因等待而空转，可同时准备计划、评审、验收或下一项。
   agent 间可用 `agent://` 或 PR 评论直接交互；阻塞时用通知/选项告诉人，并给出中间总结。
 - **启动门**：任务/loop 开始先做并行方案矩阵——lane、issue、worktree、写集、依赖、reviewer、验收；
@@ -153,8 +158,10 @@
 
 - **Issue 是工作项**：非 trivial 任务先开 issue；一个 issue 可以拆成多个可独立验收的小 PR，
   但每个 PR 只做一个阶段，不按单个提交刷 PR。issue 只在验收项全部勾选并有证据后关闭。
-- **分支/worktree 跟随 issue**：`issue -> feature|fix/<kebab> -> .worktrees/<purpose>-<role>`；
-  PR 链接 issue，说明对应哪个验收项；不长期保留无 issue、无验收目标的 worktree/分支。
+ - **分支/worktree 跟随 issue**：`issue -> feature|fix/<kebab> -> .worktrees/<purpose>-<role>`；
+   PR 链接 issue，说明对应哪个验收项；不长期保留无 issue、无验收目标的 worktree/分支。
+  issue 与 research/audit lane 同样在描述或评论中记录固定角色名（implementer/reviewer/researcher/
+  auditor）与负责人，不让两个 worker 共享同一 issue 或中途换角色；变更需重新分派并留记录。
 - **Project 是看板，不是第二份需求**：用 Status（Todo / In Progress / Review / Done）和 Phase 跟踪，
   不复制 issue 正文；PR 打开、review、合并时同步状态，避免看板与 issue 各说一套。
 - **Projects v2 没有原生 workflow 触发器**：状态同步走 GitHub 事件、Actions 或低频对账，
