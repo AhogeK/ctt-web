@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { exposedForm, submitViaSetupState } from '@/test/form-helpers'
 import CreateApiKeyDialog from '../CreateApiKeyDialog.vue'
 import { setLocale } from '@/i18n'
 
@@ -99,17 +100,6 @@ interface ExposedForm {
   errors: { value: Record<string, string> }
 }
 
-function exposedForm(wrapper: ReturnType<typeof mount>): ExposedForm {
-  return (wrapper.vm as unknown as { form: ExposedForm }).form
-}
-
-async function submitViaSetupState(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const onSubmit = (wrapper.vm as unknown as { $: { setupState: { onSubmit: () => Promise<void> } } }).$.setupState
-    .onSubmit
-  await onSubmit()
-  await flushPromises()
-}
-
 // ==========================================
 // Tests
 // ==========================================
@@ -164,7 +154,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     await nameInput.trigger('blur')
     await flushPromises()
 
-    expect(exposedForm(wrapper).values.name).toBe('MacBook Pro - IntelliJ IDEA')
+    expect(exposedForm<ExposedForm>(wrapper).values.name).toBe('MacBook Pro - IntelliJ IDEA')
 
     await submitViaSetupState(wrapper)
 
@@ -276,7 +266,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     await flushPromises()
 
     // Regression: values.scopes must still be defined and renderable.
-    expect(exposedForm(wrapper).values.scopes).toEqual(['READ', 'SYNC'])
+    expect(exposedForm<ExposedForm>(wrapper).values.scopes).toEqual(['READ', 'SYNC'])
     expect(wrapper.text()).toContain('Create API Key')
 
     await submitViaSetupState(wrapper)
