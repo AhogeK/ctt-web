@@ -7,11 +7,13 @@
  *     (`feat(scope): ...`, `chore(deps): ...`, `docs(master): ...`).
  *  2. The body has no unchecked task list items (`- [ ]`). Non-Renovate pull requests also need
  *     the four sections: Summary, Verification, Residual risk, Checklist.
- *  3. Every non-draft pull request has at least one assignee (its owner) and records one
- *     independent reviewer lane in its body or a comment (`Reviewer lane: <name>`).
+ *  3. Every non-draft pull request has at least one assignee (its owner) and records fixed
+ *     implementer and reviewer agents (role names) in its body or a comment:
+ *     `**Fixed roles (process record):** implementer: <name> · reviewer: <name>`. Rework returns to
+ *     the same implementer and re-review to the same reviewer until merge; reviewers never rotate.
  *
  * Renovate pull requests (head branch starting with `renovate/`) skip the body structure,
- * checklist and reviewer-lane checks; their title and assignee rules still apply.
+ * checklist and fixed-roles checks; their title and assignee rules still apply.
  *
  * `--sweep` checks every open pull request and also flags ones that have not been updated for more
  * than `STALE_PR_DAYS` days, so the main agent can dispatch owners and reviewers for orphaned work.
@@ -32,8 +34,11 @@ const CONVENTIONAL_PREFIX = /^(?:feat|fix|docs|style|refactor|perf|test|build|ci
 /** An open Markdown task item at the start of a line. */
 const UNCHECKED_CHECKLIST_LINE = /^\s*[-*+]\s+\[\s\]/
 
-/** A named reviewer lane recorded as `Reviewer: <name>` or `Reviewer lane: <name>`. */
-const REVIEWER_LANE_LINE = /^\s*(?:[-*+]\s*)?(?:\[[ xX]\]\s*)?(?:\*\*)?Reviewer(?:\s+lane)?(?:\*\*)?\s*[:：]\s*\S+/im
+/** A process-record line naming both fixed roles, e.g. `Fixed roles: implementer: X · reviewer: Y`. */
+const FIXED_ROLES_LINE =
+  /^\s*(?:[-*+]\s*)?(?:\[[ xX]\]\s*)?(?:\*\*)?Fixed\s+roles(?:\s*\(process record\))?(?:\*\*)?\s*[:：]/i
+const IMPLEMENTER_FIELD = /\bimplementer\b\s*[:：]\s*\S+/i
+const REVIEWER_FIELD = /\breviewer\b\s*[:：]\s*\S+/i
 
 const RENOVATE_HEAD_PREFIX = 'renovate/'
 
@@ -99,7 +104,7 @@ function isRenovatePr(pr) {
   return headRefOf(pr).startsWith(RENOVATE_HEAD_PREFIX)
 }
 
-function reviewerLaneRecorded(pr) {
+function fixedRolesRecorded(pr) {
   const texts = [bodyOf(pr)]
   if (Array.isArray(pr.comments)) {
     for (const comment of pr.comments) {
@@ -107,7 +112,11 @@ function reviewerLaneRecorded(pr) {
       else if (typeof comment?.body === 'string') texts.push(comment.body)
     }
   }
-  return texts.some((text) => REVIEWER_LANE_LINE.test(stripFencedCode(text)))
+  return texts.some((text) =>
+    stripFencedCode(text)
+      .split('\n')
+      .some((line) => FIXED_ROLES_LINE.test(line) && IMPLEMENTER_FIELD.test(line) && REVIEWER_FIELD.test(line)),
+  )
 }
 
 /**
@@ -146,8 +155,10 @@ export function checkPrHygiene(pr, options = {}) {
         `body contains ${unchecked.length} unchecked checklist item(s) ("- [ ]"); tick each item with "[x]" or rewrite/remove ones that do not apply`,
       )
     }
-    if (!draft && !reviewerLaneRecorded(pr)) {
-      findings.push('no reviewer lane recorded; add a line such as "Reviewer lane: <name>" to the body or a comment')
+    if (!draft && !fixedRolesRecorded(pr)) {
+      findings.push(
+        'no fixed roles recorded; add a line such as "**Fixed roles (process record):** implementer: <name> · reviewer: <name>" to the body or a comment',
+      )
     }
   }
 

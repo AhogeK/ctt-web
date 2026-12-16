@@ -728,22 +728,25 @@ these four sections: `Summary`, `Verification`, `Residual risk`, `Checklist`.
 
 - Every checklist item must be ticked (`- [x]`) or rewritten/removed when it does not apply; no
   unchecked `- [ ]` line may remain.
-- Every non-draft PR has one owner (GitHub assignee) and one independent reviewer lane (the reviewer
-  cannot be the implementer). Record both in the PR body or a comment; the guard looks for a line
-  such as `Reviewer lane: <name>` (inside the body or a comment) and requires the assignee.
+- Every non-draft PR has one owner (GitHub assignee) and records fixed implementer and reviewer
+  agents (role names) in its body or a comment, for example
+  `**Fixed roles (process record):** implementer: <name> · reviewer: <name>`. The reviewer cannot
+  be the implementer. Rework always goes back to the same implementer and re-review to the same
+  reviewer until merge; never rotate reviewers mid-PR.
 - Do not open docs-only or memory-only follow-up PRs: bundle documentation and memory updates into
   the change PR, or into the milestone master-sync PR.
 
 `.github/workflows/pr-hygiene.yml` enforces the mechanical parts on `opened`, `edited`,
 `synchronize`, `reopened`, `ready_for_review`, `converted_to_draft` and `workflow_dispatch` through
 `scripts/check-pr-hygiene.mjs`. Renovate PRs (head branch starting with `renovate/`) skip the body
-structure, checklist and reviewer-lane checks; their title and assignee rules still apply.
-Reproduce locally with `node scripts/check-pr-hygiene.mjs --pr <number>`.
+structure, checklist and fixed-roles checks; their title and assignee rules still apply, and their
+owner lane records the fixed roles in a comment. Reproduce locally with
+`node scripts/check-pr-hygiene.mjs --pr <number>`.
 
 The main agent also keeps the board honest: after every agent completion and periodically, run
 `node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with
-`--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without a
-reviewer lane, or left stale is dispatched immediately; work that cannot continue is closed with a
+`--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without
+fixed roles, or left stale is dispatched immediately; work that cannot continue is closed with a
 reason.
 
 ---

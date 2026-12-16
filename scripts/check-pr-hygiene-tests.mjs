@@ -27,7 +27,7 @@ const compliantBody = `## Summary
 ## Checklist
 - [x] Lint passes
 - [x] Tests pass
-- [x] Reviewer lane: docs-review
+- [x] **Fixed roles (process record):** implementer: HardPelican · reviewer: docs-review
 `
 
 function compliantPr(overrides = {}) {
@@ -98,16 +98,28 @@ void test('a non-draft pull request without an assignee fails', () => {
   assert.match(findings[0], /no assignee \(owner\)/)
 })
 
-void test('a non-draft pull request without a recorded reviewer lane fails', () => {
-  const body = compliantBody.replace('- [x] Reviewer lane: docs-review\n', '')
+const fixedRolesLine = '- [x] **Fixed roles (process record):** implementer: HardPelican · reviewer: docs-review\n'
+
+void test('a non-draft pull request without fixed roles fails', () => {
+  const body = compliantBody.replace(fixedRolesLine, '')
   const findings = checkPrHygiene(compliantPr({ body }))
   assert.equal(findings.length, 1)
-  assert.match(findings[0], /no reviewer lane recorded/)
+  assert.match(findings[0], /no fixed roles recorded/)
 })
 
-void test('a reviewer lane recorded in a comment satisfies the rule', () => {
-  const body = compliantBody.replace('- [x] Reviewer lane: docs-review\n', '')
-  const pr = compliantPr({ body, comments: [{ body: 'Reviewer lane: docs-review' }] })
+void test('a fixed roles line without both implementer and reviewer fails', () => {
+  const body = compliantBody.replace(fixedRolesLine, '- **Fixed roles (process record):** implementer: HardPelican\n')
+  const findings = checkPrHygiene(compliantPr({ body }))
+  assert.equal(findings.length, 1)
+  assert.match(findings[0], /no fixed roles recorded/)
+})
+
+void test('fixed roles recorded in a comment satisfy the rule', () => {
+  const body = compliantBody.replace(fixedRolesLine, '')
+  const pr = compliantPr({
+    body,
+    comments: [{ body: '**Fixed roles (process record):** implementer: HardPelican · reviewer: docs-review' }],
+  })
   assert.deepEqual(checkPrHygiene(pr), [])
 })
 

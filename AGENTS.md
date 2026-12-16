@@ -93,21 +93,23 @@
 - PR 对应一个可独立验收的小阶段：标题用完整描述性英文，禁止 `type(scope):` 前缀；正文含
   Summary / Verification / Residual risk / Checklist；链接 issue；计划/issue 编号只放链接与
   Project，不写标题；不按单个提交刷 PR，不把无关改动堆进一个 PR。
-- 每个 PR 有 1 个 owner（GitHub assignee，非 draft 必填）与 1 条独立 reviewer lane（reviewer 不得
-  是实施者）；两者记录在 PR 正文或评论中（正文写 `Reviewer lane: <name>`，评论中写
-  `Reviewer: <name>` 均可）。
+- 每个 PR 有 1 个 owner（GitHub assignee，非 draft 必填），并在正文或评论中记录固定角色行
+  （role names）：`**Fixed roles (process record):** implementer: <name> · reviewer: <name>`；
+  reviewer 不得是实施者。返工一律回到同一 implementer、复审回到同一 reviewer 直到合并，禁止
+  PR 中途轮换 reviewer。
 - 不单独开 docs-only / memory-only 的跟进 PR：文档或记忆改动并入对应改动 PR，或并入里程碑
   master-sync PR。
 - 以上规则由 `.github/workflows/pr-hygiene.yml` 调用 `scripts/check-pr-hygiene.mjs` 机械校验
   （PR opened/edited/synchronize/reopened/ready_for_review/converted_to_draft 与
   `workflow_dispatch`）：标题禁止 Conventional Commit 前缀、正文无 `- [ ]` 未勾项、非 Renovate
-  正文必须含 Summary / Verification / Residual risk / Checklist 且记录 reviewer lane、非 draft
-  必须有 assignee；`renovate/*` 分支只跳过正文结构/checklist/reviewer-lane 校验，标题与
-  assignee 仍校验。本地可用 `node scripts/check-pr-hygiene.mjs --pr <N>` 复现。
+  正文必须含 Summary / Verification / Residual risk / Checklist 且记录包含 implementer 与
+  reviewer 的 fixed roles 行、非 draft 必须有 assignee；`renovate/*` 分支只跳过正文结构/
+  checklist/fixed-roles 校验，标题与 assignee 仍校验（Renovate PR 的 fixed roles 由 owner lane
+  在评论中补充）。本地可用 `node scripts/check-pr-hygiene.mjs --pr <N>` 复现。
 - **主 agent 巡检**：每次 agent 完成后及周期性运行 `node scripts/check-pr-hygiene.mjs --sweep`
   （默认 7 天未更新视为 stale，可用 `--stale-days <n>` 调整）检查所有 open PR；同时巡检 open
-  issues 与 Projects 项，发现无 assignee/owner、无 reviewer lane、缺失分派或 stale 的条目时立即
-  分派 owner/reviewer，无法继续则关闭并记录原因。
+  issues 与 Projects 项，发现无 assignee/owner、无固定角色/fixed roles、缺失分派或 stale 的
+  条目时立即分派 owner/reviewer，无法继续则关闭并记录原因。
 - 合并到 `develop`：与风险匹配的本地门通过、checklist 勾选、finding 清零；不要求套件 CI。
 - **合并前 checklist 必须清零（硬规则）**：合并任何 PR 前，正文每一项都是 `[x]`，或该条已删掉、
   改写为“不适用/已由 X 完成”；不得留下一个永远勾不上的项（例如 develop PR 上的“master gate green”）。
