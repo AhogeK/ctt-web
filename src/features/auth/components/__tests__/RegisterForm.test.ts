@@ -190,7 +190,7 @@ describe('RegisterForm - password visibility toggles', () => {
   it('names both toggles for assistive technology and keeps them in the tab order', async () => {
     const wrapper = mount(RegisterForm)
     const passwordToggle = wrapper.find('button[aria-label="Show password"]')
-    const confirmToggle = wrapper.find('button[aria-label="Show confirm password"]')
+    const confirmToggle = wrapper.find('button[aria-label="Show confirmation"]')
 
     expect(passwordToggle.exists()).toBe(true)
     expect(confirmToggle.exists()).toBe(true)
@@ -202,11 +202,11 @@ describe('RegisterForm - password visibility toggles', () => {
 
     expect(wrapper.findAll('input[type="password"]')).toHaveLength(1)
     expect(wrapper.find('button[aria-label="Hide password"]').exists()).toBe(true)
-    expect(wrapper.find('button[aria-label="Show confirm password"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Show confirmation"]').exists()).toBe(true)
 
     await confirmToggle.trigger('click')
 
     expect(wrapper.findAll('input[type="password"]')).toHaveLength(0)
-    expect(wrapper.find('button[aria-label="Hide confirm password"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Hide confirmation"]').exists()).toBe(true)
   })
 })

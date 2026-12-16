@@ -183,7 +183,7 @@ describe('SetPasswordDialog', () => {
       const toggles = [
         ['Show current password', 'Hide current password'],
         ['Show new password', 'Hide new password'],
-        ['Show confirm password', 'Hide confirm password'],
+        ['Show confirmation', 'Hide confirmation'],
       ] as const
 
       for (const [showLabel, hideLabel] of toggles) {

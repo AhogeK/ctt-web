@@ -402,7 +402,7 @@ describe('ResetPasswordView', () => {
       routeQueryState.value = { token: 'valid-reset-token' }
       const wrapper = mount(ResetPasswordView)
       const newPasswordToggle = wrapper.find('button[aria-label="Show password"]')
-      const confirmToggle = wrapper.find('button[aria-label="Show confirm password"]')
+      const confirmToggle = wrapper.find('button[aria-label="Show confirmation"]')
 
       expect(newPasswordToggle.exists()).toBe(true)
       expect(confirmToggle.exists()).toBe(true)
@@ -413,7 +413,7 @@ describe('ResetPasswordView', () => {
       await confirmToggle.trigger('click')
 
       expect(wrapper.find('button[aria-label="Hide password"]').exists()).toBe(true)
-      expect(wrapper.find('button[aria-label="Hide confirm password"]').exists()).toBe(true)
+      expect(wrapper.find('button[aria-label="Hide confirmation"]').exists()).toBe(true)
     })
   })
 })

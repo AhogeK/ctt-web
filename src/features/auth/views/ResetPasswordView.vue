@@ -209,7 +209,9 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
-              :aria-label="showNewPassword ? t('ui.hidePassword') : t('ui.showPassword')"
+              :aria-label="
+                showNewPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
+              "
               @click="showNewPassword = !showNewPassword"
             >
               <svg
@@ -263,7 +265,9 @@ const showConfirmPassword = ref(false)
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground/80 dark:text-muted-foreground dark:hover:text-secondary-foreground"
-              :aria-label="showConfirmPassword ? t('ui.hideConfirmPassword') : t('ui.showConfirmPassword')"
+              :aria-label="
+                showConfirmPassword ? t('settings.password.hideConfirmation') : t('settings.password.showConfirmation')
+              "
               @click="showConfirmPassword = !showConfirmPassword"
             >
               <svg

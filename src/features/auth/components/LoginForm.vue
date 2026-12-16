@@ -234,7 +234,9 @@ defineExpose({
           <button
             type="button"
             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-            :aria-label="showPassword ? t('ui.hidePassword') : t('ui.showPassword')"
+            :aria-label="
+              showPassword ? t('settings.deleteAccount.hidePassword') : t('settings.deleteAccount.showPassword')
+            "
             @click="showPassword = !showPassword"
           >
             <EyeOff v-if="!showPassword" class="h-4 w-4" />
