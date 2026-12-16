@@ -57,6 +57,7 @@ interface OptionShape {
   xAxis: { data: string[]; axisLabel: { interval: (index: number, value: string) => boolean } }
   yAxis: { max: number }
   series: SeriesShape[]
+  tooltip: { formatter: (params: Array<{ dataIndex: number }>) => string }
 }
 
 function points(secondsList: number[]): DailyStatPoint[] {
@@ -208,6 +209,14 @@ describe('LongTermTrendPanel', () => {
     await wrapper.setProps({ points: points([3600, 7200, 10800]) })
     expect(mockInitCalls()).toHaveLength(1)
     expect(mockChart.setOption).toHaveBeenCalledTimes(2)
+  })
+
+  it('escapes server date strings in the tooltip HTML', () => {
+    const payload = '<img src=x onerror=alert(1)>'
+    mount(LongTermTrendPanel, { props: { points: [{ date: payload, seconds: 3600 }] } })
+    const html = lastOption().tooltip.formatter([{ dataIndex: 0 }])
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).not.toContain('<img')
   })
 
   it('disposes the chart and observer on unmount', () => {
