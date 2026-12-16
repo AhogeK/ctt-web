@@ -1,0 +1,221 @@
+name: Publish
+
+# Tag pushes request a production deploy through the Jenkins job that owns the build host, then
+# verify production and create the GitHub Release. The repository is public, so no workflow here
+# runs on a self-hosted GitHub Actions runner: the GitHub-hosted runner only calls Jenkins and
+# verifies what Jenkins published.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy release tag
+    if: github.repository == 'AhogeK/ctt-web' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Trigger Jenkins ctt-web-prod
+        env:
+          JENKINS_URL: ${{ secrets.JENKINS_URL }}
+          JENKINS_USER: ${{ secrets.JENKINS_USER }}
+          JENKINS_API_TOKEN: ${{ secrets.JENKINS_API_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          : "${JENKINS_URL:?missing JENKINS_URL secret}"
+          : "${JENKINS_USER:?missing JENKINS_USER secret}"
+          : "${JENKINS_API_TOKEN:?missing JENKINS_API_TOKEN secret}"
+          : "${TAG:?missing tag}"
+          : "${COMMIT:?missing commit}"
+          base="${JENKINS_URL%/}"
+          job="$base/job/ctt-web-prod"
+          auth="$JENKINS_USER:$JENKINS_API_TOKEN"
+
+          # Authentication goes through a curl config on stdin: the token is never an argv element
+          # and curl never prints the config it reads.
+          jenkins_curl() {
+            printf 'user = "%s"\n' "$auth" | curl -K - "$@"
+          }
+
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+
+          crumb_headers=()
+          crumb="$(jenkins_curl --fail-with-body --silent --show-error "$base/crumbIssuer/api/json" || true)"
+          if [ -n "$crumb" ]; then
+            field="$(printf '%s' "$crumb" | jq -r '.crumbRequestField // empty')"
+            value="$(printf '%s' "$crumb" | jq -r '.crumb // empty')"
+            if [ -n "$field" ] && [ -n "$value" ]; then
+              crumb_headers=(-H "$field: $value")
+            fi
+          fi
+
+          jenkins_curl --fail-with-body --silent --show-error \
+            -D "$work/post.headers" -o /dev/null -X POST \
+            ${crumb_headers[@]+"${crumb_headers[@]}"} \
+            --data-urlencode "TAG=$TAG" \
+            --data-urlencode "COMMIT=$COMMIT" \
+            "$job/buildWithParameters"
+
+          location="$(awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); print $2 }' \
+            "$work/post.headers" | tail -n1)"
+          if [ -z "$location" ]; then
+            echo "Jenkins accepted no queue item: no Location header in the response" >&2
+            exit 1
+          fi
+          case "$location" in
+            http://* | https://*) queue_item="$location" ;;
+            /*) queue_item="$base$location" ;;
+            *) queue_item="$base/$location" ;;
+          esac
+          echo "Queued Jenkins ctt-web-prod for $TAG ($COMMIT): $queue_item"
+
+          normalize_url() {
+            case "$1" in
+              http://* | https://*) printf '%s' "$1" ;;
+              /*) printf '%s%s' "$base" "$1" ;;
+              *) printf '%s/%s' "$base" "$1" ;;
+            esac
+          }
+
+          deadline=$((SECONDS + 1800))
+          build_url=
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            queue="$(jenkins_curl --fail-with-body --silent --show-error "$queue_item/api/json" || true)"
+            if [ -n "$queue" ]; then
+              if [ "$(printf '%s' "$queue" | jq -r '.cancelled // false')" = "true" ]; then
+                echo "Jenkins queue item was cancelled" >&2
+                exit 1
+              fi
+              build_url="$(printf '%s' "$queue" | jq -r '.executable.url // empty')"
+              if [ -n "$build_url" ]; then
+                build_url="$(normalize_url "$build_url")"
+                break
+              fi
+            fi
+            sleep 5
+          done
+          if [ -z "$build_url" ]; then
+            echo "Timed out after 30 minutes waiting for the Jenkins queue item to start" >&2
+            exit 1
+          fi
+          echo "Jenkins build started: $build_url"
+
+          result=
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            build="$(jenkins_curl --fail-with-body --silent --show-error \
+              "$build_url/api/json?tree=building,result" || true)"
+            if [ -n "$build" ]; then
+              if [ "$(printf '%s' "$build" | jq -r '.building')" = "false" ]; then
+                result="$(printf '%s' "$build" | jq -r '.result // empty')"
+                if [ -n "$result" ]; then
+                  break
+                fi
+              fi
+            fi
+            sleep 5
+          done
+          if [ "$result" != "SUCCESS" ]; then
+            echo "Jenkins ctt-web-prod did not succeed: ${result:-timed out after 30 minutes}" >&2
+            exit 1
+          fi
+          echo "Jenkins ctt-web-prod succeeded for $TAG ($COMMIT)"
+
+  release:
+    name: Verify production and publish GitHub Release
+    needs: deploy
+    if: github.repository == 'AhogeK/ctt-web' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Verify production release
+        id: verify
+        env:
+          TAG: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          base="https://ctt.ahogek.com"
+          version="${TAG#v}"
+          short="${COMMIT:0:12}"
+          expected_release="$version-$short"
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+
+          code=$(curl -sS --max-time 20 -o "$work/release.json" -w '%{http_code}' "$base/release.json")
+          [ "$code" = 200 ] || { echo "/release.json returned HTTP $code" >&2; exit 1; }
+          version_served=$(jq -r '.version // empty' "$work/release.json")
+          commit_served=$(jq -r '.commit // empty' "$work/release.json")
+          release_served=$(jq -r '.release // empty' "$work/release.json")
+          entry=$(jq -r '.entry // empty' "$work/release.json")
+          index_sha=$(jq -r '.indexSha256 // empty' "$work/release.json")
+          [ "$version_served" = "$version" ] || { echo "served version $version_served, expected $version" >&2; exit 1; }
+          [ "$commit_served" = "$COMMIT" ] || { echo "served commit $commit_served, expected $COMMIT" >&2; exit 1; }
+          [ "$release_served" = "$expected_release" ] || { echo "served release $release_served, expected $expected_release" >&2; exit 1; }
+          case "$entry" in /*) ;; *) echo "served entry is not absolute: $entry" >&2; exit 1 ;; esac
+          [ -n "$index_sha" ] || { echo "release.json has no indexSha256" >&2; exit 1; }
+
+          code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base$entry")
+          [ "$code" = 200 ] || { echo "entry $entry returned HTTP $code" >&2; exit 1; }
+
+          code=$(curl -sS --max-time 20 -D "$work/root.headers" -o "$work/index.html" -w '%{http_code}' "$base/")
+          [ "$code" = 200 ] || { echo "/ returned HTTP $code" >&2; exit 1; }
+          grep -Fq "$entry" "$work/index.html" || { echo "/ does not reference entry $entry" >&2; exit 1; }
+          served_sha=$(sha256sum "$work/index.html" | awk '{print $1}')
+          [ "$served_sha" = "$index_sha" ] || { echo "/ body sha256 $served_sha does not match release.json $index_sha" >&2; exit 1; }
+
+          tr 'A-Z' 'a-z' < "$work/root.headers" > "$work/root.headers.lower"
+          for header in \
+            content-security-policy \
+            x-frame-options \
+            x-content-type-options \
+            referrer-policy \
+            strict-transport-security \
+            permissions-policy; do
+            if ! grep -Eq "^${header}:[[:space:]]*[^[:space:]]" "$work/root.headers.lower"; then
+              echo "response for / is missing security header $header" >&2
+              exit 1
+            fi
+          done
+
+          {
+            echo "release=$release_served"
+            echo "entry=$entry"
+            echo "index_sha=$index_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Production serves $release_served ($entry) with all six security headers"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+          RELEASE_ID: ${{ steps.verify.outputs.release }}
+          ENTRY: ${{ steps.verify.outputs.entry }}
+          INDEX_SHA: ${{ steps.verify.outputs.index_sha }}
+        run: |
+          set -euo pipefail
+          notes=$(mktemp)
+          trap 'rm -f "$notes"' EXIT
+          cat > "$notes" <<EOF
+          Release $TAG
+
+          Deployed commit: $COMMIT
+          Release id: $RELEASE_ID
+
+          Verification: production https://ctt.ahogek.com/release.json reports this version and commit,
+          entry $ENTRY returns HTTP 200, and / returns HTTP 200 with index sha256 $INDEX_SHA and all six
+          security headers.
+          EOF
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes"
