@@ -155,4 +155,32 @@ describe('RawKeyDialog', () => {
     // No interaction yet: the component itself must not emit update:open.
     expect(wrapper.emitted('update:open')).toBeUndefined()
   })
+
+  it('renders the warning icon as a real svg without double-gap margin', () => {
+    const wrapper = createWrapper()
+    expect(wrapper.find('alerttriangle').exists()).toBe(false)
+    const icon = wrapper.find('[data-testid="dialog-content"] .border-destructive\\/50 svg')
+    expect(icon.exists()).toBe(true)
+    expect(icon.classes()).not.toContain('mr-2')
+  })
+
+  it('renders the copy icon as a real svg without double-gap margin before copying', () => {
+    copiedValue = false
+    const wrapper = createWrapper()
+    expect(wrapper.find('copy').exists()).toBe(false)
+    const copyButton = wrapper.findAll('button')[0]!
+    const icon = copyButton.find('svg')
+    expect(icon.exists()).toBe(true)
+    expect(icon.classes()).not.toContain('mr-2')
+  })
+
+  it('renders the check icon as a real svg without double-gap margin after copying', () => {
+    copiedValue = true
+    const wrapper = createWrapper()
+    expect(wrapper.find('check').exists()).toBe(false)
+    const copyButton = wrapper.findAll('button')[0]!
+    const icon = copyButton.find('svg')
+    expect(icon.exists()).toBe(true)
+    expect(icon.classes()).not.toContain('mr-2')
+  })
 })

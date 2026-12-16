@@ -15,6 +15,7 @@
  * textarea + execCommand, then a manual-copy hint returned by the composable.
  */
 import { nextTick, ref, watch } from 'vue'
+import { AlertTriangle, Check, Copy } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import {
@@ -132,8 +133,8 @@ watch(
 
       <DialogFooter class="gap-2">
         <Button type="button" variant="outline" :disabled="copied" @click="handleCopy">
-          <Check v-if="copied" class="mr-2 h-4 w-4" />
-          <Copy v-else class="mr-2 h-4 w-4" />
+          <Check v-if="copied" class="h-4 w-4" />
+          <Copy v-else class="h-4 w-4" />
           {{ copied ? t('settings.apiKeys.rawDialog.copied') : t('settings.apiKeys.rawDialog.copy') }}
         </Button>
         <Button
