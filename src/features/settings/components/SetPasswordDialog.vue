@@ -183,11 +183,14 @@ watch(
         <!-- Current Password (change mode only) -->
         <FormField v-if="mode === 'change'" v-slot="{ componentField }" name="currentPassword">
           <FormItem>
-            <FormLabel class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+            <FormLabel
+              class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+              for="current-password"
+            >
               {{ t('settings.password.currentPassword') }}
             </FormLabel>
-            <FormControl>
-              <div class="relative">
+            <div class="relative">
+              <FormControl>
                 <Input
                   id="current-password"
                   :type="showCurrentPassword ? 'text' : 'password'"
@@ -205,32 +208,35 @@ watch(
                   "
                   v-bind="componentField"
                 />
-                <button
-                  type="button"
-                  tabindex="-1"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                  :aria-label="
-                    showCurrentPassword ? t('settings.password.hideCurrent') : t('settings.password.showCurrent')
-                  "
-                  @click="showCurrentPassword = !showCurrentPassword"
-                >
-                  <EyeOff v-if="!showCurrentPassword" class="h-4 w-4" />
-                  <Eye v-else class="h-4 w-4" />
-                </button>
-              </div>
-            </FormControl>
+              </FormControl>
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                :aria-label="
+                  showCurrentPassword ? t('settings.password.hideCurrent') : t('settings.password.showCurrent')
+                "
+                @click="showCurrentPassword = !showCurrentPassword"
+              >
+                <EyeOff v-if="!showCurrentPassword" class="h-4 w-4" />
+                <Eye v-else class="h-4 w-4" />
+              </button>
+            </div>
             <FormMessage />
           </FormItem>
         </FormField>
 
         <FormField v-slot="{ componentField }" name="newPassword">
           <FormItem>
-            <FormLabel class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+            <FormLabel
+              class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+              for="new-password"
+            >
               {{ t('settings.password.newPassword') }}
             </FormLabel>
-            <FormControl>
-              <div class="space-y-2">
-                <div class="relative">
+            <div class="space-y-2">
+              <div class="relative">
+                <FormControl>
                   <Input
                     id="new-password"
                     :type="showNewPassword ? 'text' : 'password'"
@@ -248,31 +254,34 @@ watch(
                     "
                     v-bind="componentField"
                   />
-                  <button
-                    type="button"
-                    tabindex="-1"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                    :aria-label="showNewPassword ? t('settings.password.hideNew') : t('settings.password.showNew')"
-                    @click="showNewPassword = !showNewPassword"
-                  >
-                    <EyeOff v-if="!showNewPassword" class="h-4 w-4" />
-                    <Eye v-else class="h-4 w-4" />
-                  </button>
-                </div>
-                <PasswordStrengthMeter :password="form.values.newPassword ?? ''" />
+                </FormControl>
+                <button
+                  type="button"
+                  tabindex="-1"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  :aria-label="showNewPassword ? t('settings.password.hideNew') : t('settings.password.showNew')"
+                  @click="showNewPassword = !showNewPassword"
+                >
+                  <EyeOff v-if="!showNewPassword" class="h-4 w-4" />
+                  <Eye v-else class="h-4 w-4" />
+                </button>
               </div>
-            </FormControl>
+              <PasswordStrengthMeter :password="form.values.newPassword ?? ''" />
+            </div>
             <FormMessage />
           </FormItem>
         </FormField>
 
         <FormField v-slot="{ componentField }" name="confirmPassword">
           <FormItem>
-            <FormLabel class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']">
+            <FormLabel
+              class="text-sm font-emphasis text-muted-foreground [font-feature-settings:'cv01'_'ss03']"
+              for="confirm-password"
+            >
               {{ t('settings.password.confirmPassword') }}
             </FormLabel>
-            <FormControl>
-              <div class="relative">
+            <div class="relative">
+              <FormControl>
                 <Input
                   id="confirm-password"
                   :type="showConfirmPassword ? 'text' : 'password'"
@@ -290,22 +299,22 @@ watch(
                   "
                   v-bind="componentField"
                 />
-                <button
-                  type="button"
-                  tabindex="-1"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                  :aria-label="
-                    showConfirmPassword
-                      ? t('settings.password.hideConfirmation')
-                      : t('settings.password.showConfirmation')
-                  "
-                  @click="showConfirmPassword = !showConfirmPassword"
-                >
-                  <EyeOff v-if="!showConfirmPassword" class="h-4 w-4" />
-                  <Eye v-else class="h-4 w-4" />
-                </button>
-              </div>
-            </FormControl>
+              </FormControl>
+              <button
+                type="button"
+                tabindex="-1"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                :aria-label="
+                  showConfirmPassword
+                    ? t('settings.password.hideConfirmation')
+                    : t('settings.password.showConfirmation')
+                "
+                @click="showConfirmPassword = !showConfirmPassword"
+              >
+                <EyeOff v-if="!showConfirmPassword" class="h-4 w-4" />
+                <Eye v-else class="h-4 w-4" />
+              </button>
+            </div>
             <FormMessage />
           </FormItem>
         </FormField>

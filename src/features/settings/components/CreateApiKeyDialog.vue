@@ -417,8 +417,10 @@ watch(
                 <label
                   class="flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm"
                   :class="value.includes(scope) ? 'border-primary/50 bg-primary/5' : 'border-input'"
+                  :for="`api-key-scope-${scope}`"
                 >
                   <Checkbox
+                    :id="`api-key-scope-${scope}`"
                     class="mt-0.5"
                     :model-value="value.includes(scope)"
                     @update:model-value="

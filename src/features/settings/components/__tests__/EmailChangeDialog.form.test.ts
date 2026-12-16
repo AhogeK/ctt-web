@@ -95,6 +95,27 @@ describe('EmailChangeDialog (real form integration)', () => {
     pendingState.value = false
   })
 
+  it('associates the email and revealed password inputs with their visible labels', async () => {
+    const wrapper = mount(EmailChangeDialog, {
+      props: { open: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    for (const selector of ['#new-email', '#current-password']) {
+      if (selector.includes('current') && !wrapper.find(selector).exists()) {
+        const vm = wrapper.vm as unknown as { showPasswordField: boolean }
+        vm.showPasswordField = true
+        await wrapper.vm.$nextTick()
+      }
+      const input = wrapper.find(selector)
+      const id = input.attributes('id')
+      expect(id).toBe(selector.slice(1))
+      expect(wrapper.find(`label[for="${id}"]`).text().trim().length).toBeGreaterThan(0)
+    }
+    wrapper.unmount()
+  })
+
   it('does not submit when the email is empty and shows the schema error', async () => {
     const wrapper = mount(EmailChangeDialog, {
       props: { open: true },

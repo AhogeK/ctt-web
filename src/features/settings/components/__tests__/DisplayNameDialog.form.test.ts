@@ -89,6 +89,20 @@ describe('DisplayNameDialog (real form integration)', () => {
     mockExtractErrorCode.mockReturnValue(null)
   })
 
+  it('associates the input with its visible label', async () => {
+    const wrapper = mountWithQuery(DisplayNameDialog, {
+      props: { open: true, currentName: 'Ada Lovelace' },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const input = wrapper.find('[data-testid="display-name-input"]')
+    const id = input.attributes('id')
+    expect(id).toBeTruthy()
+    expect(wrapper.find(`label[for="${id}"]`).text().trim()).toBe('Display name')
+    wrapper.unmount()
+  })
+
   it('prefills the field with the name on record when it opens', async () => {
     const wrapper = mountWithQuery(DisplayNameDialog, {
       props: { open: false, currentName: 'Ada Lovelace' },
