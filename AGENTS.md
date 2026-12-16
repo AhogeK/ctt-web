@@ -329,7 +329,7 @@
   避免严格模式命中两个元素。
 - 像素测量同时记录元素标识、`box-sizing`、四边框、`offsetWidth`/`clientWidth`、`offsetParent` 与未变换
   布局跨度；先确认包含块，标签与数据同源，基线钉在确定性状态；探针用完即删；跨域 iframe 不参与整页长截图。
-- 门禁：`vp check`、`pnpm test:unit`、`pnpm build`、`pnpm test:e2e`、`pnpm check:i18n`、两个 lint 引擎；
+- 门禁：`vp check`、`pnpm test:unit`、`pnpm build`、`pnpm test:e2e`、`pnpm check:i18n`、oxlint（`pnpm lint` / `vp lint`）；
   CI 必须看本次 run，失败/取消都不是绿；本地绿不等于 CI 绿。
 - 性能/可访问性：首屏 chunk ≤200KB gzip；Lighthouse LCP <2.5s、CLS <0.1、INP <200ms、可访问性 ≥90；
   预算超限即红，报告随 PR 保存。

@@ -17,23 +17,22 @@ pnpm dev
 **Prerequisites:**
 
 - Node.js `^20.19.0 || >=22.12.0`
-- pnpm `>=10` — install via `corepack enable && corepack prepare pnpm@latest --activate`
+- pnpm `12.29.0` (pinned in `packageManager`) — enable it with `corepack enable`
 
 ## Code Style
 
-**Linting:** Oxlint (primary) + ESLint (type-aware rules)
+**Linting:** Oxlint via Vite Plus (`vp lint`)
 
 ```bash
-pnpm lint        # Check and fix
-pnpm lint:oxlint # Oxlint only
-pnpm lint:eslint # ESLint only
+pnpm lint           # Check and fix
+pnpm exec vp lint . # Read-only check, as CI runs it
 ```
 
-**Formatting:** Oxfmt (Prettier compatible)
+**Formatting:** Oxfmt via Vite Plus (`vp fmt`), scoped to `src/`
 
 ```bash
-pnpm format      # Format all files
-pnpm format:check # Check without writing
+pnpm format       # Format src/ files
+pnpm format:check # Check src/ without writing
 ```
 
 **TypeScript:** Strict mode, no `any`
@@ -131,7 +130,6 @@ git config commit.template .gitmessage
 ```bash
 pnpm test:unit     # Unit tests (Vitest)
 pnpm test:e2e      # E2E tests (Playwright)
-pnpm test          # All tests
 ```
 
 **First-time E2E setup:**
