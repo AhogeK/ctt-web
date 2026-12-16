@@ -757,11 +757,22 @@ The main agent also keeps the board honest: after every agent completion and per
 
 ### 4.7 Dependency release age
 
-pnpm's built-in 24-hour `minimumReleaseAge` is not bypassed by default. Renovate must configure its
-own `minimumReleaseAge` / `internalChecksFilter` so it does not open pull requests before that
-window. Only when the owner explicitly approves early adoption, add exact `package@version` entries
-to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` with a rationale comment — never global
-switches, wildcards or whole-package exclusions.
+`renovate.json` encodes the release-age policy, with AGENTS.md §4.7 as its contract:
+
+- `minimumReleaseAge` is `"1 day"` and `internalChecksFilter` is `"strict"` (also Renovate's
+  default), so Renovate skips branch creation and branch updates until the 24-hour window pnpm
+  enforces has passed. Renovate's default 30-minute `minimumReleaseAgeBuffer` stays enabled on
+  purpose, so the effective wait is never shorter than the pnpm window.
+- Dependency PR titles use the descriptive `prTitle` template — `Update the <dep> dependency to
+  <version>` or `Update the <group> dependencies to their latest versions` — with no
+  `type(scope):` prefix. Commit messages keep the `chore(deps)` semantic type, and
+  `commitMessageLowerCase` is `"never"` so neither the PR title nor the commit subject is
+  lowercased.
+- Every new Renovate PR is assigned to `["AhogeK"]`; the dependency dashboard is disabled, so the
+  assignee is the owner channel.
+- `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
+  with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
+  adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
 
 ### 4.8 Time and date claims
 
