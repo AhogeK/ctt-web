@@ -271,6 +271,7 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
           RELEASE_ID: ${{ steps.verify.outputs.release }}
@@ -290,4 +291,8 @@ jobs:
           entry $ENTRY returns HTTP 200, and / returns HTTP 200 with index sha256 $INDEX_SHA and all six
           security headers.
           EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; leaving it unchanged"
+            exit 0
+          fi
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes"
