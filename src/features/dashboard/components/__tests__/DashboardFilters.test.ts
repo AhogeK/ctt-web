@@ -1,10 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { ref } from 'vue'
 import DashboardFilters from '../DashboardFilters.vue'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { setLocale } from '@/i18n'
 import type { DateRangePreset } from '../../composables/useDashboardFilters'
+
+// The picker portals its calendar; the component's own structure is what these
+// assertions read, so the portal target is stubbed to mount inline.
+vi.mock('@/components/ui/popover', () => ({
+  Popover: { props: ['open'], emits: ['update:open'], template: '<div><slot /></div>' },
+  PopoverTrigger: { props: ['asChild'], template: '<div><slot /></div>' },
+  PopoverContent: {
+    emits: ['openAutoFocus', 'closeAutoFocus'],
+    template: '<div><slot /></div>',
+  },
+}))
 
 vi.mock('@lucide/vue', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -37,7 +49,6 @@ type FilterOverrides = {
 }
 
 function mountFilters(overrides: FilterOverrides = {}) {
-  // Real Input (native input passthrough) so the date fields are addressable.
   return mount(DashboardFilters, {
     props: {
       preset: overrides.preset ?? defaults.preset,
@@ -49,8 +60,28 @@ function mountFilters(overrides: FilterOverrides = {}) {
   })
 }
 
-beforeEach(() => {
+/** Day cell inside one side's calendar, addressed by its yyyy-MM-dd value. */
+function dayCell(wrapper: VueWrapper, side: 'start' | 'end', date: string) {
+  return wrapper.get(`[data-testid="${side}-picker"] [data-date="${date}"]`)
+}
+
+/** Button inside one side's picker matched by visible text (Apply / Clear). */
+function textButton(wrapper: VueWrapper, side: 'start' | 'end', text: string) {
+  const scope = wrapper.get(`[data-testid="${side}-picker"]`)
+  const button = scope.findAll('button').find((candidate) => candidate.text().trim() === text)
+  if (!button) throw new Error(`No "${text}" button in the ${side} picker`)
+  return button
+}
+
+beforeEach(async () => {
   vi.clearAllMocks()
+  localStorage.clear()
+  await setLocale('en')
+})
+
+afterEach(async () => {
+  await setLocale('en')
+  localStorage.clear()
 })
 
 describe('DashboardFilters', () => {
@@ -96,19 +127,82 @@ describe('DashboardFilters', () => {
     }
   })
 
-  it('emits range updates from the start/end date inputs', async () => {
+  it('applies picked days as yyyy-MM-dd without disturbing the other bound', async () => {
     const wrapper = mountFilters({ preset: 'custom', start: '2026-08-01', end: '2026-08-31' })
+    expect(wrapper.get('[data-testid="start-picker"] [data-testid="date-picker-month"]').text()).toBe('August 2026')
 
-    await wrapper.find('#dash-start').setValue('2026-08-15')
+    // Picking a day only stages it; the range changes on Apply.
+    await dayCell(wrapper, 'start', '2026-08-15').trigger('click')
+    expect(wrapper.emitted('update:range')).toBeUndefined()
+    await textButton(wrapper, 'start', 'Apply').trigger('click')
     expect(wrapper.emitted('update:range')).toEqual([['2026-08-15', '2026-08-31']])
 
     // The parent reflects the emitted range back into the URL-driven props.
     await wrapper.setProps({ start: '2026-08-15' })
-    await wrapper.find('#dash-end').setValue('2026-09-01')
+    const endScope = wrapper.get('[data-testid="end-picker"]')
+    await endScope.get('button[aria-label="Next month"]').trigger('click')
+    expect(endScope.get('[data-testid="date-picker-month"]').text()).toBe('September 2026')
+    await dayCell(wrapper, 'end', '2026-09-01').trigger('click')
+    await textButton(wrapper, 'end', 'Apply').trigger('click')
     expect(wrapper.emitted('update:range')).toEqual([
       ['2026-08-15', '2026-08-31'],
       ['2026-08-15', '2026-09-01'],
     ])
+  })
+
+  it('clears a bound to undefined and leaves Apply/Clear disabled without a date', async () => {
+    const wrapper = mountFilters({ preset: 'custom', start: '2026-08-01', end: '2026-08-31' })
+    await textButton(wrapper, 'start', 'Clear').trigger('click')
+    expect(wrapper.emitted('update:range')).toEqual([[undefined, '2026-08-31']])
+
+    const empty = mountFilters({ preset: 'custom' })
+    expect(textButton(empty, 'start', 'Clear').attributes('disabled')).toBeDefined()
+    expect(textButton(empty, 'start', 'Apply').attributes('disabled')).toBeDefined()
+  })
+
+  it('renders Chinese month, weekday and date labels in zh-CN', async () => {
+    await setLocale('zh-CN')
+    const wrapper = mountFilters({ preset: 'custom', start: '2026-08-01', end: '2026-08-31' })
+    const start = wrapper.get('[data-testid="start-picker"]')
+
+    expect(start.get('[data-testid="date-picker-month"]').text()).toBe('2026年8月')
+    expect(start.findAll('[role="columnheader"]').map((header) => header.text())).toEqual([
+      '周一',
+      '周二',
+      '周三',
+      '周四',
+      '周五',
+      '周六',
+      '周日',
+    ])
+    expect(start.get('[data-testid="date-picker-display"]').text()).toBe('2026年8月1日')
+    expect(dayCell(wrapper, 'start', '2026-08-15').attributes('aria-label')).toBe('2026年8月15日星期六')
+    expect(textButton(wrapper, 'start', '应用').text()).toBe('应用')
+    expect(wrapper.find('[data-testid="start-picker"] button[aria-label="上个月"]').exists()).toBe(true)
+  })
+
+  it('re-renders month, weekday and date labels when the interface language changes', async () => {
+    const wrapper = mountFilters({ preset: 'custom', start: '2026-08-01', end: '2026-08-31' })
+    const start = () => wrapper.get('[data-testid="start-picker"]')
+
+    expect(start().get('[data-testid="date-picker-month"]').text()).toBe('August 2026')
+    expect(
+      start()
+        .findAll('[role="columnheader"]')
+        .map((header) => header.text()),
+    ).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+    expect(start().get('[data-testid="date-picker-display"]').text()).toBe('Aug 1, 2026')
+
+    await setLocale('zh-CN')
+    await flushPromises()
+
+    expect(start().get('[data-testid="date-picker-month"]').text()).toBe('2026年8月')
+    expect(
+      start()
+        .findAll('[role="columnheader"]')
+        .map((header) => header.text()),
+    ).toEqual(['周一', '周二', '周三', '周四', '周五', '周六', '周日'])
+    expect(start().get('[data-testid="date-picker-display"]').text()).toBe('2026年8月1日')
   })
 
   it('maps device select values to null for "all"', async () => {

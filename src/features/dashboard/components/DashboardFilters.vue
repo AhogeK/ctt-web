@@ -7,16 +7,15 @@ import { useI18n } from 'vue-i18n'
  * Custom) plus origin filters (device or IDE — the backend rejects both at
  * once, so picking one clears the other). State lives in the URL via
  * useDashboardFilters, so a selection is shareable and survives refresh.
- * Custom shows two date inputs for an explicit inclusive range.
+ * Custom shows two localized calendar pickers for an explicit inclusive range.
  */
 import { computed, ref } from 'vue'
 import { CalendarRange } from '@lucide/vue'
 import { Select, SelectContent, SelectItem, SelectItemText, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
 import { useDevices } from '@/composables/useDevices'
 import { useStatsIdeFilters } from '@/composables/useStats'
+import LocalizedDatePicker from './LocalizedDatePicker.vue'
 import type { DateRangePreset } from '../composables/useDashboardFilters'
 
 const { t } = useI18n()
@@ -49,7 +48,7 @@ const { data: devices } = useDevices()
 const { data: ideNames } = useStatsIdeFilters()
 
 // Selecting "Custom range" has no URL effect until a range is entered, so the
-// intent to show the date inputs is tracked locally (the URL range alone can
+// intent to show the date pickers is tracked locally (the URL range alone can
 // already derive `custom` after a refresh).
 const customMode = ref(false)
 // While the user is in Custom mode the select must show "Custom range", even
@@ -78,13 +77,11 @@ function onIdeChange(value: unknown): void {
   emit('update:ide', next === 'all' ? null : next)
 }
 
-function onStartChange(event: Event): void {
-  const value = (event.target as HTMLInputElement).value || undefined
+function onStartChange(value: string | undefined): void {
   emit('update:range', value, props.end)
 }
 
-function onEndChange(event: Event): void {
-  const value = (event.target as HTMLInputElement).value || undefined
+function onEndChange(value: string | undefined): void {
   emit('update:range', props.start, value)
 }
 </script>
@@ -121,43 +118,29 @@ function onEndChange(event: Event): void {
       </Select>
     </div>
 
-    <!-- Custom range date inputs (visible once Custom is chosen or the URL
+    <!-- Custom range date pickers (visible once Custom is chosen or the URL
          already encodes a non-preset range) -->
     <div
       v-if="customMode || preset === 'custom'"
       class="filter-custom flex flex-wrap items-end gap-4"
       data-testid="custom-range"
     >
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-1.5" data-testid="start-picker">
         <Label class="text-xs text-muted-foreground" for="dash-start">{{ t('dashboard.filters.start') }}</Label>
-        <Input
+        <LocalizedDatePicker
           id="dash-start"
-          type="date"
-          :class="
-            cn(
-              'h-9 w-fit',
-              'bg-muted focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
-              'dark:border-border dark:bg-secondary dark:text-foreground',
-            )
-          "
-          :value="start"
-          @change="onStartChange"
+          :model-value="start"
+          :label="t('dashboard.filters.start')"
+          @update:model-value="onStartChange"
         />
       </div>
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-1.5" data-testid="end-picker">
         <Label class="text-xs text-muted-foreground" for="dash-end">{{ t('dashboard.filters.end') }}</Label>
-        <Input
+        <LocalizedDatePicker
           id="dash-end"
-          type="date"
-          :class="
-            cn(
-              'h-9 w-fit',
-              'bg-muted focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20',
-              'dark:border-border dark:bg-secondary dark:text-foreground',
-            )
-          "
-          :value="end"
-          @change="onEndChange"
+          :model-value="end"
+          :label="t('dashboard.filters.end')"
+          @update:model-value="onEndChange"
         />
       </div>
     </div>
@@ -216,7 +199,7 @@ function onEndChange(event: Event): void {
  * visually hidden (still in the accessibility tree), since every value names
  * its own dimension ("All devices", "All IDEs", "Last 30 days") and the
  * leading calendar glyph only costs width the row can no longer spare. The
- * custom-range inputs keep their labels and take a row of their own.
+ * custom-range pickers keep their labels and take a row of their own.
  */
 .filter-bar {
   container: dashfilters / inline-size;
