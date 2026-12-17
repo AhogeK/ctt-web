@@ -98,6 +98,19 @@ stale lock by hand.
    (MTU 1400). If the host NIC changes, verify that Docker's default bridge MTU still matches (or
    keep host networking and confirm the host interface MTU is appropriate) before relying on the
    pipeline; `scripts/release-tooling-tests.mjs` guards both commands.
+
+   **Jenkins container MTU (transient).** The Jenkins controller/agent container
+   (`jenkins-blueocean`) also runs the checkout stage over the Docker bridge, so its own `eth0`
+   must have MTU 1400 as well. The setting is runtime-only and reverts when the container restarts;
+   re-apply it after every restart until the host-level MTU mismatch is fixed permanently:
+
+   ```sh
+   sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400
+   ```
+
+   `--network host` in `Jenkinsfile` covers only the helper image build and helper container; it
+   does not change the Jenkins container's own `eth0`. A permanent host-level fix (aligning the
+   Docker bridge MTU with the `enp3s0` NIC MTU 1400) is still pending.
 4. **Both roots and the dedicated deploy key must exist before the first automated publish.** The
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
    on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
@@ -243,9 +256,11 @@ symlink.
    Release.** The workflow's `release` job (needs: `deploy`, `contents: write`) fetches production
    `/release.json` and checks version, commit, release id and entry; checks the entry returns `200`;
    checks `/` returns `200`, references the entry, matches `indexSha256`, and carries all six
-   security headers. Only then does it run `gh release create "$TAG" --verify-tag` with release
-   notes naming the deployed commit, release id and verification. A failed deploy or verification
-   leaves no GitHub Release.
+   security headers. Only then does it create the GitHub Release with release notes naming the
+   deployed commit, release id and verification. The job has no checkout, so it sets `GH_REPO` to
+   the repository; it checks `gh release view "$TAG"` first and leaves an existing Release
+   unchanged, making a re-run idempotent (#145/#148). `v0.80.9` was the first Release created
+   automatically; a failed deploy or verification leaves no GitHub Release.
 
 ### 3.2 Manual emergency build, stage and verify
 
@@ -450,7 +465,9 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Twelve releases followed, all built from `origin/master` and transported with §3.3:
+Fourteen releases followed: the first twelve were built from `origin/master` and transported with
+the manual clone-and-`tar` path (§3.3), and `0.80.7`/`0.80.9` used the tag-triggered pipeline
+(§3.1):
 
 | Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -466,11 +483,19 @@ Twelve releases followed, all built from `origin/master` and transported with §
 | `0.80.3-1bc191a2a982` | `2026-12-16T15:19:00Z` | Stage-delivery PR #132 (`1bc191a`): product changes through 0.80.3 — SonarCloud on master only, resend-verification hCaptcha token, API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles; docs refresh; version 0.80.3 |
 | `0.80.4-6c9f1ccab679` | `2026-12-16T20:12:16Z` | Stage-delivery PRs #134 and #137 (`6c9f1cc`): external SonarCloud integration removed from the delivery pipeline; API-key RawKeyDialog icon rendering and spacing fix with component tests; release runbook updates; version 0.80.4 |
 | `0.80.5-1de137848f84` | `2026-12-16T20:48:59Z` | Stage-delivery PR #140 (`1de1378`) delivering develop PR #139: DashboardFilters custom-range labels render with the shared `Label` component, with component tests; version 0.80.5 |
+| `0.80.7-1c20684eb8f5` | `2026-12-17` | Stage-delivery PR #144 (`1c20684`): retry-safe tag-triggered release pipeline (Jenkins URL normalization/host pin, helper stdin fix, staging re-run cleanup); version 0.80.7. First tag-triggered production deploy; its workflow release step failed without repo context, so the GitHub Release was created manually as a stopgap |
+| `0.80.9-197cb0430310` | `2026-12-17T19:08:59Z` | Stage-delivery PR #155 (`197cb04`) delivering PR #154 and the 0.80.8 product tree: Jenkins `docker build` and helper on `--network host` for the MTU 1400/1500 mismatch (#153); localized dashboard date picker (#146/#151); publish workflow Release repo context and rerun idempotence (#145/#148); first-visit locale regression coverage (#147/#149); vue ecosystem patch updates (#150); version 0.80.9. First tag-triggered deploy whose GitHub Release was created automatically |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
 > rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
 > the time. Current master PRs are stage-delivery PRs titled with the stage deliverable, never
 > "sync"; the `0.80.1-4cc1008d71f8` row is the first published from such a PR.
+>
+> **Undeployed tags:** `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) were tagged but never
+> reached production. `v0.80.6` exposed defects in the first tag pipeline that `v0.80.7` fixed;
+> `v0.80.8` failed in the Jenkins helper image build because of the host NIC/bridge MTU mismatch
+> (#153), fixed by `--network host` in `v0.80.9`. Neither has a release directory or GitHub Release;
+> the immutable tags remain in history, and `v0.80.8`'s product changes shipped in `0.80.9`.
 
 `0.79.1` was the first release published through the clone-and-`tar` route in §2.2/§3.3: 145 files
 on both hosts, served entry `/assets/index-BUEKeF2U.js`, `indexSha256` `52b7b0…`, flipped with no
@@ -482,14 +507,19 @@ nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback pre
 `0.80.1-4cc1008d71f8`; `0.80.1-4cc1008d71f8` is the rollback predecessor of
 `0.80.3-1bc191a2a982`; `0.80.3-1bc191a2a982` is the rollback predecessor of
 `0.80.4-6c9f1ccab679`; `0.80.4-6c9f1ccab679` is the rollback predecessor of
-`0.80.5-1de137848f84`. The seventh release serves entry `/assets/index-BPBPxx6E.js` with
+`0.80.5-1de137848f84`; `0.80.5-1de137848f84` is the rollback predecessor of `0.80.7-1c20684eb8f5`;
+and `0.80.7-1c20684eb8f5` is the rollback predecessor of `0.80.9-197cb0430310` (`0.80.8` was never
+deployed). The seventh release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
 `indexSha256` `de7d297b…accfdf`; the tenth serves entry `/assets/index-BoqE8YfM.js` with
 `indexSha256` `00a93138…7acec9`; the eleventh serves entry `/assets/index-sCrT7EV5.js` with
 `indexSha256` `5fd59875…7526a9`; the twelfth serves entry `/assets/index-9efPTTK6.js` with
 `indexSha256` `4edeb518…57a478`; the thirteenth serves entry `/assets/index-DEQoIrak.js` with
-`indexSha256` `c14e821d…61a6ea`. All thirteen releases remain on disk as rollback targets.
+`indexSha256` `c14e821d…61a6ea`; the fourteenth serves entry `/assets/index-CMEX0dZw.js` with
+`indexSha256` `cfb22be9…029013`; the fifteenth serves entry `/assets/index-DLvfceph.js` with
+`indexSha256` `96ab4858…438407`. All fifteen releases remain on disk as rollback targets; the
+current rollback target for `0.80.9-197cb0430310` is `0.80.7-1c20684eb8f5`.
 
 ### 3.7 Tag, GitHub Release and immutability
 
@@ -512,6 +542,8 @@ release branch for this (see §2 item 7).
 2. The workflow's `release` job creates the GitHub Release titled `v<version>` only after
    verification succeeds, using `gh release create "v<version>" --verify-tag` and English notes that
    name the deployed commit, the release id (`<version>-<short-sha>`) and the verification result.
+   It sets `GH_REPO` to the repository because the job has no checkout, and it skips creation when
+   `gh release view "$TAG"` finds an existing Release, so a re-run is safe (#145/#148).
    If the automated path is unavailable after a manual emergency publish, create the same Release
    by hand once production is verified:
 
@@ -628,12 +660,14 @@ there is whatever has been transported. After the cutover drill's cleanup only
 release, `0.79.1-27bab0f216ea` the third, `0.79.2-0e33e4e042bf` the fourth, `0.79.3-4e2de7d00564`
 the fifth, `0.80.0-f8c72b5f9eb8` the sixth, `0.80.0-c2e1c7a7308b` the seventh,
 `0.80.0-51fa4cfeece9` the eighth, `0.80.1-881ab6ce9afa` the ninth, `0.80.1-4cc1008d71f8` the
-tenth, `0.80.3-1bc191a2a982` the eleventh, `0.80.4-6c9f1ccab679` the twelfth, and
-`0.80.5-1de137848f84` the thirteenth — all thirteen are on disk, so §4's rollback has twelve targets
-and `0.80.4-6c9f1ccab679` is the last known good predecessor of `0.80.5-1de137848f84`.
+tenth, `0.80.3-1bc191a2a982` the eleventh, `0.80.4-6c9f1ccab679` the twelfth,
+`0.80.5-1de137848f84` the thirteenth, `0.80.7-1c20684eb8f5` the fourteenth, and
+`0.80.9-197cb0430310` the fifteenth — all fifteen are on disk, so §4's rollback has fourteen
+targets and `0.80.7-1c20684eb8f5` is the last known good predecessor of `0.80.9-197cb0430310`
+(`0.80.6` and `0.80.8` were never deployed).
 The build-host staging root `/srv/ctt-web` retains the five newest
-(`0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
-`0.80.1-881ab6ce9afa`) after `--keep 5`; the access host keeps every transported directory.
+(`0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
+`0.80.3-1bc191a2a982`) after `--keep 5`; the access host keeps every transported directory.
 The automated helper runs `release.sh --keep 5`, so the staging root retains five releases after
 each automated publish; the access host still keeps every transported directory. Never delete the
 release `readlink current` names or its last known good predecessor; disk is cheaper than an
