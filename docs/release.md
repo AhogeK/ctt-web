@@ -165,7 +165,9 @@ symlink.
    never in argv or logs. Jenkins can report its root URL as `http://` while nginx redirects to
    `https://`; the workflow upgrades queue/build URLs to `https://` when the Jenkins base is https
    or the reported host differs, follows redirects on GETs with `--location`, and fails with a clear
-   message when the `Location` is not a Jenkins `/queue/item/<id>/` URL or a response is not JSON.
+   message when the `Location` is not a Jenkins `/queue/item/<id>/` URL, when any queue/build URL's
+   normalized host (lowercase, including port) differs from `JENKINS_URL`'s host, or when a response
+   is not JSON.
    The Jenkins Location configuration itself should be `https://jenkins.ahogek.com/` so Jenkins
    emits https URLs directly. The job fails unless the Jenkins build result is `SUCCESS`.
 
