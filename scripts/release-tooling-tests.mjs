@@ -757,3 +757,172 @@ void test('publish workflow pins normalized Jenkins URLs to the JENKINS_URL host
   )
   assert.notEqual(foreignBuild.status, 0, 'a foreign-host Jenkins build URL must be rejected')
 })
+
+const fakeGh = `#!/bin/sh
+set -eu
+printf '%s\\n' "$*" >> "$FAKE_GH_LOG"
+args="$*"
+repo=
+expect_repo=0
+for arg in "$@"; do
+  if [ "$expect_repo" = 1 ]; then
+    repo=$arg
+    expect_repo=0
+  elif [ "$arg" = -R ] || [ "$arg" = --repo ]; then
+    expect_repo=1
+  fi
+done
+if [ -z "\${GH_REPO:-}" ] && [ -z "$repo" ]; then
+  echo "failed to run git: fatal: not a git repository (or any of the parent directories): .git" >&2
+  exit 1
+fi
+case "$args" in
+  "release view "*)
+    if [ "\${FAKE_GH_RELEASE_EXISTS:-0}" = 1 ]; then
+      exit 0
+    fi
+    exit 1
+    ;;
+  "release create "*)
+    exit 0
+    ;;
+  *)
+    echo "fake gh: unexpected command $args" >&2
+    exit 1
+    ;;
+esac
+`
+
+function readReleaseStep() {
+  const publish = readFileSync(
+    join(scriptsDir, '..', '.github', 'workflows', 'publish.yml'),
+    'utf8',
+  )
+  const lines = publish.split('\n')
+  const start = lines.findIndex((line) => line.trim() === '- name: Create GitHub Release')
+  assert.ok(start >= 0, 'publish.yml must define the Create GitHub Release step')
+  const indent = lines[start].match(/^\s*/)[0]
+  let end = lines.length
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (lines[index].startsWith(`${indent}- name:`)) {
+      end = index
+      break
+    }
+  }
+  const block = lines.slice(start, end)
+  const runIndex = block.findIndex((line) => line.trim() === 'run: |')
+  assert.ok(runIndex >= 0, 'Create GitHub Release step must define a run script')
+  const runIndent = block[runIndex].match(/^\s*/)[0].length + 2
+  const script = []
+  for (let index = runIndex + 1; index < block.length; index += 1) {
+    const line = block[index]
+    if (line.trim() !== '' && line.match(/^\s*/)[0].length < runIndent) break
+    script.push(line.slice(Math.min(runIndent, line.length)))
+  }
+  const envStart = block.findIndex((line) => line.trim() === 'env:')
+  assert.ok(envStart >= 0 && envStart < runIndex, 'Create GitHub Release step must define env')
+  const envIndent = block[envStart].match(/^\s*/)[0].length + 2
+  const env = {}
+  for (let index = envStart + 1; index < runIndex; index += 1) {
+    const match = /^(\s*)([A-Z0-9_]+):\s*(.*)$/.exec(block[index])
+    if (!match || match[1].length !== envIndent) continue
+    env[match[2]] = match[3].trim()
+  }
+  return { script: script.join('\n'), env }
+}
+
+function resolveReleaseStepEnv(env) {
+  const substitutions = {
+    '${{ github.token }}': 'test-token',
+    '${{ github.repository }}': 'AhogeK/ctt-web',
+    '${{ github.ref_name }}': 'v0.80.7',
+    '${{ github.sha }}': '0123456789abcdef0123456789abcdef01234567',
+    '${{ steps.verify.outputs.release }}': '0.80.7-0123456789ab',
+    '${{ steps.verify.outputs.entry }}': '/assets/index-test.js',
+    '${{ steps.verify.outputs.index_sha }}': 'a'.repeat(64),
+  }
+  const resolved = {}
+  for (const [key, value] of Object.entries(env)) {
+    let replaced = value
+    for (const [expression, replacement] of Object.entries(substitutions)) {
+      replaced = replaced.replaceAll(expression, replacement)
+    }
+    assert.doesNotMatch(replaced, /\$\{\{/, `${key} has an unresolved workflow expression`)
+    resolved[key] = replaced
+  }
+  return resolved
+}
+
+function runReleaseStep(t, { releaseExists, envOverrides = {} }) {
+  const base = mkdtempSync(join(tmpdir(), 'ctt-release-gh-'))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const bin = join(base, 'bin')
+  const work = join(base, 'work')
+  mkdirSync(bin)
+  mkdirSync(work)
+  writeFileSync(join(bin, 'gh'), fakeGh)
+  chmodSync(join(bin, 'gh'), 0o755)
+  const log = join(base, 'gh.log')
+  const { script, env } = readReleaseStep()
+  const resolved = resolveReleaseStepEnv(env)
+  const childEnv = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    FAKE_GH_LOG: log,
+    FAKE_GH_RELEASE_EXISTS: releaseExists ? '1' : '0',
+    ...resolved,
+  }
+  for (const [key, value] of Object.entries(envOverrides)) {
+    if (value === undefined) delete childEnv[key]
+    else childEnv[key] = value
+  }
+  const result = spawnSync('bash', ['-c', script], {
+    cwd: work,
+    env: childEnv,
+    encoding: 'utf8',
+  })
+  const calls = existsSync(log)
+    ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
+    : []
+  return { result, calls, env, resolved, script }
+}
+
+void test('publish release step supplies repository context without a checkout and creates the release', (t) => {
+  const { result, calls, env, resolved, script } = runReleaseStep(t, { releaseExists: false })
+
+  const usesRepoFlag = /\bgh\s+release\s+(?:view|create)\b[^\n]*(?:\s-R(?:\s|=)|\s--repo(?:\s|=))/.test(
+    script,
+  )
+  assert.ok(
+    env.GH_REPO !== undefined || usesRepoFlag,
+    'release step must set GH_REPO or pass -R/--repo to gh release commands',
+  )
+  if (env.GH_REPO !== undefined) {
+    assert.equal(resolved.GH_REPO, 'AhogeK/ctt-web')
+  }
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(
+    calls.some((call) => call.startsWith('release view v0.80.7')),
+    'must check whether the release already exists',
+  )
+  assert.ok(
+    calls.some((call) => call.startsWith('release create v0.80.7 ')),
+    'must create the release for the tag',
+  )
+  assert.ok(
+    calls.some((call) => /(^|\s)--verify-tag(\s|$)/.test(call)),
+    'release create must still verify the tag',
+  )
+})
+
+void test('publish release step treats an already-published release as success', (t) => {
+  const { result, calls } = runReleaseStep(t, { releaseExists: true })
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /already exists/)
+  assert.ok(calls.some((call) => call.startsWith('release view v0.80.7')))
+  assert.ok(
+    !calls.some((call) => call.startsWith('release create ')),
+    'an existing release must not be recreated',
+  )
+})
