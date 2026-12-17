@@ -162,19 +162,7 @@
 - `auth.ts` (JWT tokens, userId, expiry, hasPassword) + `theme.ts` (dark/light/auto via `useStorage` + `useDark`)
 - Cross-tab sync via storage events; derived computed (isAuthenticated)
 
-### OAuth Provider Enumeration (v0.8.39)
-
-- `OAuthAccountBinding.provider` = free-form `z.string()` (not enum) so backend can ship new providers without
-  frontend bump; UI maps known providers via `switch`; only GitHub has hardcoded SVG
-- Sensitive fields (`accessToken`, `refreshToken`, `providerUserId`) intentionally excluded from DTO contract
-
-### OAuth Flow Discriminator (v0.8.40-42)
-
-- `action='login'` (public, LoginForm) / `action='bind'` (JWT, ProfileView) on `getGitHubAuthorizeUrl`;
-  `DELETE /api/v1/auth/oauth/accounts/{provider}` for unbind (204, no redirect)
-- BIND redirect: `{frontendUrl}/settings/profile?linked={provider}[&error={code}]`; ProfileView `onMounted` reads
-  query + `router.replace({query:{}})` to prevent toast re-trigger
-- Browser tokens unchanged by BIND/UNBIND (backend guarantee); unbind uses shadcn Dialog confirmation
+OAuth provider enumeration and login/bind flow history: `memory-bank/archives/2026-12-18-techContext-trim.md`.
 
 ### Email Change API (v0.31.2) — `lib/api/email.ts`
 
