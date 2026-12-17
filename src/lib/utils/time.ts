@@ -14,7 +14,7 @@
 import { currentLocale } from '@/i18n/locale'
 import { i18n } from '@/i18n'
 
-type DatePart = 'weekdayShort' | 'monthShort' | 'monthDay'
+type DatePart = 'weekdayShort' | 'monthShort' | 'monthDay' | 'monthYear' | 'localizedDate' | 'fullDate'
 
 /** One formatter per (part, locale): constructing Intl formatters is not cheap. */
 const datePartFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -28,7 +28,13 @@ function datePartFormatter(part: DatePart, locale: string): Intl.DateTimeFormat 
       ? { weekday: 'short' }
       : part === 'monthDay'
         ? { month: 'short', day: 'numeric' }
-        : { month: 'short' }
+        : part === 'monthYear'
+          ? { month: 'long', year: 'numeric' }
+          : part === 'localizedDate'
+            ? { year: 'numeric', month: 'short', day: 'numeric' }
+            : part === 'fullDate'
+              ? { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
+              : { month: 'short' }
   const created = new Intl.DateTimeFormat(locale, options)
   datePartFormatters.set(key, created)
   return created
@@ -62,6 +68,72 @@ export function formatMonthShort(date: Date): string {
  */
 export function formatMonthDay(date: Date): string {
   return datePartFormatter('monthDay', currentLocale.value).format(date)
+}
+
+/**
+ * Long month and year in the active interface language ("August 2026" / "2026年8月").
+ *
+ * Used as the calendar header of a date picker, where the month name and the
+ * year order both follow the reader's language.
+ *
+ * @param date - The day whose month is labelled
+ * @returns Localized month-and-year label
+ */
+export function formatMonthYear(date: Date): string {
+  return datePartFormatter('monthYear', currentLocale.value).format(date)
+}
+
+/**
+ * Calendar date in the active interface language ("Aug 15, 2026" / "2026年8月15日").
+ *
+ * The year is in `yyyy-MM-dd` form for transport; readable labels such as the
+ * date-picker trigger use this formatter so the displayed order follows the
+ * interface language rather than the browser locale.
+ *
+ * @param date - The calendar day to label
+ * @returns Localized date label
+ */
+export function formatLocalizedDate(date: Date): string {
+  return datePartFormatter('localizedDate', currentLocale.value).format(date)
+}
+
+/**
+ * Full weekday and date in the active interface language
+ * ("Saturday, August 15, 2026" / "2026年8月15日星期六").
+ *
+ * Used as the accessible name of a day cell, where the weekday disambiguates
+ * the grid cell for screen readers.
+ *
+ * @param date - The calendar day to label
+ * @returns Localized weekday-and-date label
+ */
+export function formatFullDate(date: Date): string {
+  return datePartFormatter('fullDate', currentLocale.value).format(date)
+}
+
+const YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/**
+ * Parse a `yyyy-MM-dd` value into a local calendar date at midnight.
+ *
+ * The components are read directly instead of going through `new Date(value)`,
+ * which parses as UTC and can shift the day in negative-offset timezones.
+ * Absent, malformed or impossible dates (for example `2026-02-31`) resolve to
+ * null so callers can fall back to today.
+ *
+ * @param value - Date value in `yyyy-MM-dd` form
+ * @returns Local Date at midnight, or null when the value is not a calendar day
+ */
+export function parseDateValue(value: string | null | undefined): Date | null {
+  if (!value) return null
+  const match = YMD_PATTERN.exec(value)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return date
 }
 
 /**
