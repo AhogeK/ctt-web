@@ -32,10 +32,10 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-17** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.80.5-1de137848f84` (commit `1de1378…`, entry `/assets/index-DEQoIrak.js`, indexSha256
-`c14e821d…61a6ea`, createdAt 20:48:59Z; thirteen releases on disk, rollback predecessor
-`0.80.4-6c9f1ccab679`; staging `/srv/ctt-web` retains five newest), the six headers are
+Checked **2026-12-17T19:10Z** against `https://ctt.ahogek.com/`: `release.json` reads
+`0.80.9-197cb0430310` (commit `197cb04…`, entry `/assets/index-DLvfceph.js`, indexSha256
+`96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; fifteen releases on disk, rollback
+predecessor `0.80.7-1c20684eb8f5`; staging `/srv/ctt-web` retains five newest), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with the headers repeated and `Cache-Control: no-cache` and the
 manifest type `application/manifest+json`. The served `index.html` hash matches `release.json`, the
@@ -61,7 +61,12 @@ live release, `5dd8956` records 0.80.3), then `0.80.4-6c9f1ccab679` (docs `0fd29
 `0.80.5-1de137848f84` (docs `99ac462`). On 2026-12-17 `docs/release.md` gained the post-verification
 annotated-tag/GitHub-Release procedure (§3.7), the tag
 immutability rule, and the release-branch policy (§2 item 7); first tag is `v0.80.3` at `1bc191a`,
-followed by `v0.80.4` at `6c9f1cc` and `v0.80.5` at `1de1378`. `docs/operations.md`
+followed by `v0.80.4` at `6c9f1cc`, `v0.80.5` at `1de1378`, `v0.80.7` at `1c20684`, and `v0.80.9`
+at `197cb04`; `v0.80.6`/`v0.80.8` were tagged but never deployed. The tag pipeline then became the
+normal deploy path: `0.80.7-1c20684eb8f5` deployed (Release created manually after #145) and
+`0.80.9-197cb0430310` deployed with automatic Release creation (#148) after Jenkins host-network
+MTU fix (#153/#154; transient container eth0 MTU command in `docs/release.md` §2 item 3).
+`docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change.

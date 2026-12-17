@@ -9,9 +9,10 @@
 
 The frontend publishes; the backend no longer writes the SPA tree. The release tree lives **outside**
 the checkout: `RELEASE_ROOT=/srv/ctt-web` on the build host for `release.sh`, and
-`/var/www/ctt.ahogek.com` on the access host for nginx. The build host has no standing checkout and
-no `ssh` route to the access host, so a publish clones `origin/master` at the target commit, builds
-and stages there, then a workstation streams the directory with `tar` over two `ssh` connections.
+`/var/www/ctt.ahogek.com` on the access host for nginx. The build host has no standing checkout.
+Automated releases clone the tag inside the one-shot helper container, which connects explicitly to
+`ctt-deploy@206.237.13.41` using the dedicated key mounted at `/run/deploy`. The manual emergency
+path still streams the directory with `tar` over two `ssh` connections from a workstation.
 
 ## 2. nginx vhost
 
@@ -137,11 +138,12 @@ and the tests read the same module); the operator-facing contract is `docs/opera
 
 ## 9. Release tags, GitHub Releases, and release branches
 
-- **After §3.4 production verification passes**, tag the commit `release.json` names (`commit`, equal
-  to the build summary's `sha`), not current `origin/master`:
-  `git tag -a "v<version>" <commit> -m "Release <version>"`, push the tag, then create a GitHub
-  Release titled `v<version>` with release notes (`gh release create "v<version>" --verify-tag ...`).
-  A later CI or docs-only master commit is not the deployed build.
+- **Tag first, then the pipeline deploys and creates the Release.** Push the annotated tag
+  `v<version>` on the exact master commit whose `package.json` version matches (§2 item 2). The
+  tag push triggers `.github/workflows/publish.yml` → Jenkins; after production verification the
+  workflow creates the GitHub Release automatically. Since #148 the release job sets `GH_REPO` (no
+  checkout) and checks `gh release view "$TAG"` first so reruns leave an existing Release unchanged.
+  `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -149,4 +151,17 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   older line in parallel (hotfix/backport), and tag releases on that branch too. Rationale: GitHub
   Releases are built around an immutable Git tag (GitHub Docs, "About releases"); Git Flow release
   branches are short-lived stabilisation branches merged back, not permanent parallel branches.
-- Commands and evidence field: `docs/release.md` §3.7 and §6.
+- Commands and evidence field: `docs/release.md` §3.1/§3.7 and §6.
+
+## 10. Jenkins host network and MTU
+
+- The Jenkins host NIC `enp3s0` has MTU 1400 while Docker's default bridge is 1500; large
+  TLS/apt/git packets stall (`apt-get update` in the helper image build, `git clone` in the helper
+  container). `Jenkinsfile` runs both `docker build` and `docker run` with `--network host`;
+  `scripts/release-tooling-tests.mjs` guards both commands.
+- The Jenkins container (`jenkins-blueocean`) itself checks out the tag on the Docker bridge, so its
+  `eth0` also needs MTU 1400. The fix is runtime-only and reverts on container restart; re-apply it
+  after every restart until the host-level MTU mismatch is fixed permanently:
+  `sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400`
+- `v0.80.8` failed in that helper image build (#153); fixed forward with `v0.80.9` (#154/#155).
+  Never move/delete the failed tag; publish a new version instead.

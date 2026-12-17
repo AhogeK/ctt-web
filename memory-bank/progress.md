@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.5-1de137848f84 live 2026-12-17) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.9-197cb0430310 live 2026-12-17) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -108,6 +108,21 @@
   2026-12-16T15:19:00.979Z；访问主机 11 版在盘，staging `/srv/ctt-web` 按 `--keep 5` 保留最新
   5 版；回滚前驱 `0.80.1-4cc1008d71f8`；生产验证 PASS。
 - **文档**：`5dd8956` 记录 live release `0.80.3-1bc191a2a982`（README、operations、release、security）。
+
+## 生产切流 0.80.9-197cb0430310（2026-12-17）
+- **0.80.9-197cb0430310**：master `197cb04` 合并阶段交付 PR #155（交付 PR #154）；含 0.80.8
+  产品树（#146/#151 日期选择器本地化、#145/#148 GitHub Release 自动创建修复、#147/#149 首访
+  语言回归测试）、#150 vue 生态补丁升级、Jenkins host network MTU 修复（#153/#154）；版本
+  0.80.9；entry `/assets/index-DLvfceph.js`、indexSha256 `96ab4858…438407`、createdAt
+  2026-12-17T19:08:59.338Z；访问主机 15 版在盘，staging `--keep 5`；回滚目标
+  `0.80.7-1c20684eb8f5`；tag `v0.80.9` 首次由 tag 流水线自动创建 GitHub Release；生产验证 PASS。
+- **0.80.7/0.80.8 与 MTU 事故**：`v0.80.7`（`1c20684`）首次 tag 触发部署成功
+  `0.80.7-1c20684eb8f5`（entry `/assets/index-CMEX0dZw.js`、indexSha256 `cfb22be9…029013`，
+  回滚目标 `0.80.5-1de137848f84`），但 release job 缺 repo context（#145）手工补 Release；
+  `v0.80.6` 流水线缺陷、`v0.80.8`（`c21e78b`）因 Jenkins host NIC MTU 1400 vs docker0 1500
+  在 helper image build 失败（#153），均未部署且无 GitHub Release；#154 给 Jenkinsfile
+  `docker build`/`docker run` 加 `--network host`；Jenkins 容器 eth0 MTU 1400 需临时
+  `sudo nsenter ...` 设置且重启后必须重做，宿主永久 MTU 修复待做。
 
 ## 生产切流 0.80.5-1de137848f84（2026-12-17）
 - **0.80.5-1de137848f84**：master `1de1378` 合并阶段交付 PR #140（交付 develop PR #139

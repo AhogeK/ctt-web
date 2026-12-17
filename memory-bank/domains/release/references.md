@@ -12,10 +12,11 @@
 
 - Staging root — `/srv/ctt-web/` (`releases/<name>/` + a local `current`). The stray
   `/srv/ctt-web-staging` in older notes and in `docs/release.md` before 2026-12-14 never existed.
-- No standing checkout: each publish clones `origin/master` at the target commit into a throwaway
-  directory (last one: `~/ctt-web-release-build`, removed afterwards).
-- No `ssh` route to the access host. Transport runs from the workstation as one `tar` stream over
-  two `ssh` connections; `rsync` between the two release hosts does not work.
+- No standing checkout: automated releases clone the tag inside the helper container (temporary
+  clone removed on exit); manual emergency releases use a throwaway clone on the build host.
+- The helper connects explicitly to `ctt-deploy@206.237.13.41` with the dedicated key at
+  `/run/deploy`; no `dogyun-hk` alias is required. Manual emergency transport uses one `tar` stream
+  over two `ssh` connections; `rsync` between the two release hosts does not work.
 
 ## Paths (access host)
 
@@ -27,16 +28,17 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.5-1de137848f84` (master `1de1378`, stage-delivery
-  PR #140 delivering develop PR #139), entry `/assets/index-DEQoIrak.js`, `indexSha256 c14e821d…61a6ea`,
-  createdAt 2026-12-16T20:48:59.167Z; served `index.html` hash matches `release.json`; production
-  verification PASS.
-- Thirteen directories are real: `releases/0.80.5-1de137848f84` (served), `0.80.4-6c9f1ccab679`
-  (rollback predecessor), `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`,
-  `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
-  `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
-  first). The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host keeps
-  every transported one.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.9-197cb0430310` (master `197cb04`, stage-delivery
+  PR #155 delivering PR #154 and the 0.80.8 product tree), entry `/assets/index-DLvfceph.js`,
+  `indexSha256 96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; served `index.html` hash
+  matches `release.json`; production verification PASS (publish run 50134254185).
+- Fifteen directories are real: `releases/0.80.9-197cb0430310` (served), `0.80.7-1c20684eb8f5`
+  (rollback predecessor), `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`,
+  `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
+  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
+  `0.78.3-725cb9696062` (rollback targets, newest first); `0.80.6` and `0.80.8` were never
+  deployed. The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host
+  keeps every transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -90,6 +92,20 @@
   c14e821d…61a6ea`. Thirteen releases on disk; rollback predecessor `0.80.4-6c9f1ccab679`; production
   verification PASS. Annotated tag `v0.80.5` and GitHub Release titled `v0.80.5` on deployed commit
   `1de1378`.
+- **`0.80.7-1c20684eb8f5`** (2026-12-17) — stage-delivery PR #144 (`1c20684`): retry-safe
+  tag-triggered release pipeline; version 0.80.7; entry `/assets/index-CMEX0dZw.js`, `indexSha256
+  cfb22be9…029013`. Fourteen releases on disk; rollback predecessor `0.80.5-1de137848f84`; first
+  tag-triggered production deploy; production verification PASS. The release job failed to create
+  the GitHub Release without repo context (#145), so `v0.80.7` Release was created manually.
+- **`0.80.9-197cb0430310`** (2026-12-17T19:08:59.338Z) — stage-delivery PR #155 (`197cb04`)
+  delivering PR #154 and the 0.80.8 product tree (#146/#151 localized date picker, #145/#148
+  publish Release fix, #147/#149 first-visit locale tests, #150 vue ecosystem updates): Jenkins
+  `docker build`/helper on `--network host` for the MTU 1400/1500 mismatch (#153); version 0.80.9;
+  entry `/assets/index-DLvfceph.js`, `indexSha256 96ab4858…438407`. Fifteen releases on disk;
+  rollback predecessor `0.80.7-1c20684eb8f5`; production verification PASS. First tag-triggered
+  deploy whose GitHub Release was created automatically (`v0.80.9`).
+- **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
+  immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
   `0.80.3-1bc191a2a982` commit) and GitHub Release titled `v0.80.3`; tagging and release-branch rules
   added to `docs/release.md` §2 item 7 and §3.7 on 2026-12-17.
@@ -118,9 +134,10 @@
 - Doc sync — PR #73 (`eb0e837`), 2026-12-15: README, docs and plan aligned to `0.80.0-f8c72b5f9eb8`;
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
-  `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84` (docs `99ac462`
-  records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
-  `b8a26fe` aligns process docs with stage-delivery PRs)
+  `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
+  `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310` (docs `99ac462` records 0.80.5; `0fd29a2`
+  records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
+  with stage-delivery PRs; current docs record 0.80.9)
 
 ## Error reporting (Sentry)
 

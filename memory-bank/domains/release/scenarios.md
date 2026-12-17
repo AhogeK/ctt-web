@@ -70,3 +70,10 @@ inherited set. Re-add all six there, then verify that route alone before re-chec
    six vhost locations together (`docs/security.md` §1–§3).
 3. Confirm with a synthetic production error: the event must arrive with release
    `<version>+<shortsha>`. A blocked envelope is invisible client-side, so capture alone proves nothing.
+
+## S10. Tag-triggered Jenkins deploy times out in checkout or helper image build
+
+1. Check the host MTU: `ip link show enp3s0` (1400) versus `docker network inspect bridge` (1500).
+2. Re-apply the Jenkins container `eth0` MTU 1400 (transient across restarts) and confirm
+   `Jenkinsfile` passes `--network host` to `docker build` and `docker run`.
+3. Do not move or delete the failed tag; fix forward under a new version and tag.
