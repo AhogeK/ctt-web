@@ -17,6 +17,11 @@ function stubBrowserLanguages(languages: string[]): void {
   Object.defineProperty(globalThis.navigator, 'languages', { value: languages, configurable: true })
 }
 
+/** Point the singular browser language tag (jsdom's navigator is read-only). */
+function stubBrowserLanguage(language: string): void {
+  Object.defineProperty(globalThis.navigator, 'language', { value: language, configurable: true })
+}
+
 beforeEach(() => {
   localStorage.clear()
   currentLocale.value = DEFAULT_LOCALE
@@ -64,8 +69,32 @@ describe('locale resolution', () => {
     stubBrowserLanguages(['zh-CN', 'en-US'])
     expect(detectInitialLocale()).toBe('zh-CN')
 
+    stubBrowserLanguages(['zh-TW'])
+    expect(detectInitialLocale()).toBe('zh-CN')
+
+    stubBrowserLanguages(['zh-Hans-CN', 'zh'])
+    expect(detectInitialLocale()).toBe('zh-CN')
+
+    stubBrowserLanguages(['en-US', 'en'])
+    expect(detectInitialLocale()).toBe('en')
+
     stubBrowserLanguages(['fr-FR', 'en-GB'])
     expect(detectInitialLocale()).toBe('en')
+  })
+
+  it('falls back to navigator.language when the language list is empty', () => {
+    stubBrowserLanguages([])
+    stubBrowserLanguage('zh-TW')
+    expect(detectInitialLocale()).toBe('zh-CN')
+
+    stubBrowserLanguage('en-US')
+    expect(detectInitialLocale()).toBe('en')
+  })
+
+  it('prefers a stored Chinese choice over an English browser', () => {
+    stubBrowserLanguages(['en-US', 'en'])
+    persistLocale('zh-CN')
+    expect(detectInitialLocale()).toBe('zh-CN')
   })
 
   it('mirrors the locale onto <html lang>', () => {
@@ -101,6 +130,15 @@ describe('locale switching', () => {
 
   it('init resolves the stored preference before the app mounts', async () => {
     persistLocale('zh-CN')
+    await initI18n()
+
+    expect(currentLocale.value).toBe('zh-CN')
+    expect(document.documentElement.lang).toBe('zh-CN')
+    expect(i18n.global.t('nav.profile')).toBe('个人资料')
+  })
+
+  it('init follows the browser language before the app mounts', async () => {
+    stubBrowserLanguages(['zh-TW', 'zh'])
     await initI18n()
 
     expect(currentLocale.value).toBe('zh-CN')
