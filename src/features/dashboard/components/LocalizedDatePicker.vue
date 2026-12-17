@@ -10,9 +10,10 @@
  * (the contract shared with the dashboard URL filters).
  *
  * The trigger is a Button, the layer is the shared Popover, and the calendar
- * supports roving keyboard focus (arrows, Home/End, PageUp/PageDown, Enter) and
- * returns focus to the trigger when it closes, whether by Apply, Clear, Escape
- * or an outside click.
+ * supports roving keyboard focus (arrows, Home/End, PageUp/PageDown, Enter).
+ * Apply and Clear hand focus back to the trigger; Escape and outside
+ * interactions leave focus handling to the Popover so clicking another
+ * control opens that control on the first click.
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
@@ -127,10 +128,6 @@ watch(
   },
 )
 
-watch(open, (isOpen, wasOpen) => {
-  if (wasOpen && !isOpen) void nextTick(focusTrigger)
-})
-
 function focusTrigger(): void {
   const el = triggerRef.value?.$el
   if (el instanceof HTMLElement) el.focus()
@@ -160,12 +157,6 @@ function onOpenAutoFocus(event: Event): void {
   // Take focus ourselves so the selected (or today's) day is the starting point.
   event.preventDefault()
   void nextTick(focusFocusedDay)
-}
-
-function onCloseAutoFocus(event: Event): void {
-  // Focus return is explicit: the trigger receives it for every close path.
-  event.preventDefault()
-  focusTrigger()
 }
 
 function close(): void {
@@ -288,7 +279,7 @@ function apply(): void {
         variant="outline"
         :class="
           cn(
-            'h-9 w-fit justify-start gap-2 px-3 text-left font-normal tabular-nums',
+            'h-9 w-40 justify-start gap-2 px-3 text-left font-normal tabular-nums',
             !selectedDate && 'text-muted-foreground',
           )
         "
@@ -304,7 +295,6 @@ function apply(): void {
       data-testid="date-picker-popover"
       :aria-label="t('dashboard.filters.chooseDate')"
       @open-auto-focus="onOpenAutoFocus"
-      @close-auto-focus="onCloseAutoFocus"
     >
       <div class="flex items-center justify-between gap-1">
         <div class="flex items-center gap-0.5">
