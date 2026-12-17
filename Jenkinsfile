@@ -5,6 +5,9 @@
 // scripts and the helper Dockerfile. All build and publish work runs in a one-shot container that
 // has the staging root and the dedicated deploy SSH directory mounted, runs as 1000:1000, and has
 // no Docker socket.
+//
+// Both docker build and docker run use --network host: the Jenkins host NIC has MTU 1400 while
+// Docker's default bridge is 1500, so containers on the bridge stall on large TLS/apt/git packets.
 pipeline {
     agent any
 
@@ -58,7 +61,7 @@ test "$(git rev-parse HEAD)" = "$COMMIT"
                 dir("${REPO_DIR}") {
                     sh '''#!/bin/sh
 set -eu
-docker build --tag "$HELPER_IMAGE" --file deploy/jenkins/Dockerfile deploy/jenkins
+docker build --network host --tag "$HELPER_IMAGE" --file deploy/jenkins/Dockerfile deploy/jenkins
 '''
                 }
             }
@@ -177,7 +180,7 @@ scripts/publish-access.sh \
     --known-hosts /run/deploy/known_hosts
 HELPER_SCRIPT
 )
-docker run --rm --name "$HELPER_NAME" \
+docker run --rm --network host --name "$HELPER_NAME" \
     --user 1000:1000 \
     -e HOME=/tmp \
     -e TAG="$TAG" \

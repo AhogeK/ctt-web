@@ -639,6 +639,21 @@ void test('release pipeline passes the helper without stdin and handles Jenkins 
   )
   assert.match(jenkinsfile, /bash -c "\$helper_script" <\/dev\/null/)
 
+  // The Jenkins host NIC is MTU 1400 while Docker's default bridge is 1500; both the helper image
+  // build and the helper container must use the host network stack or apt/git stall on large packets.
+  const buildCommand = /^docker build[^\n]*/m.exec(jenkinsfile)?.[0] ?? ''
+  assert.match(
+    buildCommand,
+    /(?:^|\s)--network[= ]host(?:\s|$)/,
+    'Jenkinsfile docker build must pass --network host for the MTU 1400 host NIC',
+  )
+  const runCommand = /^docker run[^\n]*/m.exec(jenkinsfile)?.[0] ?? ''
+  assert.match(
+    runCommand,
+    /(?:^|\s)--network[= ]host(?:\s|$)/,
+    'Jenkinsfile docker run helper container must pass --network host for the MTU 1400 host NIC',
+  )
+
   const helperMatch = /cat <<'HELPER_SCRIPT'\n([\s\S]*?)\nHELPER_SCRIPT\n\)/.exec(jenkinsfile)
   assert.ok(helperMatch, 'Jenkinsfile must define the helper script heredoc')
   const helper = helperMatch[1]

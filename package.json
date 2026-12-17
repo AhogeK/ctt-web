@@ -1,6 +1,6 @@
 {
   "name": "ctt-web",
-  "version": "0.80.8",
+  "version": "0.80.9",
   "private": true,
   "type": "module",
   "scripts": {
@@ -40,7 +40,7 @@
     "vue": "3.5.47",
     "vue-echarts": "^8.4.0",
     "vue-i18n": "^11.5.0",
-    "vue-router": "5.7.1",
+    "vue-router": "5.7.2",
     "vue-sonner": "^2.1.0",
     "zod": "^4.6.7"
   },
