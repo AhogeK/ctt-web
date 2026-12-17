@@ -46,12 +46,79 @@ jobs:
             printf 'user = "%s"\n' "$auth" | curl -K - "$@"
           }
 
+          jenkins_url_host() {
+            local url=$1 scheme rest host
+            case "$url" in
+              http://* | https://*) ;;
+              *) return 1 ;;
+            esac
+            scheme=${url%%://*}
+            rest=${url#*://}
+            host=${rest%%/*}
+            host=$(printf '%s' "$host" | tr 'A-Z' 'a-z')
+            case "$scheme:$host" in
+              https:*:443) host=${host%:443} ;;
+              http:*:80) host=${host%:80} ;;
+            esac
+            printf '%s' "$host"
+          }
+
+          normalize_jenkins_url() {
+            local url=$1 rest host base_rest base_url_host
+            case "$url" in
+              /*) url="$base$url" ;;
+              http://* | https://*) ;;
+              *) url="$base/$url" ;;
+            esac
+            case "$url" in
+              http://*)
+                rest=${url#http://}
+                host=${rest%%/*}
+                base_rest=${base#*://}
+                base_url_host=${base_rest%%/*}
+                host=$(printf '%s' "$host" | tr 'A-Z' 'a-z')
+                base_url_host=$(printf '%s' "$base_url_host" | tr 'A-Z' 'a-z')
+                # Jenkins can report its root URL as http:// while nginx redirects to https.
+                # Upgrade when the Jenkins base is already https or the reported URL is a
+                # different public Jenkins hostname; --location also covers any remaining 301.
+                if [ "${base%%://*}" = "https" ] || [ "$host" != "$base_url_host" ]; then
+                  url="https://$rest"
+                fi
+                ;;
+            esac
+            printf '%s' "$url"
+          }
+
+          require_jenkins_url() {
+            local url=$1 pattern=$2 what=$3 host
+            if ! printf '%s' "$url" | grep -Eq "$pattern"; then
+              echo "Jenkins returned a $what URL with an unexpected shape: $url" >&2
+              exit 1
+            fi
+            host="$(jenkins_url_host "$url" 2>/dev/null || true)"
+            if [ "$host" != "$base_host" ]; then
+              echo "Jenkins returned a $what URL on host '$host', expected '$base_host': $url" >&2
+              exit 1
+            fi
+          }
+
+          case "$base" in
+            http://* | https://*) ;;
+            *) echo "JENKINS_URL must start with http:// or https://" >&2; exit 1 ;;
+          esac
+          base_host="$(jenkins_url_host "$base")"
+
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
 
           crumb_headers=()
-          crumb="$(jenkins_curl --fail-with-body --silent --show-error "$base/crumbIssuer/api/json" || true)"
+          crumb="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+            --fail-with-body --silent --show-error "$base/crumbIssuer/api/json" || true)"
           if [ -n "$crumb" ]; then
+            if ! printf '%s' "$crumb" | jq -e . >/dev/null 2>&1; then
+              echo "Jenkins crumb response was not JSON (check JENKINS_URL and redirects)" >&2
+              exit 1
+            fi
             field="$(printf '%s' "$crumb" | jq -r '.crumbRequestField // empty')"
             value="$(printf '%s' "$crumb" | jq -r '.crumb // empty')"
             if [ -n "$field" ] && [ -n "$value" ]; then
@@ -72,33 +139,29 @@ jobs:
             echo "Jenkins accepted no queue item: no Location header in the response" >&2
             exit 1
           fi
-          case "$location" in
-            http://* | https://*) queue_item="$location" ;;
-            /*) queue_item="$base$location" ;;
-            *) queue_item="$base/$location" ;;
-          esac
+          queue_item="$(normalize_jenkins_url "$location")"
+          require_jenkins_url "$queue_item" '^https?://[^[:space:]]+/queue/item/[0-9]+/?$' "queue item"
           echo "Queued Jenkins ctt-web-prod for $TAG ($COMMIT): $queue_item"
-
-          normalize_url() {
-            case "$1" in
-              http://* | https://*) printf '%s' "$1" ;;
-              /*) printf '%s%s' "$base" "$1" ;;
-              *) printf '%s/%s' "$base" "$1" ;;
-            esac
-          }
 
           deadline=$((SECONDS + 1800))
           build_url=
           while [ "$SECONDS" -lt "$deadline" ]; do
-            queue="$(jenkins_curl --fail-with-body --silent --show-error "$queue_item/api/json" || true)"
+            require_jenkins_url "$queue_item" '^https?://[^[:space:]]+/queue/item/[0-9]+/?$' "queue item"
+            queue="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+              --fail-with-body --silent --show-error "$queue_item/api/json" || true)"
             if [ -n "$queue" ]; then
+              if ! printf '%s' "$queue" | jq -e . >/dev/null 2>&1; then
+                echo "Jenkins queue item response was not JSON (check the queue URL and redirects)" >&2
+                exit 1
+              fi
               if [ "$(printf '%s' "$queue" | jq -r '.cancelled // false')" = "true" ]; then
                 echo "Jenkins queue item was cancelled" >&2
                 exit 1
               fi
               build_url="$(printf '%s' "$queue" | jq -r '.executable.url // empty')"
               if [ -n "$build_url" ]; then
-                build_url="$(normalize_url "$build_url")"
+                build_url="$(normalize_jenkins_url "$build_url")"
+                require_jenkins_url "$build_url" '^https?://[^[:space:]]+/job/ctt-web-prod/[0-9]+/?$' "build"
                 break
               fi
             fi
@@ -112,9 +175,15 @@ jobs:
 
           result=
           while [ "$SECONDS" -lt "$deadline" ]; do
-            build="$(jenkins_curl --fail-with-body --silent --show-error \
+            require_jenkins_url "$build_url" '^https?://[^[:space:]]+/job/ctt-web-prod/[0-9]+/?$' "build"
+            build="$(jenkins_curl --location --max-redirs 5 --proto-redir =https \
+              --fail-with-body --silent --show-error \
               "$build_url/api/json?tree=building,result" || true)"
             if [ -n "$build" ]; then
+              if ! printf '%s' "$build" | jq -e . >/dev/null 2>&1; then
+                echo "Jenkins build response was not JSON (check the build URL and redirects)" >&2
+                exit 1
+              fi
               if [ "$(printf '%s' "$build" | jq -r '.building')" = "false" ]; then
                 result="$(printf '%s' "$build" | jq -r '.result // empty')"
                 if [ -n "$result" ]; then
