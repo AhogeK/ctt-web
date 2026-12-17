@@ -627,3 +627,133 @@ void test('publish-access keeps a release that current points at after an ambigu
   assert.ok(existsSync(join(fixture.access, 'releases', fixture.name, 'index.html')))
   assert.equal(readlinkSync(join(fixture.staging, 'current')), `releases/${fixture.name}`)
 })
+
+void test('release pipeline passes the helper without stdin and handles Jenkins location URLs', () => {
+  const repoRoot = join(scriptsDir, '..')
+  const jenkinsfile = readFileSync(join(repoRoot, 'Jenkinsfile'), 'utf8')
+
+  assert.doesNotMatch(
+    jenkinsfile,
+    /\bbash\s+-s\b/,
+    'Jenkinsfile must not feed the helper script through stdin',
+  )
+  assert.match(jenkinsfile, /bash -c "\$helper_script" <\/dev\/null/)
+
+  const helperMatch = /cat <<'HELPER_SCRIPT'\n([\s\S]*?)\nHELPER_SCRIPT\n\)/.exec(jenkinsfile)
+  assert.ok(helperMatch, 'Jenkinsfile must define the helper script heredoc')
+  const helper = helperMatch[1]
+  assert.match(helper, /^exec <\/dev\/null$/m)
+  const releaseCall = helper.indexOf('scripts/release.sh')
+  const publishCall = helper.indexOf('scripts/publish-access.sh')
+  assert.ok(releaseCall >= 0, 'helper must call release.sh')
+  assert.ok(publishCall > releaseCall, 'helper must call publish-access.sh after release.sh')
+  assert.match(helper, /--release-root \/srv\/ctt-web/)
+  assert.match(helper, /removing unpublished leftover staging release/)
+  assert.match(helper, /rm -rf -- "\$release_dir"/)
+  assert.match(helper, /already live in production/)
+
+  const publish = readFileSync(join(repoRoot, '.github/workflows/publish.yml'), 'utf8')
+  assert.match(publish, /normalize_jenkins_url\(\)/)
+  assert.match(publish, /http:\/\/\*\)/)
+  assert.match(publish, /url="https:\/\/\$rest"/)
+  assert.match(publish, /--location --max-redirs 5 --proto-redir =https/)
+  assert.match(publish, /queue\/item\/\[0-9\]/)
+  assert.match(publish, /require_jenkins_url/)
+  assert.match(publish, /expected '\$base_host'/)
+  assert.match(publish, /job\/ctt-web-prod\/\[0-9\]/)
+})
+
+function extractBashFunction(source, name) {
+  const lines = source.split('\n')
+  const start = lines.findIndex((line) => line.trim() === `${name}() {`)
+  assert.ok(start >= 0, `publish.yml must define ${name}`)
+  const indent = lines[start].match(/^\s*/)[0]
+  const body = []
+  for (let index = start; index < lines.length; index += 1) {
+    body.push(lines[index].slice(indent.length))
+    if (index > start && lines[index] === `${indent}}`) {
+      return body.join('\n')
+    }
+  }
+  throw new Error(`unterminated bash function ${name}`)
+}
+
+void test('publish workflow pins normalized Jenkins URLs to the JENKINS_URL host', () => {
+  const publish = readFileSync(join(scriptsDir, '..', '.github', 'workflows', 'publish.yml'), 'utf8')
+  const functions = ['jenkins_url_host', 'normalize_jenkins_url', 'require_jenkins_url']
+    .map((name) => extractBashFunction(publish, name))
+    .join('\n')
+  const queuePattern = '^https?://[^[:space:]]+/queue/item/[0-9]+/?$'
+  const buildPattern = '^https?://[^[:space:]]+/job/ctt-web-prod/[0-9]+/?$'
+
+  const normalize = (base, url) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail\n${functions}\nbase=$1\nnormalize_jenkins_url "$2"\n`,
+        '--',
+        base,
+        url,
+      ],
+      { encoding: 'utf8' },
+    )
+
+  const guard = (base, url, pattern) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail\n${functions}\nbase=$1\nbase_host="$(jenkins_url_host "$base")"\nrequire_jenkins_url "$2" "$3" "queue item"\n`,
+        '--',
+        base,
+        url,
+        pattern,
+      ],
+      { encoding: 'utf8' },
+    )
+
+  const normalized = normalize('https://jenkins.ahogek.com', 'http://jenkins.ahogek.com/queue/item/190/')
+  assert.equal(normalized.status, 0, normalized.stderr)
+  assert.equal(normalized.stdout, 'https://jenkins.ahogek.com/queue/item/190/')
+
+  const relative = normalize('https://jenkins.ahogek.com', '/queue/item/5/')
+  assert.equal(relative.status, 0, relative.stderr)
+  assert.equal(relative.stdout, 'https://jenkins.ahogek.com/queue/item/5/')
+
+  const sameHost = guard(
+    'https://Jenkins.Ahogek.com',
+    'https://jenkins.ahogek.com:443/queue/item/190/',
+    queuePattern,
+  )
+  assert.equal(sameHost.status, 0, sameHost.stderr)
+
+  const foreign = guard(
+    'https://jenkins.ahogek.com',
+    'https://evil.example/queue/item/190/',
+    queuePattern,
+  )
+  assert.notEqual(foreign.status, 0, 'a foreign-host Jenkins Location must be rejected')
+  assert.match(foreign.stderr, /on host 'evil\.example', expected 'jenkins\.ahogek\.com'/)
+
+  const wrongPort = guard(
+    'https://jenkins.ahogek.com',
+    'https://jenkins.ahogek.com:8443/queue/item/190/',
+    queuePattern,
+  )
+  assert.notEqual(wrongPort.status, 0, 'a Jenkins URL with the wrong port must be rejected')
+
+  const sameBuildHost = guard(
+    'https://jenkins.ahogek.com',
+    'https://jenkins.ahogek.com/job/ctt-web-prod/7/',
+    buildPattern,
+  )
+  assert.equal(sameBuildHost.status, 0, sameBuildHost.stderr)
+
+  const foreignBuild = guard(
+    'https://jenkins.ahogek.com',
+    'https://evil.example/job/ctt-web-prod/7/',
+    buildPattern,
+  )
+  assert.notEqual(foreignBuild.status, 0, 'a foreign-host Jenkins build URL must be rejected')
+})
