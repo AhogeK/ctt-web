@@ -90,6 +90,14 @@ stale lock by hand.
    source "$HOME/.nvm/nvm.sh"
    node -v && pnpm -v      # both must print a version
    ```
+
+   **Jenkins host network requirement.** The Jenkins host NIC has MTU 1400 while Docker's default
+   bridge is 1500, which stalls large TLS/apt/git packets (`apt-get update` in the helper image build
+   and `git clone` in the helper container both time out). `Jenkinsfile` therefore passes
+   `--network host` to both `docker build` and `docker run` so both use the host network stack
+   (MTU 1400). If the host NIC changes, verify that Docker's default bridge MTU still matches (or
+   keep host networking and confirm the host interface MTU is appropriate) before relying on the
+   pipeline; `scripts/release-tooling-tests.mjs` guards both commands.
 4. **Both roots and the dedicated deploy key must exist before the first automated publish.** The
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
    on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
