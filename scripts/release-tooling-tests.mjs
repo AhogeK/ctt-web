@@ -11,7 +11,20 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -73,10 +86,7 @@ function createFixture(t) {
 }
 
 function commitVersion(fixture, version, message) {
-  writeFileSync(
-    join(fixture.repo, 'package.json'),
-    JSON.stringify({ name: 'ctt-web', version }, null, 2),
-  )
+  writeFileSync(join(fixture.repo, 'package.json'), JSON.stringify({ name: 'ctt-web', version }, null, 2))
   git(fixture.repo, 'add', '-A')
   git(fixture.repo, 'commit', '-q', '-m', message)
   return git(fixture.repo, 'rev-parse', 'HEAD')
@@ -109,7 +119,10 @@ void test('release publishes a complete release and flips current; rollback flip
   assert.match(firstRelease, /^releases\/1\.0\.0-[0-9a-f]{12}$/)
   assert.ok(existsSync(join(fixture.deploy, firstRelease, 'index.html')))
   assert.ok(existsSync(join(fixture.deploy, firstRelease, 'release.json')))
-  assert.deepEqual(readdirSync(fixture.deploy).filter((name) => name.startsWith('.')), [])
+  assert.deepEqual(
+    readdirSync(fixture.deploy).filter((name) => name.startsWith('.')),
+    [],
+  )
   assert.match(first.stdout, /^version: 1\.0\.0$/m)
   assert.match(first.stdout, /^readlink current: releases\//m)
   assert.match(first.stdout, /^entry: \/assets\/index-test\.js$/m)
@@ -120,7 +133,10 @@ void test('release publishes a complete release and flips current; rollback flip
   const secondRelease = current(fixture)
   assert.notEqual(secondRelease, firstRelease)
   assert.ok(existsSync(join(fixture.deploy, firstRelease)), 'previous release must survive')
-  assert.deepEqual(readdirSync(fixture.deploy).filter((name) => name.startsWith('.')), [])
+  assert.deepEqual(
+    readdirSync(fixture.deploy).filter((name) => name.startsWith('.')),
+    [],
+  )
 
   const beforeRollback = releaseDirs(fixture).map((name) => {
     const dir = join(fixture.deploy, 'releases', name)
@@ -128,16 +144,17 @@ void test('release publishes a complete release and flips current; rollback flip
   })
   const gateRuns = existsSync(fixture.log) ? readFileSync(fixture.log, 'utf8').length : 0
   const rollback = run(rollbackScript, ['--root', fixture.deploy, firstRelease.replace(/^releases\//, '')], fixture.env)
-  assert.equal(existsSync(fixture.log) ? readFileSync(fixture.log, 'utf8').length : 0, gateRuns, 'rollback must not run pnpm')
+  assert.equal(
+    existsSync(fixture.log) ? readFileSync(fixture.log, 'utf8').length : 0,
+    gateRuns,
+    'rollback must not run pnpm',
+  )
   assert.equal(rollback.status, 0, rollback.stderr)
   assert.equal(current(fixture), firstRelease)
   assert.match(rollback.stdout, /^version: 1\.0\.0$/m)
   assert.match(rollback.stdout, /^readlink current: releases\/1\.0\.0-/m)
   assert.deepEqual(
-    releaseDirs(fixture).map((name) => [
-      name,
-      statSync(join(fixture.deploy, 'releases', name)).mtimeMs,
-    ]),
+    releaseDirs(fixture).map((name) => [name, statSync(join(fixture.deploy, 'releases', name)).mtimeMs]),
     beforeRollback,
     'rollback must not rebuild or touch release directories',
   )
@@ -151,12 +168,9 @@ void test('release publishes a complete release and flips current; rollback flip
 void test('relative --repo and --root resolve from the invocation directory', (t) => {
   const fixture = createFixture(t)
 
-  const result = run(
-    releaseScript,
-    ['--repo', 'checkout', '--root', 'deploy', 'HEAD'],
-    fixture.env,
-    { cwd: fixture.base },
-  )
+  const result = run(releaseScript, ['--repo', 'checkout', '--root', 'deploy', 'HEAD'], fixture.env, {
+    cwd: fixture.base,
+  })
   assert.equal(result.status, 0, result.stderr)
   assert.match(current(fixture), /^releases\/1\.0\.0-[0-9a-f]{12}$/)
   const release = join(fixture.deploy, current(fixture))
@@ -219,7 +233,10 @@ void test('--keep 1 removes older releases but never the served one', (t) => {
   assert.equal(current(fixture), `releases/${releaseDirs(fixture)[0]}`)
   assert.ok(existsSync(join(fixture.deploy, current(fixture), 'index.html')))
   assert.ok(!existsSync(join(fixture.deploy, first)), 'the superseded release should be pruned')
-  assert.deepEqual(readdirSync(fixture.deploy).filter((name) => name.startsWith('.')), [])
+  assert.deepEqual(
+    readdirSync(fixture.deploy).filter((name) => name.startsWith('.')),
+    [],
+  )
 })
 
 void test('retention never deletes the release current points at, even outside the keep window', (t) => {
@@ -236,11 +253,9 @@ void test('retention never deletes the release current points at, even outside t
   utimesSync(join(releases, names[1]), now - 2000, now - 2000)
   utimesSync(join(releases, names[2]), now - 1000, now - 1000)
 
-  const pruned = spawnSync(
-    'bash',
-    ['-c', 'source "$1" && release_prune "$2" 1', '--', helpers, base],
-    { encoding: 'utf8' },
-  )
+  const pruned = spawnSync('bash', ['-c', 'source "$1" && release_prune "$2" 1', '--', helpers, base], {
+    encoding: 'utf8',
+  })
   assert.equal(pruned.status, 0, pruned.stderr)
   assert.ok(existsSync(join(releases, names[0])), 'served release must survive')
   assert.ok(existsSync(join(releases, names[2])), 'newest release is inside the keep window')
@@ -264,11 +279,7 @@ void test('a HEAD that is not the requested commit is refused', (t) => {
   const first = git(fixture.repo, 'rev-parse', 'HEAD')
   commitVersion(fixture, '1.0.1', 'second commit')
 
-  const result = run(
-    releaseScript,
-    ['--repo', fixture.repo, '--root', fixture.deploy, first],
-    fixture.env,
-  )
+  const result = run(releaseScript, ['--repo', fixture.repo, '--root', fixture.deploy, first], fixture.env)
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /HEAD \([0-9a-f]+\) is not the requested ref/)
   assert.ok(!existsSync(join(fixture.deploy, 'current')))
@@ -288,11 +299,7 @@ void test('rollback usage advertises only options the parser accepts', () => {
     // next option, and every path stops before touching a deployment root. A rejected option hits
     // the parser's `--*` branch, so "unknown option" is exactly the usage/parser disagreement.
     const probe = run(rollbackScript, [flag, '--help'])
-    assert.doesNotMatch(
-      probe.stderr,
-      /unknown option/,
-      `${flag} is advertised in --help but rejected by the parser`,
-    )
+    assert.doesNotMatch(probe.stderr, /unknown option/, `${flag} is advertised in --help but rejected by the parser`)
   }
 })
 
@@ -303,11 +310,7 @@ void test('rollback rejects the release-only --repo flag without touching curren
   assert.equal(run(releaseScript, releaseArgs(fixture), fixture.env).status, 0)
   const before = current(fixture)
 
-  const result = run(
-    rollbackScript,
-    ['--repo', fixture.repo, '--root', fixture.deploy, '--previous'],
-    fixture.env,
-  )
+  const result = run(rollbackScript, ['--repo', fixture.repo, '--root', fixture.deploy, '--previous'], fixture.env)
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /unknown option: --repo/)
   assert.equal(current(fixture), before)
@@ -415,8 +418,7 @@ function createPublishFixture(t) {
   const entry = '/assets/index-test.js'
   const previousEntry = '/assets/index-prev.js'
   const html = '<!doctype html><script type="module" src="/assets/index-test.js"></script>\n'
-  const previousHtml =
-    '<!doctype html><script type="module" src="/assets/index-prev.js"></script>\n'
+  const previousHtml = '<!doctype html><script type="module" src="/assets/index-prev.js"></script>\n'
 
   writeRelease(join(staging, 'releases', name), { version, commit, name, entry, html })
   writeRelease(join(staging, 'releases', previousName), {
@@ -485,8 +487,7 @@ function startAccessServer(t, fixture, { failNewHeaders = false } = {}) {
     const serving = rel.replace(/^releases\//, '')
     requests.push({ path: pathname, serving })
     const dir = join(fixture.access, rel)
-    const file =
-      pathname === '/' ? 'index.html' : pathname === '/release.json' ? 'release.json' : pathname.slice(1)
+    const file = pathname === '/' ? 'index.html' : pathname === '/release.json' ? 'release.json' : pathname.slice(1)
     const target = join(dir, file)
     if (!target.startsWith(dir) || !existsSync(target)) {
       res.writeHead(404, { 'Content-Type': 'text/plain' })
@@ -632,11 +633,7 @@ void test('release pipeline passes the helper without stdin and handles Jenkins 
   const repoRoot = join(scriptsDir, '..')
   const jenkinsfile = readFileSync(join(repoRoot, 'Jenkinsfile'), 'utf8')
 
-  assert.doesNotMatch(
-    jenkinsfile,
-    /\bbash\s+-s\b/,
-    'Jenkinsfile must not feed the helper script through stdin',
-  )
+  assert.doesNotMatch(jenkinsfile, /\bbash\s+-s\b/, 'Jenkinsfile must not feed the helper script through stdin')
   assert.match(jenkinsfile, /bash -c "\$helper_script" <\/dev\/null/)
 
   // The Jenkins host NIC is MTU 1400 while Docker's default bridge is 1500; both the helper image
@@ -704,13 +701,7 @@ void test('publish workflow pins normalized Jenkins URLs to the JENKINS_URL host
   const normalize = (base, url) =>
     spawnSync(
       'bash',
-      [
-        '-c',
-        `set -euo pipefail\n${functions}\nbase=$1\nnormalize_jenkins_url "$2"\n`,
-        '--',
-        base,
-        url,
-      ],
+      ['-c', `set -euo pipefail\n${functions}\nbase=$1\nnormalize_jenkins_url "$2"\n`, '--', base, url],
       { encoding: 'utf8' },
     )
 
@@ -736,26 +727,14 @@ void test('publish workflow pins normalized Jenkins URLs to the JENKINS_URL host
   assert.equal(relative.status, 0, relative.stderr)
   assert.equal(relative.stdout, 'https://jenkins.ahogek.com/queue/item/5/')
 
-  const sameHost = guard(
-    'https://Jenkins.Ahogek.com',
-    'https://jenkins.ahogek.com:443/queue/item/190/',
-    queuePattern,
-  )
+  const sameHost = guard('https://Jenkins.Ahogek.com', 'https://jenkins.ahogek.com:443/queue/item/190/', queuePattern)
   assert.equal(sameHost.status, 0, sameHost.stderr)
 
-  const foreign = guard(
-    'https://jenkins.ahogek.com',
-    'https://evil.example/queue/item/190/',
-    queuePattern,
-  )
+  const foreign = guard('https://jenkins.ahogek.com', 'https://evil.example/queue/item/190/', queuePattern)
   assert.notEqual(foreign.status, 0, 'a foreign-host Jenkins Location must be rejected')
   assert.match(foreign.stderr, /on host 'evil\.example', expected 'jenkins\.ahogek\.com'/)
 
-  const wrongPort = guard(
-    'https://jenkins.ahogek.com',
-    'https://jenkins.ahogek.com:8443/queue/item/190/',
-    queuePattern,
-  )
+  const wrongPort = guard('https://jenkins.ahogek.com', 'https://jenkins.ahogek.com:8443/queue/item/190/', queuePattern)
   assert.notEqual(wrongPort.status, 0, 'a Jenkins URL with the wrong port must be rejected')
 
   const sameBuildHost = guard(
@@ -765,11 +744,7 @@ void test('publish workflow pins normalized Jenkins URLs to the JENKINS_URL host
   )
   assert.equal(sameBuildHost.status, 0, sameBuildHost.stderr)
 
-  const foreignBuild = guard(
-    'https://jenkins.ahogek.com',
-    'https://evil.example/job/ctt-web-prod/7/',
-    buildPattern,
-  )
+  const foreignBuild = guard('https://jenkins.ahogek.com', 'https://evil.example/job/ctt-web-prod/7/', buildPattern)
   assert.notEqual(foreignBuild.status, 0, 'a foreign-host Jenkins build URL must be rejected')
 })
 
@@ -809,10 +784,7 @@ esac
 `
 
 function readReleaseStep() {
-  const publish = readFileSync(
-    join(scriptsDir, '..', '.github', 'workflows', 'publish.yml'),
-    'utf8',
-  )
+  const publish = readFileSync(join(scriptsDir, '..', '.github', 'workflows', 'publish.yml'), 'utf8')
   const lines = publish.split('\n')
   const start = lines.findIndex((line) => line.trim() === '- name: Create GitHub Release')
   assert.ok(start >= 0, 'publish.yml must define the Create GitHub Release step')
@@ -896,18 +868,14 @@ function runReleaseStep(t, { releaseExists, envOverrides = {} }) {
     env: childEnv,
     encoding: 'utf8',
   })
-  const calls = existsSync(log)
-    ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
-    : []
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []
   return { result, calls, env, resolved, script }
 }
 
 void test('publish release step supplies repository context without a checkout and creates the release', (t) => {
   const { result, calls, env, resolved, script } = runReleaseStep(t, { releaseExists: false })
 
-  const usesRepoFlag = /\bgh\s+release\s+(?:view|create)\b[^\n]*(?:\s-R(?:\s|=)|\s--repo(?:\s|=))/.test(
-    script,
-  )
+  const usesRepoFlag = /\bgh\s+release\s+(?:view|create)\b[^\n]*(?:\s-R(?:\s|=)|\s--repo(?:\s|=))/.test(script)
   assert.ok(
     env.GH_REPO !== undefined || usesRepoFlag,
     'release step must set GH_REPO or pass -R/--repo to gh release commands',
@@ -936,8 +904,5 @@ void test('publish release step treats an already-published release as success',
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /already exists/)
   assert.ok(calls.some((call) => call.startsWith('release view v0.80.7')))
-  assert.ok(
-    !calls.some((call) => call.startsWith('release create ')),
-    'an existing release must not be recreated',
-  )
+  assert.ok(!calls.some((call) => call.startsWith('release create ')), 'an existing release must not be recreated')
 })
