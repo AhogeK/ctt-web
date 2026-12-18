@@ -372,7 +372,12 @@
   避免严格模式命中两个元素。
 - 像素测量同时记录元素标识、`box-sizing`、四边框、`offsetWidth`/`clientWidth`、`offsetParent` 与未变换
   布局跨度；先确认包含块，标签与数据同源，基线钉在确定性状态；探针用完即删；跨域 iframe 不参与整页长截图。
-- 门禁：`vp check`、`pnpm test:unit`、`pnpm build`、`pnpm test:e2e`、`pnpm check:i18n`、oxlint（`pnpm lint` / `vp lint`）；
+- 门禁（以 CI 实际执行的为准）：`pnpm exec vp lint .`、`pnpm exec vp fmt --check <全部产品路径>`、
+  `pnpm type-check`（= `vue-tsc --build`）、`pnpm test:unit`、`pnpm build`（含 bundle 预算）、
+  `pnpm test:e2e`、`pnpm check:i18n`；
+  本地可用 `vp check`（= fmt + lint + type-check）跑同一件事，但 CI 不跑它：`vp check` 不带路径参数会扫全仓，
+  含 `skills/`、`memory-bank/` 等 AI 目录（按 `scripts/check-master-clean.mjs` 永不入 master，格式不是产品责任），
+  且它的 type 步是 tsrs type-aware lint，不能替代 `vue-tsc --build` 的 SFC 模板类型检查；
   CI 必须看本次 run，失败/取消都不是绿；本地绿不等于 CI 绿。
 - 时间/日期结论必须取自系统时钟（`date -u` / JS `Date`），不得凭记忆；讨论门禁/窗口时同时写
   UTC 与本地时间以及剩余小时数。
