@@ -61,9 +61,11 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(packageVersion),
     'import.meta.env.VITE_COMMIT_SHA': JSON.stringify(commitSha),
   },
-  staged: {
-    '*': 'vp check --fix',
-  },
+  // Commit hooks belong to simple-git-hooks + lint-staged (see the `lint-staged` block in
+  // package.json): the pre-commit hook formats and lints staged `src/**` and e2e spec files, and
+  // commitlint checks the message. There is deliberately no `staged` block here — a second
+  // staged-file policy writes the same hook file, and the last installer wins, so which files a
+  // commit is checked against would depend on install order instead of on this repository.
   fmt: {
     printWidth: 120,
     semi: false,
