@@ -140,7 +140,7 @@ render hierarchy and the address agree:
 }
 ```
 
-The rule matters beyond tidiness: a page rendered in the shell is a *step* of that shell, and the
+The rule matters beyond tidiness: a page rendered in the shell is a _step_ of that shell, and the
 address should say so. The OAuth pages are the one case where the path is not ours to choose — the
 provider returns the reader to `/oauth/callback` — so they keep that exact URL as children of an
 `/oauth` record that mounts the same `AuthLayout`. Anything they render has to fit the panel: a
@@ -149,13 +149,13 @@ between steps.
 
 ### Route Meta Fields
 
-| Field          | Type      | Purpose                                 |
-| -------------- | --------- | --------------------------------------- |
-| `title`        | `string`  | Page title (document.title + NProgress) |
-| `requiresAuth` | `boolean` | Auth guard check (redirect to Login). Absent/false = public |
+| Field          | Type      | Purpose                                                                                  |
+| -------------- | --------- | ---------------------------------------------------------------------------------------- |
+| `title`        | `string`  | Page title (document.title + NProgress)                                                  |
+| `requiresAuth` | `boolean` | Auth guard check (redirect to Login). Absent/false = public                              |
 | `guestOnly`    | `boolean` | Send authenticated visitors to the dashboard — never set it on a public page such as `/` |
-| `layout`       | `string`  | Layout type ('auth' or 'app')           |
-| `hideInMenu`   | `boolean` | Hide route from sidebar navigation      |
+| `layout`       | `string`  | Layout type ('auth' or 'app')                                                            |
+| `hideInMenu`   | `boolean` | Hide route from sidebar navigation                                                       |
 
 ## Lazy Loading Strategy
 
@@ -236,14 +236,14 @@ build: {
 
 ### Chunk Groups
 
-| Chunk                 | Contents                           | Load Trigger               |
-| --------------------- | ---------------------------------- | -------------------------- |
-| `vendor`              | All `node_modules` dependencies    | Initial load               |
-| `feature-auth`        | Auth views, components, logic      | Navigate to `/auth`        |
-| `feature-dashboard`   | Dashboard views, charts, analytics | Navigate to `/dashboard`   |
-| `feature-settings`    | Settings views, forms, API key UI  | Navigate to `/settings`    |
+| Chunk                 | Contents                           | Load Trigger                    |
+| --------------------- | ---------------------------------- | ------------------------------- |
+| `vendor`              | All `node_modules` dependencies    | Initial load                    |
+| `feature-auth`        | Auth views, components, logic      | Navigate to `/auth`             |
+| `feature-dashboard`   | Dashboard views, charts, analytics | Navigate to `/dashboard`        |
+| `feature-settings`    | Settings views, forms, API key UI  | Navigate to `/settings`         |
 | `feature-devices`     | Device list, device management     | Navigate to `/settings/devices` |
-| `feature-leaderboard` | Leaderboard rankings, composables  | Navigate to `/leaderboard` |
+| `feature-leaderboard` | Leaderboard rankings, composables  | Navigate to `/leaderboard`      |
 
 ## State Management
 
@@ -252,7 +252,7 @@ build: {
 | State Type       | Tool           | Use Case                                          |
 | ---------------- | -------------- | ------------------------------------------------- |
 | **Server State** | TanStack Query | API data, caching, refetching, optimistic updates |
-| **Global State** | Pinia          | Auth session, theme, motion preference, UI state |
+| **Global State** | Pinia          | Auth session, theme, motion preference, UI state  |
 | **URL State**    | Vue Router     | Filters, pagination, search params                |
 
 ### Auth Store (Pinia)
@@ -366,7 +366,7 @@ independent answers, so they get independent storage keys (`ctt.motion` vs the t
 semantics.
 
 The store owns one decision — **should motion be suppressed right now** — and publishes it to the document as
-`<html data-motion="reduce" | "full">`. The attribute carries the *resolved conclusion*, not the stored
+`<html data-motion="reduce" | "full">`. The attribute carries the _resolved conclusion_, not the stored
 choice, because CSS cannot combine a media query with a stored value: the stylesheet reads this one attribute
 and asks nothing else. That is what lets an explicit "Full motion" override a system that asks for less, and
 an explicit "Reduce motion" apply on a machine whose system allows animation.
@@ -482,10 +482,10 @@ An account with TOTP enabled cannot be signed in by a password alone. The server
 password step with `202` and a one-time challenge instead of tokens, and only the second step
 returns the session.
 
-| Step | Endpoint                       | Success                    | Failure                                                        |
-| ---- | ------------------------------ | -------------------------- | -------------------------------------------------------------- |
-| 1    | `POST /api/v1/auth/login`      | `200` tokens, or `202` challenge | `401 AUTH_001` invalid credentials, `401 AUTH_004` locked |
-| 2    | `POST /api/v1/auth/login/2fa`  | `200` tokens               | `401 AUTH_026` challenge expired/used, `401 AUTH_027` wrong code, `429` |
+| Step | Endpoint                      | Success                          | Failure                                                                 |
+| ---- | ----------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| 1    | `POST /api/v1/auth/login`     | `200` tokens, or `202` challenge | `401 AUTH_001` invalid credentials, `401 AUTH_004` locked               |
+| 2    | `POST /api/v1/auth/login/2fa` | `200` tokens                     | `401 AUTH_026` challenge expired/used, `401 AUTH_027` wrong code, `429` |
 
 **Why a discriminated union, not a nullable result.** `login()` in `src/lib/api/auth.ts` returns
 `LoginResult` — `{ status: 'authenticated' }` or `{ status: 'two-factor' }`. A client that treated
@@ -725,13 +725,13 @@ account is signed in and how to take its data elsewhere.
 
 #### API Endpoints
 
-| Method   | Endpoint                                      | Auth       | Purpose                                                       |
-| -------- | --------------------------------------------- | ---------- | ------------------------------------------------------------- |
-| `PATCH`  | `/api/v1/users/me`                            | Bearer JWT | Change the display name; answers with the stored profile      |
-| `GET`    | `/api/v1/users/me/sessions?limit=`            | Bearer JWT | Active sign-ins, most recently used first (a bare array)      |
-| `DELETE` | `/api/v1/users/me/sessions/{id}`              | Bearer JWT | Revoke one sign-in; `204`, no body                            |
-| `POST`   | `/api/v1/users/me/sessions/revoke`            | Bearer JWT | End several at once; `200` with `{revoked, skipped}`           |
-| `GET`    | `/api/v1/users/me/export?timezoneOffset=`     | Bearer JWT | The account's data as one JSON attachment                     |
+| Method   | Endpoint                                  | Auth       | Purpose                                                  |
+| -------- | ----------------------------------------- | ---------- | -------------------------------------------------------- |
+| `PATCH`  | `/api/v1/users/me`                        | Bearer JWT | Change the display name; answers with the stored profile |
+| `GET`    | `/api/v1/users/me/sessions?limit=`        | Bearer JWT | Active sign-ins, most recently used first (a bare array) |
+| `DELETE` | `/api/v1/users/me/sessions/{id}`          | Bearer JWT | Revoke one sign-in; `204`, no body                       |
+| `POST`   | `/api/v1/users/me/sessions/revoke`        | Bearer JWT | End several at once; `200` with `{revoked, skipped}`     |
+| `GET`    | `/api/v1/users/me/export?timezoneOffset=` | Bearer JWT | The account's data as one JSON attachment                |
 
 The session list contains **active** sign-ins only — a revoked or expired one is not reported — and
 the server sorts it and decides which row is the caller's own. The client renders both as they
@@ -760,17 +760,17 @@ features/settings/
 
 #### Passkey endpoints
 
-| Method | Path | Notes |
-| --- | --- | --- |
-| `POST` | `/api/v1/auth/passkey/options` | Anonymous; returns assertion options with no `allowCredentials` (discoverable) |
-| `POST` | `/api/v1/auth/passkey/assert` | Anonymous; returns the ordinary sign-in response, no second step |
-| `POST` | `/api/v1/users/me/passkey/options` | Session + recent authentication; creation options with the account's existing ids excluded |
-| `POST` | `/api/v1/users/me/passkey` | Session + recent authentication; `201` with the stored credential |
-| `GET` | `/api/v1/users/me/passkey` | Session; metadata only, never credential material |
-| `PATCH` | `/api/v1/users/me/passkey/{id}` | Session; renames one entry |
-| `DELETE` | `/api/v1/users/me/passkey/{id}` | Session + recent authentication; `204` |
-| `POST` | `/api/v1/auth/2fa/passkey/options` | Anonymous + `challengeToken`; the server names the account's credentials, and the first ceremony ignores that list so the authenticator can offer what it holds |
-| `POST` | `/api/v1/auth/2fa/passkey/assert` | Anonymous + `challengeToken`; answers the step, returns the same sign-in response |
+| Method   | Path                               | Notes                                                                                                                                                           |
+| -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/v1/auth/passkey/options`     | Anonymous; returns assertion options with no `allowCredentials` (discoverable)                                                                                  |
+| `POST`   | `/api/v1/auth/passkey/assert`      | Anonymous; returns the ordinary sign-in response, no second step                                                                                                |
+| `POST`   | `/api/v1/users/me/passkey/options` | Session + recent authentication; creation options with the account's existing ids excluded                                                                      |
+| `POST`   | `/api/v1/users/me/passkey`         | Session + recent authentication; `201` with the stored credential                                                                                               |
+| `GET`    | `/api/v1/users/me/passkey`         | Session; metadata only, never credential material                                                                                                               |
+| `PATCH`  | `/api/v1/users/me/passkey/{id}`    | Session; renames one entry                                                                                                                                      |
+| `DELETE` | `/api/v1/users/me/passkey/{id}`    | Session + recent authentication; `204`                                                                                                                          |
+| `POST`   | `/api/v1/auth/2fa/passkey/options` | Anonymous + `challengeToken`; the server names the account's credentials, and the first ceremony ignores that list so the authenticator can offer what it holds |
+| `POST`   | `/api/v1/auth/2fa/passkey/assert`  | Anonymous + `challengeToken`; answers the step, returns the same sign-in response                                                                               |
 
 The anonymous sign-in challenge is rate limited per address, so a page load spends one only for a
 reader who set up or used a passkey in this browser before — the flag
@@ -790,17 +790,18 @@ the second-step one, and `usePasskeys` the registration, rename and removal. `Pa
 
 #### Two-factor endpoints
 
-| Method | Path | Notes |
-| --- | --- | --- |
-| `GET` | `/api/v1/users/me/2fa` | `enabled`, `confirmedAt`, `recoveryCodesRemaining`, `hasPassword`, `recentAuthentication` |
-| `POST` | `/api/v1/users/me/2fa/totp/start` | Body carries `currentPassword` (base64) for password accounts; answers with the secret and its `otpauth://` URI |
-| `POST` | `/api/v1/users/me/2fa/totp/confirm` | Six-digit code; answers with the ten recovery codes, once |
-| `POST` | `/api/v1/users/me/2fa/disable` | `{ code }` or `{ recoveryCode }`; answers **204 with no body** |
-| `POST` | `/api/v1/users/me/2fa/recovery-codes/regenerate` | Same credential shape; answers with a fresh batch |
+| Method | Path                                             | Notes                                                                                                           |
+| ------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/users/me/2fa`                           | `enabled`, `confirmedAt`, `recoveryCodesRemaining`, `hasPassword`, `recentAuthentication`                       |
+| `POST` | `/api/v1/users/me/2fa/totp/start`                | Body carries `currentPassword` (base64) for password accounts; answers with the secret and its `otpauth://` URI |
+| `POST` | `/api/v1/users/me/2fa/totp/confirm`              | Six-digit code; answers with the ten recovery codes, once                                                       |
+| `POST` | `/api/v1/users/me/2fa/disable`                   | `{ code }` or `{ recoveryCode }`; answers **204 with no body**                                                  |
+| `POST` | `/api/v1/users/me/2fa/recovery-codes/regenerate` | Same credential shape; answers with a fresh batch                                                               |
 
 The recovery codes are hashed on the server and returned exactly once, so the client shows them in
 a panel that refuses every dismissal route until the reader confirms they stored them.
-```
+
+````
 
 #### Two sign-out paths
 
@@ -859,7 +860,7 @@ interface ApiError {
   message?: string // ofetch-generated error description
   data?: unknown // Server JSON response body
 }
-```
+````
 
 **Backend ctt-server response body**:
 
@@ -1157,7 +1158,6 @@ toast.promise(saveSettings(), {
 6. **Chunk error recovery**: Auto-reload on deployment-induced chunk failures with single retry
 7. **Type-safe navigation**: Use `RouteNames` constants for 404 navigation actions
 8. **Error reporting**: Global handlers route through `reportError` (`@/lib/observability`), which forwards to Sentry once a deployment configures `VITE_SENTRY_DSN` on a non-local origin (Sentry is initialized after mount; local development and previews send nothing)
-
 
 ## AuthLayout: the pointer-light stacking model
 

@@ -61,15 +61,15 @@ The document path is the target and is live. The API route is listed beside it s
 left column as the API contract: those headers are set by the Caddy edge and ctt-server, not by the
 nginx vhost.
 
-| Header | Document path `/`, `/assets/*`, SPA fallback, errors — **enforced** | API route `/ctt-server/*` — **current, pending the backend's fix** |
-| --- | --- | --- |
-| `Content-Security-Policy` | The meta-tag policy above **plus** `frame-ancestors 'none';` and the bare `https://hcaptcha.com` origin in `frame-src` | Same policy with `frame-ancestors 'none'`, but `frame-src` and `img-src` keep only `https://*.hcaptcha.com` (no bare `https://hcaptcha.com` origin) |
-| `X-Frame-Options` | `DENY` — for clients that predate `frame-ancestors` | `DENY` |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — HTTPS origins only | `max-age=31536000; includeSubDomains` |
-| `X-Content-Type-Options` | `nosniff` | `nosniff` |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` | `no-referrer` — **diverges** |
-| `Permissions-Policy` | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` | absent — **diverges** |
-| `X-XSS-Protection` | not sent | `1; mode=block` — legacy, undocumented, no target value |
+| Header                      | Document path `/`, `/assets/*`, SPA fallback, errors — **enforced**                                                    | API route `/ctt-server/*` — **current, pending the backend's fix**                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`   | The meta-tag policy above **plus** `frame-ancestors 'none';` and the bare `https://hcaptcha.com` origin in `frame-src` | Same policy with `frame-ancestors 'none'`, but `frame-src` and `img-src` keep only `https://*.hcaptcha.com` (no bare `https://hcaptcha.com` origin) |
+| `X-Frame-Options`           | `DENY` — for clients that predate `frame-ancestors`                                                                    | `DENY`                                                                                                                                              |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — HTTPS origins only                                                             | `max-age=31536000; includeSubDomains`                                                                                                               |
+| `X-Content-Type-Options`    | `nosniff`                                                                                                              | `nosniff`                                                                                                                                           |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin`                                                                                      | `no-referrer` — **diverges**                                                                                                                        |
+| `Permissions-Policy`        | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()`        | absent — **diverges**                                                                                                                               |
+| `X-XSS-Protection`          | not sent                                                                                                               | `1; mode=block` — legacy, undocumented, no target value                                                                                             |
 
 Notes that change the value, not just its spelling:
 
@@ -262,11 +262,11 @@ The `gate` job in `.github/workflows/ci.yml` runs all three, in this order, imme
 the Build step (`pnpm build-only && pnpm check:bundle`) and before the Chromium end-to-end run. A violation stops the job there, so the
 ten-minute browser suite never starts on a pull request the repository must not merge.
 
-| Step                  | Command                                 | Fails when                                                                                              |
-| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Step                  | Command                                                         | Fails when                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency audit      | `pnpm audit --prod --audit-level=high --ignore-registry-errors` | a HIGH or CRITICAL advisory affects a production dependency; a registry outage deliberately does not fail it, because it names no vulnerability |
-| Secret scan           | `node scripts/scan-secrets.mjs`         | a credential shape appears in a tracked file or in `dist/`, or `dist/` is absent                        |
-| Privacy notice parity | `node scripts/check-privacy-parity.mjs` | a storage key the source writes is missing from a notice, a listed key has no writer, or the two notice languages disagree |
+| Secret scan           | `node scripts/scan-secrets.mjs`                                 | a credential shape appears in a tracked file or in `dist/`, or `dist/` is absent                                                                |
+| Privacy notice parity | `node scripts/check-privacy-parity.mjs`                         | a storage key the source writes is missing from a notice, a listed key has no writer, or the two notice languages disagree                      |
 
 The secret scan runs after the build on purpose: it fails closed when `dist/` is missing, so a
 pre-build run would scan only the tracked files. A deliberate pre-build run passes `--without-dist`,
@@ -295,15 +295,15 @@ upload source maps is a secret and never enters the bundle.
 
 ### What an event carries
 
-| Field | Why it is there |
-| ----- | --------------- |
-| `release` | `package.json` version plus the short commit (`0.80.5+1de1378`), so two builds of the same version stay distinguishable |
-| `environment` | The Vite mode (`production` on a release build) |
-| Exception and stack trace | What failed, resolved back to the original source through uploaded source maps |
-| Request URL | Which page failed; URL query parameters are not collected at all |
-| Browser and OS context | Reproducing the failure without asking the reader |
-| Breadcrumbs | Recent console messages and failed requests, after scrubbing |
-| Tags `route` and `source` | Which route and which handler (`vue`, `unhandledrejection`) saw the failure |
+| Field                     | Why it is there                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `release`                 | `package.json` version plus the short commit (`0.80.9+197cb04`), so two builds of the same version stay distinguishable |
+| `environment`             | The Vite mode (`production` on a release build)                                                                         |
+| Exception and stack trace | What failed, resolved back to the original source through uploaded source maps                                          |
+| Request URL               | Which page failed; URL query parameters are not collected at all                                                        |
+| Browser and OS context    | Reproducing the failure without asking the reader                                                                       |
+| Breadcrumbs               | Recent console messages and failed requests, after scrubbing                                                            |
+| Tags `route` and `source` | Which route and which handler (`vue`, `unhandledrejection`) saw the failure                                             |
 
 Sentry 11 collects user info, cookies, headers, bodies and URL query parameters by default, so the
 initialiser sets `dataCollection` to collect none of them. No code calls `setUser`; session replay,
@@ -403,4 +403,3 @@ the gate or the secrets the Vite config prints that upload is skipped and the bu
 local run never uploads, even when a token happens to be present in the shell. An upload failure is
 logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
 are visible in the log.
-

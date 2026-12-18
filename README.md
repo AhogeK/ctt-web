@@ -37,12 +37,12 @@ Everything is open source and free to self-host.
 
 ## What you get
 
-| **The dashboard** | **The workspace** |
-| :--- | :--- |
-| **See your time** — summary cards, daily and long-term trends, heatmaps, language/project/IDE distributions, time-of-day views, and recent sessions. | **Filter with context** — inspect a date range, one device, or one IDE; the active view stays in the URL. |
-| **Spot patterns** — compare periods, follow your streak, and see when and where your best work happens. | **Manage devices and keys** — check last activity and last-used IDE, revoke devices, and create scoped API keys with optional expiry. |
-| **Keep momentum** — browse achievement ladders and compare on the multi-dimension leaderboard. | **Sign in securely** — email/password or GitHub OAuth, two-factor verification with recovery codes, passkeys, password reset, email verification, and profile controls. |
-| **Make it yours** — English and 简体中文, with light, dark, and system themes, and a reduced-motion option. | **Own your data** — see every signed-in session and revoke one or a whole client at once, export everything as one JSON file, read exactly what is stored in your browser at [/privacy](docs/architecture.md#legal-pages), and run the whole stack yourself; no paid tiers or feature locks. |
+| **The dashboard**                                                                                                                                    | **The workspace**                                                                                                                                                                                                                                                                            |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **See your time** — summary cards, daily and long-term trends, heatmaps, language/project/IDE distributions, time-of-day views, and recent sessions. | **Filter with context** — inspect a date range, one device, or one IDE; the active view stays in the URL.                                                                                                                                                                                    |
+| **Spot patterns** — compare periods, follow your streak, and see when and where your best work happens.                                              | **Manage devices and keys** — check last activity and last-used IDE, revoke devices, and create scoped API keys with optional expiry.                                                                                                                                                        |
+| **Keep momentum** — browse achievement ladders and compare on the multi-dimension leaderboard.                                                       | **Sign in securely** — email/password or GitHub OAuth, two-factor verification with recovery codes, passkeys, password reset, email verification, and profile controls.                                                                                                                      |
+| **Make it yours** — English and 简体中文, with light, dark, and system themes, and a reduced-motion option.                                          | **Own your data** — see every signed-in session and revoke one or a whole client at once, export everything as one JSON file, read exactly what is stored in your browser at [/privacy](docs/architecture.md#legal-pages), and run the whole stack yourself; no paid tiers or feature locks. |
 
 ## How it fits together
 
@@ -73,10 +73,10 @@ pnpm dev
 The app expects a running ctt-server. The Vite dev server proxies `/api` to
 `http://localhost:8080/ctt-server`; start the server first, or point the app at another API origin.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api` | API base URL used by the browser client |
-| `VITE_OPERATOR_CONTACT` | unset | Contact address shown in the privacy notice; whoever runs the deployment is the data controller and should set one |
+| Variable                | Default | Purpose                                                                                                            |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_BASE_URL`     | `/api`  | API base URL used by the browser client                                                                            |
+| `VITE_OPERATOR_CONTACT` | unset   | Contact address shown in the privacy notice; whoever runs the deployment is the data controller and should set one |
 
 ```sh
 # .env
@@ -104,13 +104,14 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.80.5-1de137848f84
+/var/www/ctt.ahogek.com/current -> releases/0.80.9-197cb0430310
 ```
 
-Thirteen releases are on disk — `0.80.5-1de137848f84` (served), `0.80.4-6c9f1ccab679`,
-`0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
-`0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2-0e33e4e042bf`,
-`0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062`; the build-host staging root
+Fifteen releases are on disk — `0.80.9-197cb0430310` (served), `0.80.7-1c20684eb8f5`,
+`0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
+`0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
+`0.79.3-4e2de7d00564`, `0.79.2-0e33e4e042bf`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd`
+and `0.78.3-725cb9696062`; the build-host staging root
 retains the five newest (`--keep 5`) — so a rollback has a real target. `current` is a symlink and
 the only mutable state; `open_file_cache` is off, so the next request sees a flip. Only
 `/ctt-server/*` goes anywhere else:
@@ -136,18 +137,18 @@ accept a `BASE` variable so a candidate can be checked before it goes live.
 
 ## Development
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the Vite development server |
-| `pnpm build` | Type-check, create a production build, and check the bundle budget |
-| `pnpm preview` | Preview the production build locally |
-| `pnpm test:unit` | Run Vitest unit tests |
-| `pnpm test:coverage` | Run unit tests once and write `coverage/lcov.info` |
-| `pnpm test:e2e` | Run Playwright end-to-end tests (builds the production bundle first) |
-| `pnpm type-check` | Run `vue-tsc` only |
-| `pnpm lint` | Run the configured lint passes |
-| `pnpm format` | Format source files |
-| `pnpm check:i18n` | Check locale coverage and hard-coded strings |
+| Command              | What it does                                                         |
+| -------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`           | Start the Vite development server                                    |
+| `pnpm build`         | Type-check, create a production build, and check the bundle budget   |
+| `pnpm preview`       | Preview the production build locally                                 |
+| `pnpm test:unit`     | Run Vitest unit tests                                                |
+| `pnpm test:coverage` | Run unit tests once and write `coverage/lcov.info`                   |
+| `pnpm test:e2e`      | Run Playwright end-to-end tests (builds the production bundle first) |
+| `pnpm type-check`    | Run `vue-tsc` only                                                   |
+| `pnpm lint`          | Run the configured lint passes                                       |
+| `pnpm format`        | Format source files                                                  |
+| `pnpm check:i18n`    | Check locale coverage and hard-coded strings                         |
 
 For Playwright on a fresh machine, install its Chromium engine once:
 
@@ -159,19 +160,19 @@ VS Code with the **Vue - Official** extension is recommended; disable Vetur if i
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Vue 3 + TypeScript |
-| Build | Vite+ (Vite 8 toolchain) |
-| Routing | Vue Router |
-| Server state | TanStack Query |
-| App state | Pinia |
-| UI | Tailwind CSS 4 + Reka UI + shadcn-vue |
-| Charts | Apache ECharts |
-| Forms | Vee-Validate + Zod |
-| i18n | Vue I18n |
-| Tests | Vitest + Playwright |
-| Package manager | pnpm 12 |
+| Layer           | Technology                            |
+| --------------- | ------------------------------------- |
+| Framework       | Vue 3 + TypeScript                    |
+| Build           | Vite+ (Vite 8 toolchain)              |
+| Routing         | Vue Router                            |
+| Server state    | TanStack Query                        |
+| App state       | Pinia                                 |
+| UI              | Tailwind CSS 4 + Reka UI + shadcn-vue |
+| Charts          | Apache ECharts                        |
+| Forms           | Vee-Validate + Zod                    |
+| i18n            | Vue I18n                              |
+| Tests           | Vitest + Playwright                   |
+| Package manager | pnpm 12                               |
 
 ## Project structure
 
