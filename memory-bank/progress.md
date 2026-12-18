@@ -166,6 +166,27 @@
 - **落点**：`AGENTS.md` §5、`docs/dev-handbook.md` §4.10、`domains/ai-workflow/{practices,principles,meta}.md`、
   公共 `~/.omp/agent/AGENTS.md` §6；等待只引用具体 run id（`gh run list --branch master --limit 1 ...`）。
 
+## 依赖合并 #156/#157 与门禁清单修正（2026-12-18 UTC）
+- **#156 `@lucide/vue` 1.93.0→1.94.0**（merge `774fe10`，2026-12-18T16:25Z）：图标面不变（62 个标识 =
+  61 运行时组件 + 1 纯类型导出，0 缺失）、无新传递依赖、发布清单与 1.93.0 仅差 `version`；本地门禁全绿
+  （frozen install / peers / type-check / build / unit 2006 / lint / check:i18n / format:check）。
+- **#157 `lighthouse` 13.8.0→13.9.0**（merge `b959785`，同上）：上游 13.9.0 无破坏性变更条目，依赖差异
+  全为传递依赖；但 **`@lhci/cli@0.17.0` 精确钉 `lighthouse: 13.8.0`**，CI 门禁仍跑 13.8.0 ⇒ 直接升级
+  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— **未完成**，截至 2026-12-19 无
+  对应 PR。
+- **门禁清单说谎已修**：AGENTS.md `126b21f` 把门禁条目改成 CI 实际执行的七项（`vp check` CI 不跑）。
+  PR #160 合并前实测 `vp fmt --check .`：145 个格式命中 = 134 个 AI 目录文件 + 11 个会进 master 的产品
+  文件（CI 的 format 从来只查 `src/`）。
+- **配置侧也已修**：**PR #160（2026-12-18T16:40:50Z 合并，`49473f6`）** 把 CI format 步扩到全产品树、
+  在 `vite.config.ts` 排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒ `vp fmt --check .` 现 611 文件全绿。
+- **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 改用允许行首空白的正则，与
+  `scripts/check-pr-hygiene.mjs` 的 `/^\s*[-*+]\s+\[\s\]/` 对齐（原 `grep -c '^- \[ \]'` 会漏掉 Renovate
+  的 ` - [ ] <!-- rebase-check -->`）。Renovate PR 另有两个陷阱：fixed roles 必须补评论、rebase 框只能
+  改写成陈述句，且合并前要当场重查未勾项。
+- **发布现状**：生产 `0.80.9-197cb0430310`（2026-12-19 复核未变）；tag → Jenkins → 部署 → 验证 → 自动
+  GitHub Release 的链路已实证（`v0.80.9`，publish run 50134254185 success）。**未完成**：宿主级 MTU 永久
+  修复 —— 容器 eth0 1400 仍是运行时临时设置（重启回到 1500），恢复命令在 `docs/release.md` §2 item 3。
+
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
   新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。

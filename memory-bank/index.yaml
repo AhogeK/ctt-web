@@ -1,5 +1,5 @@
 version: 1
-generated: 2026-09-19
+generated: 2026-12-18
 purpose: >
   AI 面向索引。先读本文件判断「该读哪个文件」，再只读命中项 ——
   不要为了找答案而遍历目录树，也不要凭上下文记忆猜自己写过什么。
@@ -53,6 +53,8 @@ files:
   - memory-bank/archives/2026-12-16-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-12-17-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-12-18-techContext-trim.md
+  - memory-bank/archives/2026-12-18-techContext-trim-2.md
+  - memory-bank/archives/2026-12-18-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -164,6 +166,8 @@ entries:
     answers:
       - '技术栈与版本'
       - '构建/测试命令'
+      - 'lighthouse 升级为什么不影响 Lighthouse 门禁（@lhci/cli 精确钉 13.8.0）'
+      - '今天的依赖升级合入了什么（@lucide/vue 1.94.0 / lighthouse 13.9.0）'
     read_when: '不确定工具链时'
     source_of_truth: 'package.json / vite.config.ts'
 
@@ -203,9 +207,11 @@ entries:
       - '提交/验证/资源清理的做法'
       - 'AI/非AI 文件清单'
       - '动手前三问 / 收尾五问'
-      - '合并前怎么核对清单未勾项（grep -c）'
+      - '合并前怎么核对清单未勾项（grep -c，正则必须允许行首空白）'
       - '依赖 PR 为什么要过 frozen install（minimumReleaseAge）'
       - 'CI/PR/release 状态怎么陈述，合并后盯哪个 run'
+      - '门禁清单说谎怎么发现（145 个格式命中 = 134 AI 目录 + 11 产品文件）'
+      - 'Renovate PR 的 fixed roles 评论与 rebase 框陷阱'
     read_when: '任何一轮工作的流程判断 · 合并 PR / 处理依赖更新'
     source_of_truth: '见该领域 meta.md 的核对基线'
 
@@ -270,6 +276,8 @@ entries:
       - 'sw.js / manifest.webmanifest 的 Cache-Control 与 MIME 由谁下发'
       - '发布后怎么打 tag / 建 GitHub Release，tag 能否移动'
       - '什么时候才建 release/<major>.<minor> 分支'
+      - 'tag → Jenkins → 部署 → 验证 → 自动建 Release 链路实证了什么'
+      - 'Jenkins 容器 MTU 1400 的遗留与恢复命令'
     read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报 · 发版或回滚 PWA · 打 tag/建 Release'
     source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'
 

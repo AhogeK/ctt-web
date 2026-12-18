@@ -144,6 +144,10 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   workflow creates the GitHub Release automatically. Since #148 the release job sets `GH_REPO` (no
   checkout) and checks `gh release view "$TAG"` first so reruns leave an existing Release unchanged.
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
+- **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
+  PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
+  path now, not an accident. Production still serves `0.80.9-197cb0430310` (re-read 2026-12-19 from
+  `curl -s https://ctt.ahogek.com/release.json`).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -165,3 +169,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400`
 - `v0.80.8` failed in that helper image build (#153); fixed forward with `v0.80.9` (#154/#155).
   Never move/delete the failed tag; publish a new version instead.
+- **Open — the host-level fix is still not done.** The container `eth0` MTU 1400 is a **runtime-only**
+  setting: a restarted or rebuilt container comes back at 1500 and the next tag-triggered checkout stalls
+  again. The recovery command is in the runbook (`docs/release.md` §2 item 3); the permanent fix (aligning
+  the Docker bridge MTU with the `enp3s0` NIC MTU 1400) is **not done** — do not report the MTU problem
+  as closed.

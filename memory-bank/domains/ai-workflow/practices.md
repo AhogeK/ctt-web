@@ -103,21 +103,8 @@ is not working" until the assertion turned out to be already rewritten.
 
 ## Proving a CSS change is broken: the SFC style sub-request
 
-A stylesheet reached through `<style src>` has **two** URLs: the bare file (`/src/x.css`) and the
-sub-request Vite builds for the component (`…?t=1&vue&type=style&index=0&src=true&lang.css`).
-**PostCSS only runs on the second** — the bare file and the `.vue` both 200 while the page dies.
-
-```bash
-curl -s -o err.html -w '%{http_code}' \
-  'http://localhost:5173/src/<path>.css?t=1&vue&type=style&index=0&src=true&lang.css'
-grep -oE '"message":"[^"]{0,120}' err.html   # → "X.vue:524:25: Missed semicolon" (real line!)
-```
-
-The body carries the PostCSS error with file:line:col; browser-side,
-`performance.getEntriesByType('resource').filter(e => e.responseStatus >= 400)` lists the failing URL
-after the fact. A 500 here lands the route on the error boundary, so a CSS syntax error masquerades as
-a render bug. Trap it already charged: regex-replacing a multi-line declaration swallowed the **next**
-declaration into the last value.
+`<style src>` 的样式表有两个 URL，**PostCSS 只跑第二个**；探针见
+[`../../archives/2026-12-18-ai-workflow-practices-trim.md`](../../archives/2026-12-18-ai-workflow-practices-trim.md)。
 
 **汇报必须以总结块收尾**（2026-09-21 用户反馈 ✗ "最后你的输出没啥总结就一句 git 未动"）：长汇报**结尾**不许只剩一行状态 ✗ —— 要用能独立读懂的总结块（做了什么 ✓ 证据 ✓ 还欠什么 ✓ 等谁决定
 ✓）；用户常常只看到最后一段 ✓。
@@ -171,7 +158,11 @@ declaration into the last value.
 ## Merge and dependency gates（2026-12-15 ✗✓）
 
 - **A checklist is a gate, not a note.** Fourteen PRs merged with unchecked `- [ ]` because nobody ran the
-  list; AGENTS now requires `grep -c '^- \[ \]'` to print `0` before a merge (the fourteen were back-filled).
+  list; AGENTS now requires the count to print `0` before a merge (the fourteen were back-filled).
+- **The count command must match the script's own test（2026-12-18 修）**：`grep -c '^- \[ \]'` 会**假阴性**
+  —— 只锚定行首，漏掉带行首空白的项（Renovate 生成的 ` - [ ] <!-- rebase-check -->`），于是返回 0 而实际
+  未清零。AGENTS 已改为 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`，与
+  `scripts/check-pr-hygiene.mjs` 的判定式 `/^\s*[-*+]\s+\[\s\]/` 一致 —— 两处必须同步改。
 - **A green PR run is not the post-merge run.** #57's master run failed on Lighthouse TBT (350 ms) while its
   PR run passed: the merge environment measures differently. Evidence about a PR is not evidence about
   `master`, and the Lighthouse gate now takes the median of three runs for exactly this.
@@ -179,7 +170,20 @@ declaration into the last value.
   proposed `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen
   install failed; it went back to 2.12.2 (#68). Confirmed by #70/#72 held until 24h; a dependency PR is
   safe only once `--frozen-lockfile` passes at its commit.
-## PR hygiene, stages and release age（2026-12-16）
+## 门禁清单必须与 CI 实际执行一致（2026-12-18 ✗✓）
+
+- **清单说谎** ✗：AGENTS.md 原把 `vp check` 列为门禁，但它恒红 —— `vp check` 不带路径参数会扫全仓（含
+  `skills/`、`memory-bank/` 等永不入 master 的 AI 目录），而 CI 的 format 步只查 `src/`。在 PR #160 合并
+  前的 develop 树实测 2026-12-18（`pnpm exec vp fmt --check .`）：**145 个格式命中 = 134 个 AI 目录文件
+  + 11 个会进 master 的产品文件**（`README.md`、`docs/*` 5 个、`e2e/auth/oauth-terms-consent.spec.ts`、
+  `scripts/*` 3 个、`vitest.config.ts`）—— CI 的 format 步从来只查 `src/`，那 11 个产品文件无人管。
+- **清单与配置都已改成 CI 事实** ✓：AGENTS.md `126b21f`（2026-12-18T16:26Z）把门禁条目改成 CI 实际执行的
+  七项（`vp lint .`、`vp fmt --check <全部产品路径>`、`type-check`、`test:unit`、`build`、`test:e2e`、
+  `check:i18n`），写明 `vp check` **CI 不跑**（扫全仓；type 步是 tsrs type-aware lint，替代不了
+  `vue-tsc --build` 的 SFC 模板类型检查）；**PR #160**（2026-12-18T16:40:50Z 合并，`49473f6`）把 CI format
+  步扩到全产品树、排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒ `vp fmt --check .` 现 611 文件全绿。
+
+## PR hygiene, stages and release age（2026-12-16 · 2026-12-18 补）
 - Hygiene workflow runs only on master stage-delivery PRs + dispatch; develop PRs incremental/local gates;
   local `node scripts/check-pr-hygiene.mjs --pr <N>` or `--sweep` (stale 7d default).
 - Non-draft PR needs one assignee, four sections, zero `- [ ]`, fixed roles implementer ≠ reviewer (same
@@ -189,3 +193,8 @@ declaration into the last value.
 - Early adoption only owner-approved exact `package@version` allow-list (`minimumReleaseAgeExclude` +
   rationale); Renovate sets `minimumReleaseAge: "1 day"` + `internalChecksFilter: "strict"`. Time claims
   from system clock with UTC/local + remaining hours; sweeps dispatch unowned/stale work immediately.
+- **缺 fixed roles 评论** ✗：Renovate 跳过 body/roles 校验，固定角色只能由 owner lane **在评论里**补
+  （`Fixed roles (process record): implementer: X · reviewer: Y`）。
+- **rebase 框不能勾** ✗：勾成 `[x] <!-- rebase-check -->` 会被 Renovate 读成 **rebase 请求**并重写分支；
+  正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让 `<!-- rebase-check -->` 标记不出现。
+- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来 ⇒ 合并前那一刻重跑未勾项计数。

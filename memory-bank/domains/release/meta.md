@@ -32,8 +32,8 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-17T19:10Z** against `https://ctt.ahogek.com/`: `release.json` reads
-`0.80.9-197cb0430310` (commit `197cb04…`, entry `/assets/index-DLvfceph.js`, indexSha256
+Checked **2026-12-19** against `https://ctt.ahogek.com/` (re-read; unchanged since 2026-12-17T19:10Z):
+`release.json` reads `0.80.9-197cb0430310` (commit `197cb04…`, entry `/assets/index-DLvfceph.js`, indexSha256
 `96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; fifteen releases on disk, rollback
 predecessor `0.80.7-1c20684eb8f5`; staging `/srv/ctt-web` retains five newest), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus

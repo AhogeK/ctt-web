@@ -1,3 +1,35 @@
+- **依赖升级 #156/#157 合入 develop · 门禁清单与 checklist 命令修正（2026-12-18 UTC）**：两条 Renovate
+  PR 于 2026-12-18T16:25Z（本地 2026-12-19 00:25）合入 develop —— #156 `@lucide/vue` 1.93.0→1.94.0
+  （merge `774fe10`），评审核验图标面不变（`src/` 共 **62** 个标识：61 个运行时组件 + 1 个纯类型导出，
+  **0 缺失**）、lockfile 只动 `@lucide/vue`（包数仍 2280）、无新传递依赖、发布清单与 1.93.0 仅差
+  `version`；#157 `lighthouse` 13.8.0→13.9.0（merge `b959785`），上游 13.9.0 **无破坏性变更**条目
+  （未删配置键 / CLI flag / audit id，`engines.node >=22.19` 不变），依赖差异全为传递依赖
+  （`trace_engine 0.0.72`、`devtools-protocol`、`puppeteer-core 26.2.0`、`speedline-core 1.5.0`、
+  `tldts-icann 7.6.9`）。
+- **LHCI 仍钉 lighthouse 13.8.0 ⇒ 直接升级对门禁是惰性的（2026-12-18）**：`@lhci/cli@0.17.0` 依赖
+  `lighthouse` 的**精确**版本 `13.8.0`（npm registry 已核），且 LHCI 从自己的 pnpm 隔离树解析它 ⇒
+  `pnpm test:lighthouse` 仍执行 13.8.0，PR #157 对门禁**无影响**。真正生效需 `@lhci/cli` 升到 `0.18.0`
+  （钉 `lighthouse: 13.9.0`）—— **该升级尚未合入**（截至 2026-12-19 无对应 PR；Renovate 队列现存 #158
+  `@tanstack/vue-query` 与 #159 `vue-tsc` 未合），不得声称门禁已跑 13.9.0。
+- **门禁清单说谎已修 · 清单与配置都已对齐 CI（2026-12-18）**：AGENTS.md 原把 `vp check` 列为门禁，但它恒红
+  —— `vp check` 不带路径参数会扫全仓（含 `skills/`、`memory-bank/` 等 AI 目录），而 CI 的 format 步只查
+  `src/`。PR #160 合并前的 develop 树实测 `pnpm exec vp fmt --check .`：**145 个格式命中 = 134 个 AI 目录
+  文件 + 11 个会进 master 的产品文件**。AGENTS.md `126b21f`（2026-12-18T16:26Z）把门禁条目改成 CI 实际
+  执行的七项并写明 `vp check` **CI 不跑**；**PR #160（2026-12-18T16:40:50Z 合并，`49473f6`）**把 CI
+  format 步扩到全产品树、在 `vite.config.ts` 排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒
+  `vp fmt --check .` 现 611 文件全绿。
+- **合并前 checklist 核对命令的假阴性已修（2026-12-18）**：`grep -c '^- \[ \]'` 只锚定行首，漏掉带行首
+  空白的项（Renovate 生成的 ` - [ ] <!-- rebase-check -->`）⇒ 返回 0 而实际未清零。AGENTS.md `6117d7c`
+  （2026-12-18T16:21Z）改为 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`，与
+  `scripts/check-pr-hygiene.mjs` 的判定式 `/^\s*[-*+]\s+\[\s\]/` 对齐。
+- **Renovate PR 的两个流程陷阱（2026-12-18）**：① 缺 fixed roles 评论 —— Renovate 跳过 body/roles 校验，
+  固定角色必须由 owner lane 在**评论**里补；② rebase 框不能勾 —— 勾成 `[x] <!-- rebase-check -->` 会被
+  Renovate 当成 rebase 请求并重写分支，正确做法是把该行**改写为陈述句**；且 Renovate 每次重写 body 都会
+  把 rebase 框加回来 ⇒ 合并前必须**当场重查**未勾项。
+- **生产与发布现状（2026-12-19 复核）**：生产仍是 `0.80.9-197cb0430310`（`curl release.json` 复核未变）；
+  tag → Jenkins → 部署 → 验证 → 自动建 GitHub Release 的链路已实证（`v0.80.9`，publish run
+  50134254185 success，全程无人工步骤）。遗留：Jenkins 容器 eth0 MTU 1400 仍是**运行时临时设置**（容器
+  重建 / 重启回到 1500），恢复命令在 `docs/release.md` §2 item 3；宿主级永久 MTU 修复**未做**。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins

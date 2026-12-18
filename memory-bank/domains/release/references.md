@@ -31,7 +31,8 @@
 - `GET https://ctt.ahogek.com/release.json` — `0.80.9-197cb0430310` (master `197cb04`, stage-delivery
   PR #155 delivering PR #154 and the 0.80.8 product tree), entry `/assets/index-DLvfceph.js`,
   `indexSha256 96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; served `index.html` hash
-  matches `release.json`; production verification PASS (publish run 50134254185).
+  matches `release.json`; production verification PASS (publish run 50134254185). Re-read 2026-12-19:
+  still `0.80.9-197cb0430310`, unchanged.
 - Fifteen directories are real: `releases/0.80.9-197cb0430310` (served), `0.80.7-1c20684eb8f5`
   (rollback predecessor), `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`,
   `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,

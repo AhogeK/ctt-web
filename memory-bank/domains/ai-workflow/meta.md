@@ -50,15 +50,20 @@ evidence, resource ownership, read-only boundaries.
 
 ## Verification baseline
 
-- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-17**
+- Checked against source — This repo's own rules, scripts and tooling · last content change **2026-12-19**
   (`AGENTS.md` §5 fresh CI/PR/release status queries, post-merge master push run watcher, lane run-id
-  handoff; `docs/dev-handbook.md` §4.10; `ai-workflow` practices/principles P1; earlier 2026-12-16:
-  PR hygiene workflow + fixed roles, Renovate release-age config, exact `minimumReleaseAgeExclude`
-  allow-list, system-clock rule, owner sweep)
+  handoff; `AGENTS.md` §4 gate list rewritten to the gates CI actually runs (`126b21f`) and the merge
+  checklist count regex widened to allow leading whitespace (`6117d7c`); `docs/dev-handbook.md` §4.10;
+  `ai-workflow` practices/principles P1; earlier 2026-12-16: PR hygiene workflow + fixed roles, Renovate
+  release-age config, exact `minimumReleaseAgeExclude` allow-list, system-clock rule, owner sweep)
 - Coverage — Commit/branch procedure against `AGENTS.md` §2.1/§2.2 and the actual git history; verification recipes
   run; the `.sisyphus/` helper scripts and test-account registry read directly
 - Known drift — `scenarios.md` S11 still says "refresh line count" for `index.yaml`; current AGENTS §1.1 and
   the index header say paths only (no line counts). Fix on next scenarios edit.
+- Resolved — the gate-list fix is complete: `AGENTS.md` states the gates CI actually runs (`126b21f`) and
+  **PR #160 merged 2026-12-18T16:40:50Z** (`49473f6`) widened the CI format scope to the whole product
+  tree, excluded the `AGENT_ONLY_PATHS` from the formatter and reformatted the 11 product files —
+  `pnpm exec vp fmt --check .` on `develop` is green (611 files).
 
 This is the one domain whose "source" is not a product artifact but the working process itself, so
 its baseline moves whenever the rules in `AGENTS.md` move.
