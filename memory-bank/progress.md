@@ -44,28 +44,13 @@
 - 原文 → `archives/2026-12-16-progress-trim-5.md`。
 
 ## SonarQube Cloud 接入（2026-12-16 · P7.9 收口）
-- **owner 侧完成**：org `ahogek`（Free 计划、无支付方式）；GitHub App 仅授权 `ctt-web` 仓库；项目
-  `AhogeK_ctt-web`（公开）AutoScan 零配置 ⇒ 无 `SONAR_TOKEN`、无 CI/工作流改动、无 `sonar-project.properties`。
-- **首轮分析**：63k LOC · 117 open issues（Overall code）· 重复率 8.9% · 覆盖率暂无数据 · 安全评级 C ·
-  1 条分析 warning · 质量门禁未计算；推送自动分析，PR 新推送同跑。详见开发计划 P7.9。
-- **剩余分诊（2026-12-16 复核）**：29 OPEN = 28 a11y（25 `Web:InputWithoutLabelCheck`、2 `Web:S6853`、
-  1 `Web:S6845`，主要按 false positive 分诊）+ 1 `jssecurity:S8705`；新代码重复率 0.0%。
+- 原文 → `archives/2026-12-18-progress-trim.md`。
 
 ## 依赖收口 #70/#83 · master 同步 #86/#84（2026-12-16）
-- **PR #83（`734160e`）**：`eslint-plugin-oxlint` `~1.97.0 → ~1.98.0`（devDependency，本地门禁绿，24h 门满足）。
-- **PR #70（`af0d787`）**：`eslint-plugin-playwright` `2.12.2 → 2.12.3`（devDependency；等满 pnpm 内置
-  `minimumReleaseAge` 24h 门，18:47Z 通过；本地门禁绿）。
-- **PR #86（master `d2849dc`）**：master 只同步 develop 依赖清单（`package.json` + `pnpm-lock.yaml`）；
-  master 全量 CI 绿 13m19s、SonarCloud 检查通过、`check-master-clean` 通过、与 develop 字节一致。
-- **PR #84（master `d7dedd8`）**：`docs/dev-handbook.md` 补 SonarCloud AutoScan 说明；AutoScan 已在 PR/push 生效。
-- **无生产重发布**：仅 devDependencies，bundle 未变。
-- **Renovate 队列**：#72/#85 已合入 develop；#101/#102/#103 经 #116 精确 release-age allow-list 后合入（见下）。
+- 原文 → `archives/2026-12-18-progress-trim.md`。
 
 ## vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）
-- **PR #91（`d544fc8`）**：`vue-router` `5.4.0` → `5.7.1`；移除 Renovate hold 规则（回 vue ecosystem 组）；pnpm 12.29.0 见 #87。
-- **根因/修法**：vue-router 5.5.0 将 scroll restoration 由内存 Map 改为 sessionStorage（同 URL reload 恢复滚动）；
-  `e2e/landing/composition.spec.ts` 加 `loadFreshPage`（reload 前 `scrollTo(0,0)`，断言未改），已核实 reveal 渲染正确。
-- **验证（PR head）**：frozen install · peers · type-check · unit 156 文件/1932 · lint · i18n · build · e2e 205 ✓。
+- 原文 → `archives/2026-12-18-progress-trim.md`。
 
 ## 依赖合并 #72/#85 · 依赖更新 #101–#103（2026-12-16）
 - **PR #72（`d1da021`）**：`@lucide/vue` 1.91.0 → 1.92.0；**PR #85（`cd8ff39`）**：`tw-animate-css` 1.4.0 → 1.5.0；
@@ -172,20 +157,38 @@
   （frozen install / peers / type-check / build / unit 2006 / lint / check:i18n / format:check）。
 - **#157 `lighthouse` 13.8.0→13.9.0**（merge `b959785`，同上）：上游 13.9.0 无破坏性变更条目，依赖差异
   全为传递依赖；但 **`@lhci/cli@0.17.0` 精确钉 `lighthouse: 13.8.0`**，CI 门禁仍跑 13.8.0 ⇒ 直接升级
-  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— **未完成**，截至 2026-12-19 无
-  对应 PR。
-- **门禁清单说谎已修**：AGENTS.md `126b21f` 把门禁条目改成 CI 实际执行的七项（`vp check` CI 不跑）。
-  PR #160 合并前实测 `vp fmt --check .`：145 个格式命中 = 134 个 AI 目录文件 + 11 个会进 master 的产品
-  文件（CI 的 format 从来只查 `src/`）。
-- **配置侧也已修**：**PR #160（2026-12-18T16:40:50Z 合并，`49473f6`）** 把 CI format 步扩到全产品树、
-  在 `vite.config.ts` 排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒ `vp fmt --check .` 现 611 文件全绿。
-- **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 改用允许行首空白的正则，与
-  `scripts/check-pr-hygiene.mjs` 的 `/^\s*[-*+]\s+\[\s\]/` 对齐（原 `grep -c '^- \[ \]'` 会漏掉 Renovate
-  的 ` - [ ] <!-- rebase-check -->`）。Renovate PR 另有两个陷阱：fixed roles 必须补评论、rebase 框只能
-  改写成陈述句，且合并前要当场重查未勾项。
-- **发布现状**：生产 `0.80.9-197cb0430310`（2026-12-19 复核未变）；tag → Jenkins → 部署 → 验证 → 自动
+  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— **未完成**：PR #162 已开，发布年龄门
+  到 2026-12-18T23:13Z，17:12Z 仍未合并（详见下节）。
+- **门禁清单说谎已修**：AGENTS.md `126b21f` 列 CI 七项（`vp check` CI 不跑）；#160 前实测 145 命中 =
+  134 AI 目录 + 11 产品文件；PR #160（`49473f6`）已修配置，见下节。
+- **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 用允许行首空白的正则对齐 hygiene 脚本
+  （原 `grep -c '^- \[ \]'` 漏 Renovate 的 ` - [ ] <!-- rebase-check -->`）。Renovate PR：fixed roles 补评论、
+  rebase 框改写陈述句，合并前当场重查。
+- **发布现状**：生产 `0.80.9-197cb0430310`（2026-12-18T17:12Z 复核未变）；tag → Jenkins → 部署 → 验证 → 自动
   GitHub Release 的链路已实证（`v0.80.9`，publish run 50134254185 success）。**未完成**：宿主级 MTU 永久
   修复 —— 容器 eth0 1400 仍是运行时临时设置（重启回到 1500），恢复命令在 `docs/release.md` §2 item 3。
+
+## 第二批合并、钩子与 CPU 纪律（2026-12-18 UTC）
+- **#158/#159 已合入 develop**：`@tanstack/vue-query` 5.108.7→5.108.8（`7635c3e`，`query-core` 同版，
+  上游 `build/` 逐字节相同、只有 package.json 版本不同、无新传递依赖）；`vue-tsc` 3.4.2→3.4.3
+  （`d910b86`，`@volar/*` 2.4.34）。**TS7 前置仍未满足**：两包 peer 仍 `typescript: <7`，TS 精确 6.0.3。
+- **#160 已合入**（`49473f6`，16:40Z）：CI format 改成 `vp fmt --check .`（611 文件），`vite.config.ts`
+  从 `scripts/check-master-clean.mjs` 导入 `AGENT_ONLY_PATHS` 供 fmt/lint 共用，11 个产品文件纯格式修正；
+  `vp check` 首次 exit 0，lint 覆盖 584→585 未削弱。
+- **#161 已合入**（`5acf3fd`，16:57Z）：删除死 `staged` 配置；生效链路只剩 `simple-git-hooks` →
+  `pnpm lint-staged`（`src/**` 仍拦、AI 目录放行）。本 clone `core.hooksPath` 清为未设置、删
+  `.vite-hooks/`、设 `vp.hooks.disabled=true`。
+- **#162 未完成**：`@lhci/cli` 0.18.0 让门禁跑 lighthouse 13.9.0，PR #162 已开并评审 APPROVE（GitHub
+  无 review 记录），但 0.18.0 发布于 2026-12-17T23:13Z、24h 门到 2026-12-18T23:13Z ⇒ 未合并、
+  门禁仍跑 13.8.0；不绕过门、不加 `minimumReleaseAgeExclude`。
+- **Renovate body 反复恢复 rebase 框**（#158 出现，Main 改回陈述句后未再变）：合并前当场跑
+  `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'` 重查。
+- **CPU 纪律（AGENTS.md `70feecb`）**：重型门禁（`test:lighthouse` 4 profile×3 含 puppeteer、unit/e2e/
+  build/type-check）用 `nice -n 10` 起步，同一时刻只跑一个、不并行；评审 Lighthouse 变更优先便宜证据
+  （require.resolve 版本、tarball 对比、diff、peers check），缺口才本地重跑。事件：用户投诉 CPU 100%，
+  长期 84% 是用户 Chrome tab renderer（非我们），但我们的 Lighthouse 重跑也在吃多核，随后停掉。
+- **0.80.10 阶段交付未完成**：develop `25fd2b9` 已 bump 0.80.10；master PR #165（head `8b55fe7`）
+  17:08Z 开、仍 OPEN/BLOCKED、CI in progress；生产仍 0.80.9-197cb0430310。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

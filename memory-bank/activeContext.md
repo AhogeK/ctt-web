@@ -6,27 +6,47 @@
   （未删配置键 / CLI flag / audit id，`engines.node >=22.19` 不变），依赖差异全为传递依赖
   （`trace_engine 0.0.72`、`devtools-protocol`、`puppeteer-core 26.2.0`、`speedline-core 1.5.0`、
   `tldts-icann 7.6.9`）。
-- **LHCI 仍钉 lighthouse 13.8.0 ⇒ 直接升级对门禁是惰性的（2026-12-18）**：`@lhci/cli@0.17.0` 依赖
-  `lighthouse` 的**精确**版本 `13.8.0`（npm registry 已核），且 LHCI 从自己的 pnpm 隔离树解析它 ⇒
-  `pnpm test:lighthouse` 仍执行 13.8.0，PR #157 对门禁**无影响**。真正生效需 `@lhci/cli` 升到 `0.18.0`
-  （钉 `lighthouse: 13.9.0`）—— **该升级尚未合入**（截至 2026-12-19 无对应 PR；Renovate 队列现存 #158
-  `@tanstack/vue-query` 与 #159 `vue-tsc` 未合），不得声称门禁已跑 13.9.0。
+- **第二批依赖已合入（2026-12-18T16:58/17:05Z）**：#158 `@tanstack/vue-query` 5.108.7→5.108.8
+  （merge `7635c3e`，`query-core` 同版；上游 `build/` 产物与 5.108.7 逐字节相同、仅 package.json
+  版本不同、无新传递依赖）；#159 `vue-tsc` 3.4.2→3.4.3（merge `d910b86`，`@volar/*` 2.4.34）——
+  细节 → `techContext.md`。
+- **TS7 前置仍未满足（2026-12-18 复核）**：`@volar/typescript@2.4.34` 与 `@volar/language-service@2.4.34`
+  的 peer 仍是 `typescript: <7`（pnpm-lock.yaml 已核）⇒ TypeScript 保持精确 6.0.3，不得声称 TS7 可用。
+- **LHCI 0.18 待发布年龄门 · 未合并**：PR #162（`chore/lhci-0.18`，head `50412c2`）把 `@lhci/cli` 升到
+  0.18.0（钉 `lighthouse: 13.9.0`）让门禁真跑 13.9.0；已开并评审 APPROVE（GitHub 上无已提交 review）。
+  但 0.18.0 发布于 2026-12-17T23:13Z，pnpm 24h 门到 2026-12-18T23:13Z（查于 17:12Z，尚余约 6h）
+  ⇒ **未合并**；不绕过门、不改 `pnpm-workspace.yaml`（实现者已撤回自动加的 `minimumReleaseAgeExclude`）。
+  门禁仍跑 13.8.0。
 - **门禁清单说谎已修 · 清单与配置都已对齐 CI（2026-12-18）**：AGENTS.md 原把 `vp check` 列为门禁，但它恒红
   —— `vp check` 不带路径参数会扫全仓（含 `skills/`、`memory-bank/` 等 AI 目录），而 CI 的 format 步只查
   `src/`。PR #160 合并前的 develop 树实测 `pnpm exec vp fmt --check .`：**145 个格式命中 = 134 个 AI 目录
   文件 + 11 个会进 master 的产品文件**。AGENTS.md `126b21f`（2026-12-18T16:26Z）把门禁条目改成 CI 实际
   执行的七项并写明 `vp check` **CI 不跑**；**PR #160（2026-12-18T16:40:50Z 合并，`49473f6`）**把 CI
-  format 步扩到全产品树、在 `vite.config.ts` 排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒
-  `vp fmt --check .` 现 611 文件全绿。
+  format 步扩到全产品树、`vite.config.ts` 从 `scripts/check-master-clean.mjs` 导入 `AGENT_ONLY_PATHS`
+  （单一事实源，fmt/lint 共用）、重排那 11 个产品文件 ⇒ `vp fmt --check .` 611 文件全绿；
+  `vp check` 首次 exit 0（lint 584→585 未削弱）。
 - **合并前 checklist 核对命令的假阴性已修（2026-12-18）**：`grep -c '^- \[ \]'` 只锚定行首，漏掉带行首
   空白的项（Renovate 生成的 ` - [ ] <!-- rebase-check -->`）⇒ 返回 0 而实际未清零。AGENTS.md `6117d7c`
   （2026-12-18T16:21Z）改为 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`，与
   `scripts/check-pr-hygiene.mjs` 的判定式 `/^\s*[-*+]\s+\[\s\]/` 对齐。
-- **Renovate PR 的两个流程陷阱（2026-12-18）**：① 缺 fixed roles 评论 —— Renovate 跳过 body/roles 校验，
-  固定角色必须由 owner lane 在**评论**里补；② rebase 框不能勾 —— 勾成 `[x] <!-- rebase-check -->` 会被
-  Renovate 当成 rebase 请求并重写分支，正确做法是把该行**改写为陈述句**；且 Renovate 每次重写 body 都会
-  把 rebase 框加回来 ⇒ 合并前必须**当场重查**未勾项。
-- **生产与发布现状（2026-12-19 复核）**：生产仍是 `0.80.9-197cb0430310`（`curl release.json` 复核未变）；
+- **Renovate PR 的流程陷阱（2026-12-18）**：① 缺 fixed roles 评论必须由 owner lane 在评论里补；
+  ② rebase 框不能勾（勾成 `[x] <!-- rebase-check -->` 会触发 Renovate 重写分支），要改写为陈述句；
+  ③ Renovate 重写 body 时多次把 ` - [ ] <!-- rebase-check -->` 加回（#158 出现过，Main 改回陈述句后
+  未再变）⇒ 合并前当场跑 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'` 重查未勾项。
+- **提交钩子单一链路（PR #161，`5acf3fd`，2026-12-18T16:57:09Z 合并）**：删掉 `vite.config.ts` 的死
+  `staged: { '*': 'vp check --fix' }`（唯一消费者 `vp staged` 从未被调用），生效链路只剩
+  `simple-git-hooks` → `pnpm lint-staged`；实测 `src/**` 仍拦（no-explicit-any red），AI 目录提交放行。
+  本 clone 已把 `core.hooksPath` 从 `.vite-hooks/_` 清为未设置、删 `.vite-hooks/`、设
+  `vp.hooks.disabled=true`（`.git/config`）；细节 → `domains/ai-workflow/practices.md`。
+- **CPU 纪律（AGENTS.md `70feecb`，2026-12-18）**：重型本地门禁（`test:lighthouse` 4 profile×3 次含
+  puppeteer Chrome、unit、e2e、build、type-check）用 `nice -n 10` 起步，同一时刻只跑一个、不并行重型
+  lane；评审 Lighthouse 门禁变更优先便宜证据（require.resolve 版本、tarball 对比、diff、peers check），
+  证据有缺口才本地重跑。事件：用户投诉 CPU 长时间 100% —— 长期 84% 是用户自己 Chrome 某 tab 的
+  renderer（非我们），但当时我们的 Lighthouse 重跑也在吃多核，随后让评审停掉本地重跑。
+- **0.80.10 阶段交付在准备 · 未合并（2026-12-18T17:12Z 回源）**：develop `25fd2b9` bump 0.80.10，
+  master 阶段交付 PR #165（head `8b55fe7`，17:08Z 开）仍 **OPEN/BLOCKED**、CI in progress；
+  含 #156/#157/#158/#159/#160/#161。master 仍 `197cb04`、生产仍 `0.80.9-197cb0430310`。
+- **生产与发布现状（2026-12-18T17:12Z 复核）**：生产仍是 `0.80.9-197cb0430310`（`curl release.json` 复核未变）；
   tag → Jenkins → 部署 → 验证 → 自动建 GitHub Release 的链路已实证（`v0.80.9`，publish run
   50134254185 success，全程无人工步骤）。遗留：Jenkins 容器 eth0 MTU 1400 仍是**运行时临时设置**（容器
   重建 / 重启回到 1500），恢复命令在 `docs/release.md` §2 item 3；宿主级永久 MTU 修复**未做**。

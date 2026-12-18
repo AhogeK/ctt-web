@@ -33,6 +33,10 @@
   `indexSha256 96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; served `index.html` hash
   matches `release.json`; production verification PASS (publish run 50134254185). Re-read 2026-12-19:
   still `0.80.9-197cb0430310`, unchanged.
+- **Pending stage delivery（未完成，2026-12-18T17:12Z 回源）**：develop `25fd2b9` bumps version to
+  0.80.10; master PR #165 (head `8b55fe7`, opened 17:08Z) is OPEN/BLOCKED with CI in progress,
+  delivering #156–#161. Master is still `197cb04` and production `0.80.9-197cb0430310`; nothing for
+  0.80.10 has been published.
 - Fifteen directories are real: `releases/0.80.9-197cb0430310` (served), `0.80.7-1c20684eb8f5`
   (rollback predecessor), `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`,
   `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,

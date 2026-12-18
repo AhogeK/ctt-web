@@ -62,8 +62,12 @@ evidence, resource ownership, read-only boundaries.
   the index header say paths only (no line counts). Fix on next scenarios edit.
 - Resolved — the gate-list fix is complete: `AGENTS.md` states the gates CI actually runs (`126b21f`) and
   **PR #160 merged 2026-12-18T16:40:50Z** (`49473f6`) widened the CI format scope to the whole product
-  tree, excluded the `AGENT_ONLY_PATHS` from the formatter and reformatted the 11 product files —
-  `pnpm exec vp fmt --check .` on `develop` is green (611 files).
+  tree, imported `AGENT_ONLY_PATHS` from `scripts/check-master-clean.mjs` as the single source for
+  fmt/lint exclusions and reformatted the 11 product files — `vp fmt --check .` is green (611 files).
+- 2026-12-18 additions — `AGENTS.md` `70feecb` adds CPU discipline for heavy gates (`nice -n 10`, one at a
+  time, cheap evidence for Lighthouse-gate review); PR #161 (`5acf3fd`) deleted the dead `staged` policy so
+  only `simple-git-hooks` → `pnpm lint-staged` remains (local clone: `core.hooksPath` unset,
+  `.vite-hooks/` removed, `vp.hooks.disabled=true`). Renovate rewrites repeatedly restore the rebase box.
 
 This is the one domain whose "source" is not a product artifact but the working process itself, so
 its baseline moves whenever the rules in `AGENTS.md` move.

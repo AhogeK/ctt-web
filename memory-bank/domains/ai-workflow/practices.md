@@ -60,16 +60,7 @@ await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid=
 Declared CSS is not evidence of what a user sees — gradients, masks, opacity and stacking all change
 the result. Sample the render in the same `tab.run` cell that triggered a transient state.
 
-## When an edit tool corrupts a file
-
-Symptom: the file stops parsing, duplicate blocks appear, or a boundary line is echoed twice. The
-usual origin is **shell/Python string replacement**, which reports success while writing
-valid-looking nonsense (a `[, EMAIL]` sparse array; `{…}` rewritten as `[…]`).
-
-1. Stop patching. Re-read the whole file.
-2. Damaged beyond a single hunk → **rewrite the file in one `write`** with the complete intent.
-3. Re-run the full verification — a silent structural change is what tests are for.
-4. For template-heavy files, prefer one whole-file write over many hunks in the first place.
+> **编辑工具损坏文件的排查步骤** → `archives/2026-12-18-ai-workflow-practices-trim-2.md` ✓
 
 > **浏览器会话语料**（会话启动方式、CDP 用法、profile 清理等 39 行）已归档 →
   [`../../archives/2026-09-30-ai-workflow-browser-sessions.md`](../../archives/2026-09-30-ai-workflow-browser-sessio
@@ -88,18 +79,7 @@ Seeding writes need a SYNC-scoped API key on that account (`POST /v1/auth/api-ke
 `{"scopes":["READ","SYNC"],"expiresAt":null}` → `data.rawKey`); devices need a UUID `deviceId`
 (`COMMON_001` otherwise). Purge when done: `DELETE /auth/api-keys/{id}` then `.../{id}/delete`.
 
-## Proving a lint rule is actually enabled
-
-`vp lint` runs with `--fix`, so a newly added rule can appear to do nothing: it silently rewrites the
-file instead of reporting. Two checks, in this order:
-
-1. **Read-only path proves it is registered** — `vp lint <path>` on a deliberately violating file
-   must print the rule by name and exit 1 (a misnamed rule is accepted silently, so no output means
-   the name or plugin is wrong).
-2. **Fix path proves it is wired into the normal flow** — after `vp lint`, the file is corrected.
-
-Both were needed for `vitest/prefer-to-have-length`: `--fix` reported nothing at all, which looked like "the rule
-is not working" until the assertion turned out to be already rewritten.
+> **lint 规则启用两步探针** → `archives/2026-12-18-ai-workflow-practices-trim-2.md` ✓
 
 ## Proving a CSS change is broken: the SFC style sub-request
 
@@ -177,11 +157,28 @@ is not working" until the assertion turned out to be already rewritten.
   前的 develop 树实测 2026-12-18（`pnpm exec vp fmt --check .`）：**145 个格式命中 = 134 个 AI 目录文件
   + 11 个会进 master 的产品文件**（`README.md`、`docs/*` 5 个、`e2e/auth/oauth-terms-consent.spec.ts`、
   `scripts/*` 3 个、`vitest.config.ts`）—— CI 的 format 步从来只查 `src/`，那 11 个产品文件无人管。
-- **清单与配置都已改成 CI 事实** ✓：AGENTS.md `126b21f`（2026-12-18T16:26Z）把门禁条目改成 CI 实际执行的
-  七项（`vp lint .`、`vp fmt --check <全部产品路径>`、`type-check`、`test:unit`、`build`、`test:e2e`、
-  `check:i18n`），写明 `vp check` **CI 不跑**（扫全仓；type 步是 tsrs type-aware lint，替代不了
-  `vue-tsc --build` 的 SFC 模板类型检查）；**PR #160**（2026-12-18T16:40:50Z 合并，`49473f6`）把 CI format
-  步扩到全产品树、排除 `AGENT_ONLY_PATHS`、重排那 11 个产品文件 ⇒ `vp fmt --check .` 现 611 文件全绿。
+- **清单与配置都已改成 CI 事实** ✓：AGENTS.md `126b21f` 列 CI 实际执行的七项（`vp lint .`、
+  `vp fmt --check <产品路径>`、`type-check`、`test:unit`、`build`、`test:e2e`、`check:i18n`）；`vp check`
+  **CI 不跑**（扫全仓；type 步的 tsrs type-aware lint 替代不了 `vue-tsc --build` 的 SFC 模板检查）。
+  PR #160（`49473f6`，16:40:50Z）把 CI format 扩到全产品树，`vite.config.ts` 从
+  `scripts/check-master-clean.mjs` 导入 `AGENT_ONLY_PATHS`（单一事实源，fmt/lint 共用）、重排 11 个文件
+  ⇒ `vp fmt --check .` 611 文件绿、`vp check` 首次 exit 0（lint 584→585 未削弱）。
+
+## 提交钩子：只有一条生效链路（2026-12-18 ✗✓）
+- 生效链只剩 `simple-git-hooks`（`prepare`）→ `.git/hooks/pre-commit` → `pnpm lint-staged`；
+  `src/**` 走 `vp fmt` + `vp lint --fix`，e2e/单测 spec 同理，commit-msg 走 commitlint。
+- 死配置 `vite.config.ts` 的 `staged: { '*': 'vp check --fix' }` 只被 `vp staged` 读取而无人调用；
+  PR #161（`5acf3fd`，16:57:09Z）删除后 `vp staged` exit 1（`No "staged" config found`）。
+- 本 clone 清理（非入库）：`core.hooksPath` 清为未设置、删 `.vite-hooks/`、`.git/config` 记
+  `vp.hooks.disabled=true`；lint-staged 对 `src/**` 仍拦（no-explicit-any red），AI 目录提交放行。
+
+## CPU 纪律：重型本地门禁（2026-12-18 · `70feecb`）
+- `pnpm test:lighthouse`（4 profile×3 次含 puppeteer Chrome）、`unit`、`e2e`、`build`、`type-check`
+  属重型：本地用 `nice -n 10` 起步，同一时刻只跑一个、不并行重型 lane，残留进程立即停。
+- 评审 Lighthouse 门禁变更优先用便宜证据：`require.resolve`（从 `@lhci/cli` 的 package.json 解析
+  lighthouse 版本）、npm tarball 对比、配置 diff、`pnpm peers check`；证据有缺口才本地重跑完整门禁。
+- 事件：用户投诉 CPU 长时间 100% —— 长期约 84% 是用户自己 Chrome 某 tab 的 renderer（非我们），
+  但我们的 Lighthouse 重跑也在吃多核；随后让评审停掉本地重跑。
 
 ## PR hygiene, stages and release age（2026-12-16 · 2026-12-18 补）
 - Hygiene workflow runs only on master stage-delivery PRs + dispatch; develop PRs incremental/local gates;
@@ -197,4 +194,5 @@ is not working" until the assertion turned out to be already rewritten.
   （`Fixed roles (process record): implementer: X · reviewer: Y`）。
 - **rebase 框不能勾** ✗：勾成 `[x] <!-- rebase-check -->` 会被 Renovate 读成 **rebase 请求**并重写分支；
   正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让 `<!-- rebase-check -->` 标记不出现。
-- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来 ⇒ 合并前那一刻重跑未勾项计数。
+- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来（#158 出现过，被 Main 改回陈述句后
+  未再变）⇒ 合并前那一刻重跑 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`。
