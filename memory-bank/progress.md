@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.9-197cb0430310 live 2026-12-17) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.10-c433f0b9d4a1 live 2026-12-18) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -61,16 +61,7 @@
 - **外部 AGENTS.md 重构获多审阅者独立审查通过**（仓库外 `~/.omp/agent/AGENTS.md`）；
   ctt-web 的 `AGENTS.md` 未因此改动。
 
-## 生产切流 0.80.0-51fa4cfeece9（2026-12-16）
-- **0.80.0-51fa4cfeece9**：entry `/assets/index-B0lu7E9I.js`、`indexSha256 77c10ac1…1a7ba8`、createdAt
-  2026-12-16T10:47:05.273Z；仅依赖升级（#72 `@lucide/vue` 1.92.0、#85 `tw-animate-css` 1.5.0），版本仍 0.80.0。
-  八版在盘，回滚前驱 `0.80.0-c2e1c7a7308b`。
-
-## 生产切流 0.80.1-881ab6ce9afa（2026-12-16）
-- **0.80.1-881ab6ce9afa**：entry `/assets/index-6lFLg-xR.js`、`indexSha256 de7d297b…accfdf`、createdAt
-  2026-12-16T11:20:38.339Z；九版在盘，回滚前驱 `0.80.0-51fa4cfeece9`。内容：版本 0.80.1、a11y 表单标签（#109）、
-  脚本守卫与 Sonar 修复（#107）、仓库卫生（#108）、发布文档（#106）、master 同步（#110）。
-- **SonarCloud UI 分诊**：19 个 OPEN 全部处置（Accept 12 / False positive 7；登记表已随 2026-12-16 SonarCloud 移除而删除）。
+- 0.80.0/0.80.1 早期切流原文 → `archives/2026-12-19-progress-trim.md`。
 
 ## 生产切流 0.80.1-4cc1008d71f8（2026-12-16）
 - **0.80.1-4cc1008d71f8**：master `4cc1008` 合并 PR #117（阶段交付：依赖升级、Renovate release-age
@@ -109,6 +100,21 @@
   `docker build`/`docker run` 加 `--network host`；Jenkins 容器 eth0 MTU 1400 需临时
   `sudo nsenter ...` 设置且重启后必须重做，宿主永久 MTU 修复待做。
 
+## 生产切流 0.80.10-c433f0b9d4a1（2026-12-18）
+- **0.80.10-c433f0b9d4a1**：master `c433f0b9` 合并阶段交付 PR #165（17:21:54Z）；交付 #156–#161、
+  #163 pnpm 12.30.1（`c0d5326`）、#164 `@sentry/*` 11.28.0（`cc47b0d`）、`8ef20bb` pnpm 文档 5 处与
+  `08062b4` 出口 IP 排障 §3.8；版本 0.80.10；entry `/assets/index-BxCVMBwW.js`、
+  indexSha256 `86872558…546e14`、createdAt 2026-12-18T17:42:24.392Z；访问主机十六版在盘、
+  staging `--keep 5`；回滚目标 `0.80.9-197cb0430310`；tag `v0.80.10` → `c433f0b9`；GitHub Release
+  `v0.80.10`（17:43:07Z，非草稿/非预发布）；Jenkins build #11 / publish run 50351188349 attempt 2 success。
+- **出口 IP 事故**：首次发布 SSH 到 dogyun-hk 被拒——出口 IP `183.152.142.171`→`115.209.175.7`
+  （`ipify` 报 212.87.194.248 是另一路径出口，非终端事实），`authorized_keys` 的 `restrict,from=`
+  不匹配；只改 `from=`（密钥不变，备份 `authorized_keys.bak-1797615632`）后重跑成功。已知脆弱点：
+  `from=` 仍为单个动态 IP；`docs/release.md` §3.8 记录诊断与恢复步骤。
+- **#162 未合并等门**：`@lhci/cli` 0.18.0 的 24h 发布年龄门到 2026-12-18T23:13Z；2026-12-19 复核仍
+  OPEN（mergedAt null），门禁仍跑 lighthouse 13.8.0；不绕过门、不加 `minimumReleaseAgeExclude`。
+- **文档**：记录 live release `0.80.10-c433f0b9d4a1`（README、operations、release、security）。
+
 ## 生产切流 0.80.5-1de137848f84（2026-12-17）
 - **0.80.5-1de137848f84**：master `1de1378` 合并阶段交付 PR #140（交付 develop PR #139
   DashboardFilters 自定义范围标签改用共享 `Label` 组件 + 组件测试）；版本 0.80.5；entry
@@ -118,16 +124,7 @@
 - **tag/Release**：annotated tag `v0.80.5` 打在部署 commit `1de1378`，GitHub Release 同名。
 - **文档**：`99ac462` 记录 live release `0.80.5-1de137848f84`（README、operations、release、security）。
 
-## 生产切流 0.80.4-6c9f1ccab679（2026-12-16）
-- **0.80.4-6c9f1ccab679**：master `6c9f1cc` 合并阶段交付 PR #134（移除外部 SonarCloud 集成）与
-  #137（RawKeyDialog 图标渲染与间距修复 + 组件测试）；entry `/assets/index-9efPTTK6.js`、
-  `indexSha256 4edeb518…57a478`、createdAt 2026-12-16T20:12:16.147Z；访问主机 12 版在盘，
-  staging `/srv/ctt-web` 按 `--keep 5` 保留最新 5 版；回滚前驱 `0.80.3-1bc191a2a982`；生产验证 PASS。
-- **tag/Release**：annotated tag `v0.80.4` 打在部署 commit `6c9f1cc`，GitHub Release 同名。
-- **RawKeyDialog / Label**：RawKeyDialog 补 `@lucide/vue` 图标导入并去重复 `mr-2`，补 3 条组件测试；
-  #139（`2a36f0a`，develop）修复 DashboardFilters 自定义范围标签改用共享 `Label` 并补测试，
-  已随 0.80.5 经 master PR #140 发布。
-- **文档**：`0fd29a2` 记录 live release `0.80.4-6c9f1ccab679`（README、operations、release、security）。
+- 0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`。
 
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）
 - **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
@@ -164,9 +161,9 @@
 - **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 用允许行首空白的正则对齐 hygiene 脚本
   （原 `grep -c '^- \[ \]'` 漏 Renovate 的 ` - [ ] <!-- rebase-check -->`）。Renovate PR：fixed roles 补评论、
   rebase 框改写陈述句，合并前当场重查。
-- **发布现状**：生产 `0.80.9-197cb0430310`（2026-12-18T17:12Z 复核未变）；tag → Jenkins → 部署 → 验证 → 自动
-  GitHub Release 的链路已实证（`v0.80.9`，publish run 50134254185 success）。**未完成**：宿主级 MTU 永久
-  修复 —— 容器 eth0 1400 仍是运行时临时设置（重启回到 1500），恢复命令在 `docs/release.md` §2 item 3。
+- **发布现状（2026-12-19 更新）**：生产已 `0.80.10-c433f0b9d4a1`（见上）；**未完成**：宿主级 MTU 永久
+  修复 —— 容器 eth0 1400 仍为运行时临时设置（重启回到 1500），恢复命令在 `docs/release.md` §2 item 3；
+  SSH `from=` 仍是单个动态 IP（出口 IP 事故见上）。
 
 ## 第二批合并、钩子与 CPU 纪律（2026-12-18 UTC）
 - **#158/#159 已合入 develop**：`@tanstack/vue-query` 5.108.7→5.108.8（`7635c3e`，`query-core` 同版，
@@ -187,8 +184,7 @@
   build/type-check）用 `nice -n 10` 起步，同一时刻只跑一个、不并行；评审 Lighthouse 变更优先便宜证据
   （require.resolve 版本、tarball 对比、diff、peers check），缺口才本地重跑。事件：用户投诉 CPU 100%，
   长期 84% 是用户 Chrome tab renderer（非我们），但我们的 Lighthouse 重跑也在吃多核，随后停掉。
-- **0.80.10 阶段交付未完成**：develop `25fd2b9` 已 bump 0.80.10；master PR #165（head `8b55fe7`）
-  17:08Z 开、仍 OPEN/BLOCKED、CI in progress；生产仍 0.80.9-197cb0430310。
+- **0.80.10 阶段交付已完成**：PR #165 已合并并由 tag `v0.80.10` 发布（见「生产切流 0.80.10」）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

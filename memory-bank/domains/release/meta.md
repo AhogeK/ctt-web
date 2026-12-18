@@ -32,16 +32,16 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-19** against `https://ctt.ahogek.com/` (re-read; unchanged since 2026-12-17T19:10Z):
-`release.json` reads `0.80.9-197cb0430310` (commit `197cb04…`, entry `/assets/index-DLvfceph.js`, indexSha256
-`96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; fifteen releases on disk, rollback
-predecessor `0.80.7-1c20684eb8f5`; staging `/srv/ctt-web` retains five newest), the six headers are
+Checked **2026-12-19** against `https://ctt.ahogek.com/` (re-read): `release.json` reads
+`0.80.10-c433f0b9d4a1` (commit `c433f0b9…`, entry `/assets/index-BxCVMBwW.js`, indexSha256
+`86872558…546e14`, createdAt 2026-12-18T17:42:24.392Z; sixteen releases on disk, rollback
+predecessor `0.80.9-197cb0430310`; staging `/srv/ctt-web` retains five newest), the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
-`/manifest.webmanifest` answer 200 with the headers repeated and `Cache-Control: no-cache` and the
-manifest type `application/manifest+json`. The served `index.html` hash matches `release.json`, the
-entry returns 200, the public config returns JSON, SPA fallback returns 200 and unknown assets 404.
-The service worker is
-`active` with a controller. Backups `ctt-server.conf.bak-1797175775` (pre-cutover) and
+`/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
+`application/manifest+json`. The served `index.html` hash matches `release.json`, the entry returns
+200, SPA fallback returns 200 and unknown assets 404. Service-worker controller state is a browser
+observation (last seen `active` with a controller on 0.80.9; not re-probed in this check). Backups
+`ctt-server.conf.bak-1797175775` (pre-cutover) and
 `ctt-server.conf.bak-1797270556` (before the Sentry CSP edit) remain on the host; the PWA locations
 were added in the 2026-12-15 vhost edit. The vhost lives on the host, not in this repo — re-read it
 there (R24) before trusting a config claim after an ops change.
@@ -65,7 +65,9 @@ followed by `v0.80.4` at `6c9f1cc`, `v0.80.5` at `1de1378`, `v0.80.7` at `1c2068
 at `197cb04`; `v0.80.6`/`v0.80.8` were tagged but never deployed. The tag pipeline then became the
 normal deploy path: `0.80.7-1c20684eb8f5` deployed (Release created manually after #145) and
 `0.80.9-197cb0430310` deployed with automatic Release creation (#148) after Jenkins host-network
-MTU fix (#153/#154; transient container eth0 MTU command in `docs/release.md` §2 item 3).
+MTU fix (#153/#154; transient container eth0 MTU command in `docs/release.md` §2 item 3), then
+`0.80.10-c433f0b9d4a1` (docs commit recording 0.80.10) after the egress-IP recovery (§3.8,
+`08062b4`); `#162` remains OPEN/unmerged after the 2026-12-18T23:13Z release-age gate.
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

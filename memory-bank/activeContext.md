@@ -1,3 +1,16 @@
+- **0.80.10 阶段交付 #165 · 生产 0.80.10-c433f0b9d4a1（2026-12-18）**：master `c433f0b9` 合并阶段交付
+  PR #165（2026-12-18T17:21:54Z），交付 #156–#161、#163（pnpm 12.30.1，17:28:09Z 合入）、
+  #164（`@sentry/*` 11.28.0，17:27:20Z 合入）、`8ef20bb`（pnpm 文档 5 处）与 `08062b4`（§3.8）；版本 0.80.10；
+  生产 `0.80.10-c433f0b9d4a1`，commit `c433f0b9d4a10d75c55c183c541aad58b47b80b6`，entry
+  `/assets/index-BxCVMBwW.js`，indexSha256 `86872558…546e14`，createdAt 2026-12-18T17:42:24.392Z；
+  访问主机十六版在盘（staging `--keep 5`），回滚目标 `0.80.9-197cb0430310`；annotated tag `v0.80.10` →
+  `c433f0b9`，GitHub Release `v0.80.10`（17:43:07Z，非草稿/非预发布）；publish run 50351188349
+  attempt 2 success（Jenkins build #11）；生产验证 PASS。
+- **出口 IP 事故与恢复（2026-12-18）**：首次 0.80.10 发布失败根因是构建机 SSH 到 `dogyun-hk` 的出口 IP 从
+  `183.152.142.171` 变为 `115.209.175.7`（`ipify` 报 212.87.194.248 是另一路径出口，非终端事实），
+  `/home/ctt-deploy/.ssh/authorized_keys` 的 `restrict,from=` 拒绝；Main 批准后只改 `from=`（密钥不变，
+  备份 `authorized_keys.bak-1797615632`），重跑成功；恢复步骤见 `docs/release.md` §3.8（`08062b4`）。
+  **已知脆弱点**：`from=` 仍是单个动态 IP，出口 IP 再变会再次被拒；固定 IP/CIDR/堡垒机未做。
 - **依赖升级 #156/#157 合入 develop · 门禁清单与 checklist 命令修正（2026-12-18 UTC）**：两条 Renovate
   PR 于 2026-12-18T16:25Z（本地 2026-12-19 00:25）合入 develop —— #156 `@lucide/vue` 1.93.0→1.94.0
   （merge `774fe10`），评审核验图标面不变（`src/` 共 **62** 个标识：61 个运行时组件 + 1 个纯类型导出，
@@ -12,9 +25,9 @@
   细节 → `techContext.md`。
 - **TS7 前置仍未满足（2026-12-18 复核）**：`@volar/typescript@2.4.34` 与 `@volar/language-service@2.4.34`
   的 peer 仍是 `typescript: <7`（pnpm-lock.yaml 已核）⇒ TypeScript 保持精确 6.0.3，不得声称 TS7 可用。
-- **LHCI 0.18 待发布年龄门 · 未合并**：PR #162（`chore/lhci-0.18`，head `50412c2`）把 `@lhci/cli` 升到
-  0.18.0（钉 `lighthouse: 13.9.0`）让门禁真跑 13.9.0；已开并评审 APPROVE（GitHub 上无已提交 review）。
-  但 0.18.0 发布于 2026-12-17T23:13Z，pnpm 24h 门到 2026-12-18T23:13Z（查于 17:12Z，尚余约 6h）
+- **LHCI 0.18 待发布年龄门 · 未合并（2026-12-19 复核）**：PR #162（`chore/lhci-0.18`，head `50412c2`）把
+  `@lhci/cli` 升到 0.18.0（钉 `lighthouse: 13.9.0`）让门禁真跑 13.9.0；已评审 APPROVE，但 0.18.0 发布于
+  2026-12-17T23:13Z，pnpm 24h 发布年龄门到 2026-12-18T23:13Z；2026-12-19 复核仍 OPEN、mergedAt null
   ⇒ **未合并**；不绕过门、不改 `pnpm-workspace.yaml`（实现者已撤回自动加的 `minimumReleaseAgeExclude`）。
   门禁仍跑 13.8.0。
 - **门禁清单说谎已修 · 清单与配置都已对齐 CI（2026-12-18）**：AGENTS.md 原把 `vp check` 列为门禁，但它恒红
@@ -43,13 +56,9 @@
   lane；评审 Lighthouse 门禁变更优先便宜证据（require.resolve 版本、tarball 对比、diff、peers check），
   证据有缺口才本地重跑。事件：用户投诉 CPU 长时间 100% —— 长期 84% 是用户自己 Chrome 某 tab 的
   renderer（非我们），但当时我们的 Lighthouse 重跑也在吃多核，随后让评审停掉本地重跑。
-- **0.80.10 阶段交付在准备 · 未合并（2026-12-18T17:12Z 回源）**：develop `25fd2b9` bump 0.80.10，
-  master 阶段交付 PR #165（head `8b55fe7`，17:08Z 开）仍 **OPEN/BLOCKED**、CI in progress；
-  含 #156/#157/#158/#159/#160/#161。master 仍 `197cb04`、生产仍 `0.80.9-197cb0430310`。
-- **生产与发布现状（2026-12-18T17:12Z 复核）**：生产仍是 `0.80.9-197cb0430310`（`curl release.json` 复核未变）；
-  tag → Jenkins → 部署 → 验证 → 自动建 GitHub Release 的链路已实证（`v0.80.9`，publish run
-  50134254185 success，全程无人工步骤）。遗留：Jenkins 容器 eth0 MTU 1400 仍是**运行时临时设置**（容器
-  重建 / 重启回到 1500），恢复命令在 `docs/release.md` §2 item 3；宿主级永久 MTU 修复**未做**。
+- **生产与发布现状（2026-12-19 复核）**：生产 `0.80.10-c433f0b9d4a1`；tag → Jenkins → 部署 → 验证 →
+  自动建 GitHub Release 链路继续实证。遗留：Jenkins 容器 eth0 MTU 1400 仍是运行时临时设置（宿主级永久修复
+  **未做**，恢复命令 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个动态 IP（已知脆弱点）。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins
@@ -137,15 +146,7 @@
   live release `bb77de6`；生产验证 PASS。
 - 早期 2026-12-16 依赖/Sonar/vue-router 原文 → `archives/2026-12-16-activeContext-trim-5.md`。
 
-- **生产切流 0.80.1-881ab6ce9afa · a11y/脚本/卫生（2026-12-16）**：`current` → `releases/0.80.1-881ab6ce9afa`
-  （master `881ab6c`、PR #110 同步），entry `/assets/index-6lFLg-xR.js`、`indexSha256 de7d297b…accfdf`、
-  createdAt 2026-12-16T11:20:38.339Z；九版在盘，回滚前驱 `0.80.0-51fa4cfeece9`。含 a11y 表单标签（#109）、
-  脚本守卫与 Sonar 修复（#107）、仓库卫生（#108）、发布文档（#106），版本号 0.80.1。
-
-- **生产切流 0.80.0-51fa4cfeece9 · 依赖升级 #72/#85（2026-12-16）**：`current` → `releases/0.80.0-51fa4cfeece9`
-  （master `51fa4cf`、PR #104 同步），entry `/assets/index-B0lu7E9I.js`、`indexSha256 77c10ac1…`、
-  createdAt 2026-12-16T10:47:05.273Z；八版在盘，回滚前驱 `0.80.0-c2e1c7a7308b`。仅依赖升级
-  （#72 `@lucide/vue` 1.92.0、#85 `tw-animate-css` 1.5.0），版本号仍 0.80.0。细节 → `domains/release/`。
+- 早期 0.80.0/0.80.1 切流原文 → `archives/2026-12-19-activeContext-trim.md`。
 
 - **生产切流 0.80.0-c2e1c7a7308b · 依赖刷新 #75 · 文档同步 #73 与审计（2026-12-15/16）**：
   原文 → `archives/2026-12-16-activeContext-trim-3.md`。
@@ -191,4 +192,5 @@
   0.79.x 发布、P7.7 切流、条款/资料页、旧门禁等原文 ✓。
 - `memory-bank/archives/2026-12-17-ai-workflow-practices-trim.md` — 2026-10-02 测试/截图坑与 2026-09-30
   提交三坑原文（为 2026-12-17 CI 状态规则腾出 practices 200 行上限）✓。
+- `memory-bank/archives/2026-12-19-activeContext-trim.md` — 0.80.0/0.80.1 早期切流与 0.80.10 交付前状态原文 ✓。
 - 归档惯例：维持 200 行上限，溢出即裁剪 ✓。

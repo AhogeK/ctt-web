@@ -146,8 +146,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
 - **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
   PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
-  path now, not an accident. Production still serves `0.80.9-197cb0430310` (re-read 2026-12-19 from
-  `curl -s https://ctt.ahogek.com/release.json`).
+  path now, not an accident. Production serves `0.80.10-c433f0b9d4a1` (published 2026-12-18; re-read
+  2026-12-19 from `curl -s https://ctt.ahogek.com/release.json`; tag `v0.80.10` → `c433f0b9`).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -174,3 +174,18 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   again. The recovery command is in the runbook (`docs/release.md` §2 item 3); the permanent fix (aligning
   the Docker bridge MTU with the `enp3s0` NIC MTU 1400) is **not done** — do not report the MTU problem
   as closed.
+
+## 11. Deploy SSH egress pin (`authorized_keys` `from=`)
+
+- `scripts/publish-access.sh` (and the Jenkins helper on `--network host`) connects from the build
+  host's egress address to `ctt-deploy@206.237.13.41`; `/home/ctt-deploy/.ssh/authorized_keys` pins
+  `restrict,from=<IP>`.
+- On 2026-12-18 the egress IP changed `183.152.142.171` → `115.209.175.7`; the first 0.80.10 publish
+  failed with `Permission denied (publickey)` until `from=` was updated (key unchanged; backup
+  `authorized_keys.bak-1797615632`). Recovery procedure: `docs/release.md` §3.8 (`08062b4`).
+- The sshd log on `dogyun-hk` is authoritative for the address; an IP-echo service may take another
+  path (`ipify` returned 212.87.194.248, not the terminal fact).
+- **Open — fragility:** `from=` still names a single dynamic IP; the next change rejects the key
+  again. A fixed address, narrow CIDR or fixed-address bastion has not been set up.
+- **#162 is OPEN/unmerged** (`@lhci/cli` 0.18.0 → lighthouse 13.9.0; 24h gate 2026-12-18T23:13Z,
+  re-checked 2026-12-19); the Lighthouse gate still runs 13.8.0. Do not bypass the release-age gate.

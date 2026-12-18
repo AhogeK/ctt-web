@@ -77,3 +77,14 @@ inherited set. Re-add all six there, then verify that route alone before re-chec
 2. Re-apply the Jenkins container `eth0` MTU 1400 (transient across restarts) and confirm
    `Jenkinsfile` passes `--network host` to `docker build` and `docker run`.
 3. Do not move or delete the failed tag; fix forward under a new version and tag.
+
+## S11. Tag deploy fails with `Permission denied (publickey)` after an egress IP change
+
+1. Check the Jenkins console for `Permission denied (publickey)` from `publish-access.sh`; production
+   still serves the previous release and no GitHub Release was created.
+2. Read the rejected source address from the sshd log on `dogyun-hk` — it is authoritative. An
+   IP-echo service is only a cross-check (egress is destination-dependent).
+3. Back up `authorized_keys`, change only `from=` on the single `ctt-web-deploy` line (key and
+   `restrict` unchanged), verify non-interactively, then re-run the same workflow/tag. Full procedure:
+   `docs/release.md` §3.8.
+4. Known fragility: `from=` still pins one dynamic IP; the next egress change rejects the key again.

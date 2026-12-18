@@ -28,22 +28,22 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.9-197cb0430310` (master `197cb04`, stage-delivery
-  PR #155 delivering PR #154 and the 0.80.8 product tree), entry `/assets/index-DLvfceph.js`,
-  `indexSha256 96ab4858…438407`, createdAt 2026-12-17T19:08:59.338Z; served `index.html` hash
-  matches `release.json`; production verification PASS (publish run 50134254185). Re-read 2026-12-19:
-  still `0.80.9-197cb0430310`, unchanged.
-- **Pending stage delivery（未完成，2026-12-18T17:12Z 回源）**：develop `25fd2b9` bumps version to
-  0.80.10; master PR #165 (head `8b55fe7`, opened 17:08Z) is OPEN/BLOCKED with CI in progress,
-  delivering #156–#161. Master is still `197cb04` and production `0.80.9-197cb0430310`; nothing for
-  0.80.10 has been published.
-- Fifteen directories are real: `releases/0.80.9-197cb0430310` (served), `0.80.7-1c20684eb8f5`
-  (rollback predecessor), `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`,
-  `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
-  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
-  `0.78.3-725cb9696062` (rollback targets, newest first); `0.80.6` and `0.80.8` were never
-  deployed. The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host
-  keeps every transported one.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.10-c433f0b9d4a1` (master `c433f0b9`,
+  stage-delivery PR #165 delivering #156–#161, #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0,
+  `8ef20bb` docs and `08062b4` egress-IP runbook), entry `/assets/index-BxCVMBwW.js`,
+  `indexSha256 86872558…546e14`, createdAt 2026-12-18T17:42:24.392Z; served `index.html` hash and
+  entry checked 2026-12-19 (match, entry 200). Tag `v0.80.10` → `c433f0b9`; GitHub Release
+  `v0.80.10` (17:43:07Z, not draft, not prerelease); publish run 50351188349 attempt 2 success
+  (Jenkins build #11).
+- **#162** (`@lhci/cli` 0.18.0 → lighthouse 13.9.0) is **OPEN/unmerged** (2026-12-19 re-check:
+  mergedAt null); 24h release-age gate closed 2026-12-18T23:13Z; the gate still runs 13.8.0.
+- Sixteen directories are real: `releases/0.80.10-c433f0b9d4a1` (served), `0.80.9-197cb0430310`
+  (rollback predecessor), `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
+  `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
+  `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
+  `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
+  first); `0.80.6` and `0.80.8` were never deployed. The staging root `/srv/ctt-web` retains the
+  five newest (`--keep 5`); the access host keeps every transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -109,6 +109,15 @@
   entry `/assets/index-DLvfceph.js`, `indexSha256 96ab4858…438407`. Fifteen releases on disk;
   rollback predecessor `0.80.7-1c20684eb8f5`; production verification PASS. First tag-triggered
   deploy whose GitHub Release was created automatically (`v0.80.9`).
+- **`0.80.10-c433f0b9d4a1`** (2026-12-18T17:42:24.392Z) — stage-delivery PR #165 (`c433f0b9`)
+  delivering #156–#161, #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0, `8ef20bb` pnpm docs and
+  `08062b4` §3.8; version 0.80.10; entry `/assets/index-BxCVMBwW.js`, `indexSha256 86872558…546e14`.
+  Sixteen releases on disk; rollback predecessor `0.80.9-197cb0430310`; production verification PASS.
+  First publish attempt failed on SSH egress IP change (`183.152.142.171` → `115.209.175.7`); only
+  `from=` in `authorized_keys` was updated (key unchanged, backup `authorized_keys.bak-1797615632`),
+  rerun succeeded (Jenkins build #11, publish run 50351188349 attempt 2). `ipify` answered
+  212.87.194.248 (another path, not the terminal fact). Annotated tag `v0.80.10` and GitHub Release
+  `v0.80.10` (not draft/prerelease). **Known fragility:** `from=` remains a single dynamic IP.
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -140,9 +149,10 @@
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
-  `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310` (docs `99ac462` records 0.80.5; `0fd29a2`
-  records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
-  with stage-delivery PRs; current docs record 0.80.9)
+  `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1` (docs `99ac462`
+  records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
+  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.10; `08062b4`
+  added the egress-IP recovery runbook §3.8)
 
 ## Error reporting (Sentry)
 

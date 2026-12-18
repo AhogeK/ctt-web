@@ -19,7 +19,7 @@
 | i18n          | Vue I18n                               | 11.5.2       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
-| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.29.0      |
+| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.30.1      |
 | Design System | DESIGN.md                              | Linear-style |
 
 ## Dev Toolchain (Vite+ Unified)
@@ -41,8 +41,8 @@
   depends on `lighthouse` at the **exact** version `13.8.0`, and LHCI resolves it from its own pnpm-isolated
   tree — so `pnpm test:lighthouse` runs **13.8.0** even with the direct `13.9.0` devDependency (PR #157).
   PR #162 (`chore/lhci-0.18`, head `50412c2`) bumps `@lhci/cli` to `0.18.0` (pins `lighthouse: 13.9.0`),
-  but was **OPEN, not merged** at 2026-12-18T17:12Z: published 2026-12-17T23:13Z, so the pnpm 24h
-  `minimumReleaseAge` gate closes 2026-12-18T23:13Z. Do not bypass it or add `minimumReleaseAgeExclude`;
+  but is **OPEN, not merged** (re-checked 2026-12-19: `mergedAt` null): published 2026-12-17T23:13Z,
+  24h `minimumReleaseAge` gate closes 2026-12-18T23:13Z. Do not bypass it or add `minimumReleaseAgeExclude`;
   the gate stays on 13.8.0 until #162 merges (review APPROVE is not a GitHub review record).
 - **`pnpm check:i18n`** — scans app source for Chinese literals, compares the en/zh catalogue key sets and
   rejects hard-coded `en-US` date formatting (`scripts/check-i18n.mjs`); run it after every migration batch.
@@ -56,20 +56,15 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-18, PR #101–#103/#117/#156–#159): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ reload
+- Snapshot (2026-12-18/19, PR #101–#103/#117/#156–#164): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ reload
   restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n 11.5.2, vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.11.0 (core 8.4.4000, vitest 5.1.2), @lucide/vue **1.94.0**, jest-dom 8.0.0,
   jsdom 31.3.0, typescript 6.0.3 exact, vue-tsc 3.4.3 (@volar/* 2.4.34),
   @tanstack/vue-query 5.108.8 (query-core same), eslint-plugin-oxlint ~1.98.0, playwright 2.12.3,
-  pnpm 12.29.0, `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for
-  #101–#103). Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
-  - **`vite-plus` / `vite` left its prerelease** (`1.0.0-rc.0` → **`1.1.0`**, 2026-10-09): `-L` takes this
-    package's latest even across prerelease boundaries. Readiness probes miss it when the server binds
-    `[::1]` only — probe `localhost`, not `127.0.0.1`. Evidence history → `archives/2026-12-18-techContext-trim-2.md`.
-  - **@vueuse/core 15 removed `useNow`'s `interval` option** — replaced by `scheduler?: (cb: Fn) => Pausable`. The
-    countdown in `AchievementsView.vue` now passes `scheduler: (cb) => useIntervalFn(cb, 60_000)`. Grep for
-    `interval:` on the next VueUse bump; type-check is what surfaced it, tests could not (the view's spec mocks
-    `useNow` wholesale, so a dead clock would still pass).
+  pnpm 12.30.1, `@sentry/vue` + `@sentry/vite-plugin` 11.28.0 (#164), `minimumReleaseAge` 24h (Renovate
+  #114 `1 day`+`strict`, #116 exact allow-list for #101–#103). Notes that survive every `vp update -L`
+  (numbers move with the toolchain, the rules do not):
+  - Vite-plus prerelease jump and `@vueuse` `useNow` option removal → `archives/2026-12-19-techContext-trim.md`.
   - **typescript 6.0.3 exact** — `-L` installs 7.x every run (re-confirmed 2026-09-25/10-09/10-18/10-27
     ⇒ re-pin `pnpm add -D typescript@6.0.3 --save-exact`). Empirically re-tested in an isolated
     worktree off `origin/develop` on **2026-12-16** with **typescript 7.0.2** and **vue-tsc 3.4.2**
@@ -99,7 +94,13 @@
     `lighthouse` 13.8.0→13.9.0: no breaking-change entry, transitive-only delta, but LHCI keeps the gate on
     13.8.0. #158 `@tanstack/vue-query` 5.108.7→5.108.8 (`query-core` same): upstream `build/` byte-identical,
     only `package.json` version differs, no new transitives. #159 `vue-tsc` 3.4.2→3.4.3 (`@volar/*` 2.4.34):
-    TS7 peer prerequisite still unmet (above).
+    TS7 peer prerequisite still unmet (above). #163 `pnpm` 12.29.0→12.30.1 and #164 `@sentry/*` 11.28.0
+    (both merged 2026-12-18: `c0d5326`/`cc47b0d`) → `packageManager` `pnpm@12.30.1`.
+  - **Deploy SSH egress pin (2026-12-18 incident)** — the build host's SSH egress IP to `dogyun-hk` changed
+    `183.152.142.171` → `115.209.175.7`; `/home/ctt-deploy/.ssh/authorized_keys` is `restrict,from=<IP>`,
+    so the first 0.80.10 publish failed until `from=` was updated (key unchanged, backup
+    `authorized_keys.bak-1797615632`; procedure `docs/release.md` §3.8). `ipify` answered 212.87.194.248
+    (another path). **Known fragility:** `from=` names one dynamic IP; fixed IP/CIDR/bastion not in place.
   - Playwright bumps need `pnpm exec playwright install chromium` (verified 2026-10-09, 1.63→1.64);
     1.64.0→1.64.1 keeps chromium 1248, so no reinstall (`playwright-core/browsers.json`), and
     2026-10-27 `vp update -L` left @playwright/test at 1.64.1.
