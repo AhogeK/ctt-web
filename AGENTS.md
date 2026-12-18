@@ -118,7 +118,9 @@
   checklist 勾选、finding 清零。
 - **合并前 checklist 必须清零（硬规则）**：合并任何 PR 前，正文每一项都是 `[x]`，或该条已删掉、
   改写为“不适用/已由 X 完成”；不得留下一个永远勾不上的项（例如 develop PR 上的“master gate green”）。
-  合并前用 `gh pr view N --json body | grep -c '^- \[ \]'` 核对为 0 才执行 merge。
+  合并前用 `gh pr view N --json body | grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'` 核对为 0 才执行 merge
+  （必须允许行首空格：Renovate 生成的 ` - [ ] <!-- rebase-check -->…` 带缩进，只锚定行首会假阴性返回 0；
+  脚本 `scripts/check-pr-hygiene.mjs` 的判定式是 `/^\s*[-*+]\s+\[\s\]/`，两者必须一致）。
   已经带未勾项合并的 PR，事后必须补勾并附证据（CI run 链接、实测输出），或改写说明；不改数据直接重合并
   视为事故。
 - 合并到 `master`：master 阶段交付 PR 的完整 CI 与 PR-hygiene workflow 本次 run 必须全绿且
