@@ -59,7 +59,7 @@ The server is the source of truth for sync and statistics. This repository conta
 ### Requirements
 
 - **Node.js** `>=20.19.0 || >=22.12.0`
-- **pnpm** `12.29.0` (pinned in `packageManager`)
+- **pnpm** `12.30.1` (pinned in `packageManager`)
 
 ### Run locally
 

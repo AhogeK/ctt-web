@@ -83,7 +83,7 @@ stale lock by hand.
    not trigger it. Tags are immutable: never move, delete or reuse a published tag.
 
 3. **Toolchain in the helper image.** Automated releases run inside the one-shot helper built from
-   `deploy/jenkins/Dockerfile`: `node:26-bookworm` (matching CI) with `pnpm@12.29.0`, `git`,
+   `deploy/jenkins/Dockerfile`: `node:26-bookworm` (matching CI) with `pnpm@12.30.1`, `git`,
    `openssh-client`, `curl`, `jq` and `tar`. Manual emergency shells on the build host still load
    Node from nvm because `ssh host 'command'` does not source `~/.zshrc`:
 
@@ -200,7 +200,7 @@ symlink.
    triggers: only the workflow starts it. It validates `TAG` against
    `^v[0-9]+\.[0-9]+\.[0-9]+$` and `COMMIT` as 40 lowercase hex characters, checks out the tag's
    tooling, and builds the one-shot helper image from `deploy/jenkins/Dockerfile`
-   (`node:26-bookworm` with `pnpm@12.29.0`, `git`, `openssh-client`, `curl`, `jq`, `tar`).
+   (`node:26-bookworm` with `pnpm@12.30.1`, `git`, `openssh-client`, `curl`, `jq`, `tar`).
 
 4. **The helper container validates and builds the artifact.** The helper runs once with `--rm` as
    `--user 1000:1000` with `-v /srv/ctt-web:/srv/ctt-web` and read-only
