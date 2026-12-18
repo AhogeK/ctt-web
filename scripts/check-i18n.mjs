@@ -131,7 +131,9 @@ async function main() {
 
     const cjk = CJK.exec(source)
     if (cjk) {
-      errors.push(`Chinese literal in ${relative(root, file)}:${lineOf(source, cjk.index)} — move it into src/i18n/locales/`)
+      errors.push(
+        `Chinese literal in ${relative(root, file)}:${lineOf(source, cjk.index)} — move it into src/i18n/locales/`,
+      )
     }
 
     const direct = DIRECT_EN_US.exec(source)

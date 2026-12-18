@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 
 import { PWA_MANIFEST, PWA_REGISTER_TYPE, createWorkboxOptions } from './src/lib/pwa/pwa-policy'
+import { AGENT_ONLY_PATHS } from './scripts/check-master-clean.mjs'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 const packageVersion = JSON.parse(fs.readFileSync(`${rootDir}package.json`, 'utf8')).version as string
@@ -71,9 +72,13 @@ export default defineConfig({
       '**/dist/**',
       '**/dist-ssr/**',
       '**/coverage/**',
-      '.agents/**',
-      '.claude/**',
       '.cursor/**',
+      // Agent-only paths: these never reach `master`, so their formatting is not this tree's
+      // product responsibility — the published branch does not contain them. `.agents/**` and
+      // `.claude/**` were already excluded here for that reason; the rest of the list now joins
+      // them. `scripts/check-master-clean.mjs` is the one place that says which paths are
+      // agent-only, and its list is imported rather than copied, so the two cannot drift apart.
+      ...AGENT_ONLY_PATHS,
       // Lane worktrees are separate checkouts; their copies are neither this tree's source nor
       // this tree's formatting responsibility.
       '.worktrees/**',
@@ -94,9 +99,10 @@ export default defineConfig({
       '**/dist/**',
       '**/dist-ssr/**',
       '**/coverage/**',
-      '.agents/**',
-      '.claude/**',
       '.cursor/**',
+      // The same agent-only paths the formatter skips, for the same reason: they never reach
+      // `master`, so their style is not this tree's product responsibility.
+      ...AGENT_ONLY_PATHS,
       // Lane worktrees are separate checkouts; linting their copies duplicates this tree's run.
       '.worktrees/**',
     ],

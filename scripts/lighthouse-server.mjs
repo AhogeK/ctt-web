@@ -47,8 +47,7 @@ const profile = {
   termsVersion: 'v1',
 }
 
-const yyyyMmDd = (year, month, day) =>
-  `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+const yyyyMmDd = (year, month, day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
 /** Seconds coded on a day of the year: a deterministic workday-like profile, zero on some days. */
 const secondsOn = (dayOfYear) => {
@@ -82,7 +81,9 @@ function buildFixtures() {
   for (let dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek += 1) {
     for (let hour = 0; hour < 24; hour += 1) {
       const averageSeconds =
-        dayOfWeek <= 5 && hour >= 9 && hour <= 19 ? 240 + ((dayOfWeek * 97 + hour * 53) % 1800) : ((hour * 31 + dayOfWeek * 17) % 240)
+        dayOfWeek <= 5 && hour >= 9 && hour <= 19
+          ? 240 + ((dayOfWeek * 97 + hour * 53) % 1800)
+          : (hour * 31 + dayOfWeek * 17) % 240
       if (averageSeconds > 0) weekHourPoints.push({ dayOfWeek, hour, averageSeconds })
     }
   }
@@ -91,7 +92,9 @@ function buildFixtures() {
     const cursor = new Date(now.getTime() - index * 86_400_000)
     return {
       date: yyyyMmDd(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, cursor.getUTCDate()),
-      hourlySeconds: Array.from({ length: 24 }, (_, hour) => (hour >= 8 && hour <= 22 ? ((index * 61 + hour * 43) % 3600) : 0)),
+      hourlySeconds: Array.from({ length: 24 }, (_, hour) =>
+        hour >= 8 && hour <= 22 ? (index * 61 + hour * 43) % 3600 : 0,
+      ),
     }
   })
 
@@ -133,7 +136,7 @@ function buildFixtures() {
       { name: 'Office Linux', seconds: 198_000 },
       { name: 'Unknown device', seconds: 24_000 },
     ],
-    'TIME_OF_DAY': [
+    TIME_OF_DAY: [
       { name: 'Morning', seconds: 214_000 },
       { name: 'Afternoon', seconds: 328_000 },
       { name: 'Evening', seconds: 196_000 },
@@ -272,7 +275,7 @@ function respond(request, response) {
 const api = createServer(respond)
 await new Promise((resolve) => api.listen(0, '127.0.0.1', resolve))
 const address = api.address()
-const apiPort = typeof address === "object" && address ? address.port : 0
+const apiPort = typeof address === 'object' && address ? address.port : 0
 
 await preview({
   configFile: join(root, 'vite.config.ts'),

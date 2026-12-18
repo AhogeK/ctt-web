@@ -79,7 +79,7 @@ export const RouteNames = {
 Defined in `src/types/vue-router.d.ts`. Every available field:
 
 | Field          | Type              | Required | Description                                                                                                                           |
-|----------------|-------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------|
+| -------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`        | `string`          | Yes      | Page title, used for the browser tab and the navigation menu                                                                          |
 | `titleKey`     | `string`          | No       | Message key for the title; when present the tab resolves it in the current language and only falls back to `title` when it is missing |
 | `requiresAuth` | `boolean`         | No       | Whether authentication is required; defaults to `false`                                                                               |
@@ -114,13 +114,13 @@ HTTP Client (apiFetch) → API Functions → Schemas (Zod)
 - **Automatic Bearer token injection**: reads `ctt_access_token` from `localStorage` and sets the `Authorization` header
 - **Global error handling** (the `onResponseError` interceptor in `src/lib/api/instance.ts`):
 
-| Status | Behavior                                                                                                                                                                         |
-|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Status | Behavior                                                                                                                                                                                                                                                                               |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401    | `AUTH_002`/`AUTH_003` refreshes the token and retries; terminal auth codes clear the session, toast, and redirect; resource-level codes (`AUTH_010`, `USER_014`, `AUTH_026`, `AUTH_027`) reach the caller untouched; other 401s clear the access token and dispatch `api:unauthorized` |
-| 403    | Terms-expiry codes queue the request for replay after consent; CSRF codes toast and reload; terminal auth codes redirect; otherwise DEV-only `console.warn` and the error reaches the caller |
-| 404    | DEV-only `console.warn`; the error reaches the caller                                                                                                                                  |
-| 422    | No interceptor branch; the error reaches the caller                                                                                                                                    |
-| 500+   | DEV-only `console.error`; the error reaches the caller                                                                                                                                 |
+| 403    | Terms-expiry codes queue the request for replay after consent; CSRF codes toast and reload; terminal auth codes redirect; otherwise DEV-only `console.warn` and the error reaches the caller                                                                                           |
+| 404    | DEV-only `console.warn`; the error reaches the caller                                                                                                                                                                                                                                  |
+| 422    | No interceptor branch; the error reaches the caller                                                                                                                                                                                                                                    |
+| 500+   | DEV-only `console.error`; the error reaches the caller                                                                                                                                                                                                                                 |
 
 §2.4 is the authority on where an error should be handled: the fetch layer only acts on session-wide failures, and 403/404/5xx never show a generic toast.
 
@@ -341,7 +341,7 @@ const UsersPagedSchema = createPagedResponseSchema(UserSchema)
 ### 3.1 Test infrastructure
 
 | Tool                      | Version | Purpose                                 |
-|---------------------------|---------|-----------------------------------------|
+| ------------------------- | ------- | --------------------------------------- |
 | Vitest                    | 5       | Test runner                             |
 | @vue/test-utils           | 2       | Mounting Vue components                 |
 | @testing-library/vue      | 8       | Semantic assertions                     |
@@ -638,7 +638,7 @@ against the production build it is **54s** with no flakes ✓. **It also stops o
 ### 4.2 Available types
 
 | Type       | Description                                 | Example                                                  |
-|------------|---------------------------------------------|----------------------------------------------------------|
+| ---------- | ------------------------------------------- | -------------------------------------------------------- |
 | `feat`     | New feature                                 | `feat(auth): add token refresh with concurrency control` |
 | `fix`      | Bug fix                                     | `fix(router): preserve query params in redirect`         |
 | `docs`     | Documentation changes                       | `docs: add development handbook`                         |
@@ -714,10 +714,10 @@ left for the next person to wonder about.
 **SonarLint in the editor is not part of this chain.** It runs two analyzers: SonarJS (open source) and
 SonarTypeScript (**closed source**). The latter's `typescript:S…` rules have no open implementation, so:
 
-| Situation | What to do |
-| --- | --- |
-| oxlint has an equivalent rule (`S7760` ↔ `unicorn/prefer-default-parameters`) | Measure the blast radius on the existing code → prove the rule bites with a probe → add it to `lint.rules` |
-| oxlint has no equivalent | **Say so plainly** — never claim coverage; the finding stays unactionable locally |
+| Situation                                                                     | What to do                                                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| oxlint has an equivalent rule (`S7760` ↔ `unicorn/prefer-default-parameters`) | Measure the blast radius on the existing code → prove the rule bites with a probe → add it to `lint.rules`    |
+| oxlint has no equivalent                                                      | **Say so plainly** — never claim coverage; the finding stays unactionable locally                             |
 | The finding is a false positive (e.g. the assertions live in a shared helper) | Configure the rule (`assertFunctionNames`), or suppress one line with `oxlint-disable-next-line` and a reason |
 
 Do not add a heavy dependency to "cover more rules": `eslint-plugin-sonarjs` brings 13 transitive dependencies
@@ -752,15 +752,15 @@ targeting `master` (`opened`, `edited`, `synchronize`, `reopened`, `ready_for_re
 do not trigger it: they use the incremental local gates, and reviewers can run
 `node scripts/check-pr-hygiene.mjs --pr <number>` when needed. Renovate PRs (head branch starting
 with `renovate/`) skip the body structure, checklist and fixed-roles checks; their title and
- assignee rules still apply, and their owner lane records the fixed roles in a comment.
+assignee rules still apply, and their owner lane records the fixed roles in a comment.
 These title, checklist, owner and fixed-role rules are enforced mechanically by the workflow, not
 remembered by convention.
 
 The main agent also keeps the board honest: after every agent completion and periodically, run
 `node scripts/check-pr-hygiene.mjs --sweep` (open PRs; default stale threshold 7 days, override with
 `--stale-days <n>`), plus a sweep of open issues and Projects. Anything without an owner, without
- fixed roles, or left stale is dispatched immediately rather than waiting idle; work that cannot
- continue is closed with a reason.
+fixed roles, or left stale is dispatched immediately rather than waiting idle; work that cannot
+continue is closed with a reason.
 
 ### 4.7 Dependency release age
 
@@ -777,9 +777,9 @@ The main agent also keeps the board honest: after every agent completion and per
   lowercased.
 - Every new Renovate PR is assigned to `["AhogeK"]`; the dependency dashboard is disabled, so the
   assignee is the owner channel.
- - `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
-   with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
-   adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
+- `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
+  with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
+  adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
 - `typescript` stays pinned at exactly `6.0.3` and its Renovate rule stays disabled: testing
   `typescript@7.0.2` against `vue-tsc@3.4.2` (current latest) on 2026-12-16 failed two gates —
   `pnpm peers check` reports `@volar/typescript@2.4.33` / `@volar/language-service@2.4.33` want
@@ -839,11 +839,10 @@ a debugging round each and are worth remembering:
   conditional autofill does. A test that wants the password path must therefore not touch that field,
   and a test that registers a passkey should sign in with the passkey button first.
 
-
 ### 5.1 E2E test infrastructure
 
 | Tool       | Version | Purpose                                |
-|------------|---------|----------------------------------------|
+| ---------- | ------- | -------------------------------------- |
 | Playwright | 1.x     | End-to-end test runner (Chromium only) |
 
 **Key configuration** (`playwright.config.ts`):
@@ -915,7 +914,7 @@ test.describe('Auth flow', () => {
 **Helper functions** (`e2e/utils/auth-helpers.ts`):
 
 | Function                    | Purpose                                            |
-|-----------------------------|----------------------------------------------------|
+| --------------------------- | -------------------------------------------------- |
 | `mockAuthApis(page)`        | Registers the default auth API mocks (9 endpoints) |
 | `loginViaForm(page, creds)` | Signs in by submitting the form                    |
 | `clickLogout(page)`         | Clicks the logout button                           |
@@ -924,7 +923,7 @@ test.describe('Auth flow', () => {
 **Fixture data** (`e2e/fixtures/auth.ts`):
 
 | Constant                | Purpose                                 |
-|-------------------------|-----------------------------------------|
+| ----------------------- | --------------------------------------- |
 | `TEST_USER_ID`          | Standardized test user UUID             |
 | `TEST_USER_EMAIL`       | Test email                              |
 | `TEST_USER_CREDENTIALS` | Email + password used by the login form |
@@ -1011,11 +1010,10 @@ These three are **site-wide conventions**; a new UI does not have to invent them
   and syncs `documentElement.style.colorScheme` ✓ (native scrollbars and form controls follow ✓).
 - Test criterion: with the **app bundle blocked**, the first-frame class is still correct ✓ — without that isolation you cannot tell who set it ✓.
 
-
 ### 6.4 Button hover: spend the energy by "family", not by changing identity
 
 | Family                                                                             | What changes on hover                                                                                                     | What must not change                                                                                                    |
-|------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | **Solid primary button** (`variant="default"`)                                     | **Only `box-shadow` moves**: a 1px brand outline + a settling shadow (the recipe is recorded in the design spec §6 / §10) | **Neither the fill nor the text moves** ✗ — change the fill or the text color and the user reads "a different button" ✗ |
 | **outline family** (`AlertDialogCancel` · badge · picker · settings action button) | **Border color + shadow one step up**                                                                                     | **No background added** ✗                                                                                               |
 | **ghost**                                                                          | Text turns the accent color + one soft glow                                                                               | No background added ✗                                                                                                   |
@@ -1045,7 +1043,7 @@ These three are **site-wide conventions**; a new UI does not have to invent them
 ### 7.1 Structure
 
 | Location                    | Responsibility                                                                                                                                               |
-|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/i18n/locales/en.ts`    | The **source language** messages (English). The structure is the type: every other language pack is type-constrained by it                                   |
 | `src/i18n/locales/zh-CN.ts` | Simplified Chinese messages, typed as `Messages`; a new English key with no match here = **a compile error**                                                 |
 | `src/i18n/locale.ts`        | Reactive state for the current locale, the `ctt.locale` storage key, startup resolution (stored preference > browser language > English), `<html lang>` sync |
@@ -1065,9 +1063,9 @@ and resolve the message **lazily**, otherwise the message stays in the old langu
 ```ts
 const t = (key: string) => i18n.global.t(key)
 
-z
-  .string({ error: () => t('auth.validation.passwordRequired') })
-  .min(1, { error: () => t('auth.validation.passwordRequired') })
+z.string({ error: () => t('auth.validation.passwordRequired') }).min(1, {
+  error: () => t('auth.validation.passwordRequired'),
+})
 ```
 
 `t` must be declared before the schema; pass a function to `error` (Zod 4 calls it on every parse), never the result of `t(…)`.
@@ -1081,8 +1079,7 @@ A format rule must not answer for an empty field: `z.email(…)` runs before `.m
 its format is wrong. Chain the required rule first and pipe the format check after it:
 
 ```ts
-z
-  .string({ error: () => t('auth.validation.emailRequired') })
+z.string({ error: () => t('auth.validation.emailRequired') })
   .min(1, { error: () => t('auth.validation.emailRequired') })
   .pipe(z.email({ error: () => t('auth.validation.invalidEmail') }))
 ```
@@ -1178,14 +1175,14 @@ clickjacking.
 
 Serve these as HTTP response headers from whatever origin serves `dist/`:
 
-| Header | Value |
-| --- | --- |
-| `Content-Security-Policy` | Same directives as the meta tag, **plus** the bare `https://hcaptcha.com` origin in `frame-src` and `frame-ancestors 'none'` |
-| `X-Frame-Options` | `DENY` (for clients that never learned `frame-ancestors`) |
-| `X-Content-Type-Options` | `nosniff` |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` — the OAuth callback carries tokens for a moment, so never leak the full URL to a third party |
-| `Permissions-Policy` | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` — nothing in the interface asks for these, so injected code cannot |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (HTTPS deployments only) |
+| Header                      | Value                                                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`   | Same directives as the meta tag, **plus** the bare `https://hcaptcha.com` origin in `frame-src` and `frame-ancestors 'none'`                                                       |
+| `X-Frame-Options`           | `DENY` (for clients that never learned `frame-ancestors`)                                                                                                                          |
+| `X-Content-Type-Options`    | `nosniff`                                                                                                                                                                          |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin` — the OAuth callback carries tokens for a moment, so never leak the full URL to a third party                                                    |
+| `Permissions-Policy`        | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()` — nothing in the interface asks for these, so injected code cannot |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (HTTPS deployments only)                                                                                                                     |
 
 A reverse proxy that serves `dist/` should add them itself; nginx:
 

@@ -37,12 +37,12 @@ Everything is open source and free to self-host.
 
 ## What you get
 
-| **The dashboard** | **The workspace** |
-| :--- | :--- |
-| **See your time** — summary cards, daily and long-term trends, heatmaps, language/project/IDE distributions, time-of-day views, and recent sessions. | **Filter with context** — inspect a date range, one device, or one IDE; the active view stays in the URL. |
-| **Spot patterns** — compare periods, follow your streak, and see when and where your best work happens. | **Manage devices and keys** — check last activity and last-used IDE, revoke devices, and create scoped API keys with optional expiry. |
-| **Keep momentum** — browse achievement ladders and compare on the multi-dimension leaderboard. | **Sign in securely** — email/password or GitHub OAuth, two-factor verification with recovery codes, passkeys, password reset, email verification, and profile controls. |
-| **Make it yours** — English and 简体中文, with light, dark, and system themes, and a reduced-motion option. | **Own your data** — see every signed-in session and revoke one or a whole client at once, export everything as one JSON file, read exactly what is stored in your browser at [/privacy](docs/architecture.md#legal-pages), and run the whole stack yourself; no paid tiers or feature locks. |
+| **The dashboard**                                                                                                                                    | **The workspace**                                                                                                                                                                                                                                                                            |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **See your time** — summary cards, daily and long-term trends, heatmaps, language/project/IDE distributions, time-of-day views, and recent sessions. | **Filter with context** — inspect a date range, one device, or one IDE; the active view stays in the URL.                                                                                                                                                                                    |
+| **Spot patterns** — compare periods, follow your streak, and see when and where your best work happens.                                              | **Manage devices and keys** — check last activity and last-used IDE, revoke devices, and create scoped API keys with optional expiry.                                                                                                                                                        |
+| **Keep momentum** — browse achievement ladders and compare on the multi-dimension leaderboard.                                                       | **Sign in securely** — email/password or GitHub OAuth, two-factor verification with recovery codes, passkeys, password reset, email verification, and profile controls.                                                                                                                      |
+| **Make it yours** — English and 简体中文, with light, dark, and system themes, and a reduced-motion option.                                          | **Own your data** — see every signed-in session and revoke one or a whole client at once, export everything as one JSON file, read exactly what is stored in your browser at [/privacy](docs/architecture.md#legal-pages), and run the whole stack yourself; no paid tiers or feature locks. |
 
 ## How it fits together
 
@@ -73,10 +73,10 @@ pnpm dev
 The app expects a running ctt-server. The Vite dev server proxies `/api` to
 `http://localhost:8080/ctt-server`; start the server first, or point the app at another API origin.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api` | API base URL used by the browser client |
-| `VITE_OPERATOR_CONTACT` | unset | Contact address shown in the privacy notice; whoever runs the deployment is the data controller and should set one |
+| Variable                | Default | Purpose                                                                                                            |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_BASE_URL`     | `/api`  | API base URL used by the browser client                                                                            |
+| `VITE_OPERATOR_CONTACT` | unset   | Contact address shown in the privacy notice; whoever runs the deployment is the data controller and should set one |
 
 ```sh
 # .env
@@ -137,18 +137,18 @@ accept a `BASE` variable so a candidate can be checked before it goes live.
 
 ## Development
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the Vite development server |
-| `pnpm build` | Type-check, create a production build, and check the bundle budget |
-| `pnpm preview` | Preview the production build locally |
-| `pnpm test:unit` | Run Vitest unit tests |
-| `pnpm test:coverage` | Run unit tests once and write `coverage/lcov.info` |
-| `pnpm test:e2e` | Run Playwright end-to-end tests (builds the production bundle first) |
-| `pnpm type-check` | Run `vue-tsc` only |
-| `pnpm lint` | Run the configured lint passes |
-| `pnpm format` | Format source files |
-| `pnpm check:i18n` | Check locale coverage and hard-coded strings |
+| Command              | What it does                                                         |
+| -------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`           | Start the Vite development server                                    |
+| `pnpm build`         | Type-check, create a production build, and check the bundle budget   |
+| `pnpm preview`       | Preview the production build locally                                 |
+| `pnpm test:unit`     | Run Vitest unit tests                                                |
+| `pnpm test:coverage` | Run unit tests once and write `coverage/lcov.info`                   |
+| `pnpm test:e2e`      | Run Playwright end-to-end tests (builds the production bundle first) |
+| `pnpm type-check`    | Run `vue-tsc` only                                                   |
+| `pnpm lint`          | Run the configured lint passes                                       |
+| `pnpm format`        | Format source files                                                  |
+| `pnpm check:i18n`    | Check locale coverage and hard-coded strings                         |
 
 For Playwright on a fresh machine, install its Chromium engine once:
 
@@ -160,19 +160,19 @@ VS Code with the **Vue - Official** extension is recommended; disable Vetur if i
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Vue 3 + TypeScript |
-| Build | Vite+ (Vite 8 toolchain) |
-| Routing | Vue Router |
-| Server state | TanStack Query |
-| App state | Pinia |
-| UI | Tailwind CSS 4 + Reka UI + shadcn-vue |
-| Charts | Apache ECharts |
-| Forms | Vee-Validate + Zod |
-| i18n | Vue I18n |
-| Tests | Vitest + Playwright |
-| Package manager | pnpm 12 |
+| Layer           | Technology                            |
+| --------------- | ------------------------------------- |
+| Framework       | Vue 3 + TypeScript                    |
+| Build           | Vite+ (Vite 8 toolchain)              |
+| Routing         | Vue Router                            |
+| Server state    | TanStack Query                        |
+| App state       | Pinia                                 |
+| UI              | Tailwind CSS 4 + Reka UI + shadcn-vue |
+| Charts          | Apache ECharts                        |
+| Forms           | Vee-Validate + Zod                    |
+| i18n            | Vue I18n                              |
+| Tests           | Vitest + Playwright                   |
+| Package manager | pnpm 12                               |
 
 ## Project structure
 

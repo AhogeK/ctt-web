@@ -60,8 +60,12 @@ jobs:
       - name: Lint
         run: pnpm exec vp lint .
 
+      # The gate covers all product paths, not just `src/`: `src/`, `e2e/`, `scripts/`, `docs/`,
+      # `public/`, `.github/`, the documentation and the root configuration files are all product
+      # code that reaches `master`. The agent-only paths are excluded in `vite.config.ts`
+      # (`fmt.ignorePatterns`), so checking the tree from its root is the same set.
       - name: Format check
-        run: pnpm exec vp fmt --check src/
+        run: pnpm exec vp fmt --check .
 
       - name: Type check
         run: pnpm type-check
