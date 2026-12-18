@@ -379,6 +379,11 @@
   含 `skills/`、`memory-bank/` 等 AI 目录（按 `scripts/check-master-clean.mjs` 永不入 master，格式不是产品责任），
   且它的 type 步是 tsrs type-aware lint，不能替代 `vue-tsc --build` 的 SFC 模板类型检查；
   CI 必须看本次 run，失败/取消都不是绿；本地绿不等于 CI 绿。
+- **重型本地门禁与用户共用 CPU**：`pnpm test:lighthouse`（4 profile × 3 次运行，含 puppeteer Chrome）、
+  `pnpm test:unit`、`pnpm test:e2e`、`pnpm build`、`pnpm type-check` 属重型。本地运行要用 `nice -n 10`
+  起步，同一时刻只跑一个重型门禁，不并行派多个重型 lane；发现残留的重型进程立即停。评审验证 Lighthouse
+  门禁变更时，优先用便宜证据（从 `@lhci/cli` 的 package.json 做 `require.resolve` 证明解析到的 lighthouse
+  版本、npm tarball 对比、配置 diff、`pnpm peers check`），除非实现证据有缺口，不本地重跑完整 Lighthouse。
 - 时间/日期结论必须取自系统时钟（`date -u` / JS `Date`），不得凭记忆；讨论门禁/窗口时同时写
   UTC 与本地时间以及剩余小时数。
 - **状态陈述必须当场回源（硬规则）**：关于 CI / PR / release / 队列的任何状态陈述，说话前必须重新查询
