@@ -100,13 +100,13 @@ does not depend on the machine's own theme.
 
 ### Thresholds (P7.4)
 
-| Metric               | Threshold | What it answers                                                        |
-| -------------------- | --------- | ---------------------------------------------------------------------- |
+| Metric               | Threshold | What it answers                                                         |
+| -------------------- | --------- | ----------------------------------------------------------------------- |
 | LCP                  | < 2.5 s   | When the largest above-the-fold element becomes visible                 |
-| CLS                  | < 0.1     | How much content moves after it has been painted                       |
+| CLS                  | < 0.1     | How much content moves after it has been painted                        |
 | INP (product target) | < 200 ms  | Real interaction responsiveness, confirmed with field data (CrUX)       |
 | TBT (gate proxy)     | < 300 ms  | Lab main-thread blocking during the load, with a runner-noise allowance |
-| Accessibility        | ≥ 90      | Lighthouse's accessibility category score for the page                 |
+| Accessibility        | ≥ 90      | Lighthouse's accessibility category score for the page                  |
 
 Lighthouse never receives real user input, so it cannot measure INP. It reports **Total Blocking
 Time**, the lab proxy for the long tasks that hurt INP. A cold hosted runner measured **255 ms on

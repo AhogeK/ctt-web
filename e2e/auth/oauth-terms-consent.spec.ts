@@ -167,5 +167,4 @@ test.describe('OAuth terms consent', () => {
     await expect(dialog).toHaveCount(0)
     expect(harness.acceptCalls()).toBe(1)
   })
-
 })

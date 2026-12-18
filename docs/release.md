@@ -17,13 +17,13 @@
 
 ## 1. Hosts and paths
 
-| Host                  | Path                                                      | Purpose                                                                    |
-| --------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `local-home-ubuntu`   | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout |
-| `local-home-ubuntu`   | `/srv/ctt-web/`                                           | staging root: `releases/<name>/` and a local `current`; mounted into the helper |
+| Host                  | Path                                                      | Purpose                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local-home-ubuntu`   | a temporary clone of `origin/master` at the target commit | `scripts/release.sh`, `git`, Node and pnpm live here; no standing checkout                                                                                            |
+| `local-home-ubuntu`   | `/srv/ctt-web/`                                           | staging root: `releases/<name>/` and a local `current`; mounted into the helper                                                                                       |
 | `local-home-ubuntu`   | `/home/ahogek/.ssh/ctt-web-deploy/`                       | dedicated deploy key (`id_ed25519`) and `known_hosts` for `206.237.13.41`; mounted read-only at `/run/deploy` in the helper, authenticates `ctt-deploy@206.237.13.41` |
-| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/`                | immutable release directory, written by `scripts/publish-access.sh` or the manual `tar` stream |
-| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current`                         | the symlink nginx serves; the only mutable state                           |
+| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/releases/<name>/`                | immutable release directory, written by `scripts/publish-access.sh` or the manual `tar` stream                                                                        |
+| `dogyun-hk` (VM81171) | `/var/www/ctt.ahogek.com/current`                         | the symlink nginx serves; the only mutable state                                                                                                                      |
 
 `<root>` is whatever `--root DIR` or `RELEASE_ROOT` selects. Without either, scripts default to the
 checkout root, which is convenient for local dry runs and is gitignored. **The two real roots are
@@ -81,6 +81,7 @@ stale lock by hand.
    The push triggers `.github/workflows/publish.yml`, which calls Jenkins; see §3.1. The workflow
    must already be on `master` before the tag push; a tag pushed before the workflow is merged does
    not trigger it. Tags are immutable: never move, delete or reuse a published tag.
+
 3. **Toolchain in the helper image.** Automated releases run inside the one-shot helper built from
    `deploy/jenkins/Dockerfile`: `node:26-bookworm` (matching CI) with `pnpm@12.29.0`, `git`,
    `openssh-client`, `curl`, `jq` and `tar`. Manual emergency shells on the build host still load
@@ -111,6 +112,7 @@ stale lock by hand.
    `--network host` in `Jenkinsfile` covers only the helper image build and helper container; it
    does not change the Jenkins container's own `eth0`. A permanent host-level fix (aligning the
    Docker bridge MTU with the `enp3s0` NIC MTU 1400) is still pending.
+
 4. **Both roots and the dedicated deploy key must exist before the first automated publish.** The
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
    on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
@@ -128,6 +130,7 @@ stale lock by hand.
    helper logs in as user `ctt-deploy` at `206.237.13.41`, never as `root`; the setup commands above
    may use the operator's existing root login. The vhost already points `root` at
    `/var/www/ctt.ahogek.com/current`.
+
 5. **Transport routes.** The automated helper connects explicitly to `ctt-deploy@206.237.13.41`
    with the dedicated key mounted at `/run/deploy` and the `known_hosts` entry for `206.237.13.41`;
    it uses no `dogyun-hk` alias or Host block. The manual emergency transport in §3.3 can run from a
@@ -469,21 +472,21 @@ Fourteen releases followed: the first twelve were built from `origin/master` and
 the manual clone-and-`tar` path (§3.3), and `0.80.7`/`0.80.9` used the tag-triggered pipeline
 (§3.1):
 
-| Release               | `createdAt` (UTC)      | Carried                                                                                                                    |
-| --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser              |
-| `0.79.1-27bab0f216ea` | `2026-12-14T16:26:45Z` | hCaptcha follows the interface language; full product name in the auth views; Renovate config; dependency security updates |
-| `0.79.2-0e33e4e042bf` | `2026-12-14` (UTC)     | version bump only                                                                                                          |
-| `0.79.3-4e2de7d00564` | `2026-12-14` (UTC)     | Sentry ingest origin added to `connect-src` in the meta tag and vhost; version bump                                        |
-| `0.80.0-f8c72b5f9eb8` | `2026-12-14T19:49:42Z` | PWA (prompt-updated service worker caching only the build); Sentry localhost guard (#60); daily quota 429 copy (#61); Lighthouse gate stabilization (#65); dependency updates (#62/#63/#66/#67/#68); master sync (#69) |
-| `0.80.0-c2e1c7a7308b` | `2026-12-15T15:31:02Z` | Dependency refresh (#75; vue-router held at 5.4.0 for #77); docs sync (#73); master sync (#78). Version unchanged at 0.80.0 per the dependency-upgrade policy because the release is dependency-only |
-| `0.80.0-51fa4cfeece9` | `2026-12-16T10:47:05Z` | Dependency upgrades only (#72 `@lucide/vue` 1.92.0, #85 `tw-animate-css` 1.5.0); master sync (#104). Version unchanged at 0.80.0 per the dependency-upgrade policy because the release is dependency-only |
-| `0.80.1-881ab6ce9afa` | `2026-12-16T11:20:38Z` | Version bump to 0.80.1; a11y form labels (#109); script guard and Sonar hardening (#107); repo hygiene (#108); release docs (#106); master sync (#110) |
-| `0.80.1-4cc1008d71f8` | `2026-12-16T12:28:25Z` | Stage-delivery PR #117: dependency upgrades (`@lucide/vue` 1.93.0, vite-plus 1.11.0), Renovate release-age safeguards and the PR hygiene guard. Version unchanged at 0.80.1 |
-| `0.80.3-1bc191a2a982` | `2026-12-16T15:19:00Z` | Stage-delivery PR #132 (`1bc191a`): product changes through 0.80.3 — SonarCloud on master only, resend-verification hCaptcha token, API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles; docs refresh; version 0.80.3 |
-| `0.80.4-6c9f1ccab679` | `2026-12-16T20:12:16Z` | Stage-delivery PRs #134 and #137 (`6c9f1cc`): external SonarCloud integration removed from the delivery pipeline; API-key RawKeyDialog icon rendering and spacing fix with component tests; release runbook updates; version 0.80.4 |
-| `0.80.5-1de137848f84` | `2026-12-16T20:48:59Z` | Stage-delivery PR #140 (`1de1378`) delivering develop PR #139: DashboardFilters custom-range labels render with the shared `Label` component, with component tests; version 0.80.5 |
-| `0.80.7-1c20684eb8f5` | `2026-12-17` | Stage-delivery PR #144 (`1c20684`): retry-safe tag-triggered release pipeline (Jenkins URL normalization/host pin, helper stdin fix, staging re-run cleanup); version 0.80.7. First tag-triggered production deploy; its workflow release step failed without repo context, so the GitHub Release was created manually as a stopgap |
+| Release               | `createdAt` (UTC)      | Carried                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0.79.0-b44a0cba1bdd` | `2026-12-13T17:35:35Z` | opt-in error reporting; landing-page capability count corrected to 34; `rollback.sh` usage matches its parser                                                                                                                                                                                                                                                                                                                                                                           |
+| `0.79.1-27bab0f216ea` | `2026-12-14T16:26:45Z` | hCaptcha follows the interface language; full product name in the auth views; Renovate config; dependency security updates                                                                                                                                                                                                                                                                                                                                                              |
+| `0.79.2-0e33e4e042bf` | `2026-12-14` (UTC)     | version bump only                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `0.79.3-4e2de7d00564` | `2026-12-14` (UTC)     | Sentry ingest origin added to `connect-src` in the meta tag and vhost; version bump                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `0.80.0-f8c72b5f9eb8` | `2026-12-14T19:49:42Z` | PWA (prompt-updated service worker caching only the build); Sentry localhost guard (#60); daily quota 429 copy (#61); Lighthouse gate stabilization (#65); dependency updates (#62/#63/#66/#67/#68); master sync (#69)                                                                                                                                                                                                                                                                  |
+| `0.80.0-c2e1c7a7308b` | `2026-12-15T15:31:02Z` | Dependency refresh (#75; vue-router held at 5.4.0 for #77); docs sync (#73); master sync (#78). Version unchanged at 0.80.0 per the dependency-upgrade policy because the release is dependency-only                                                                                                                                                                                                                                                                                    |
+| `0.80.0-51fa4cfeece9` | `2026-12-16T10:47:05Z` | Dependency upgrades only (#72 `@lucide/vue` 1.92.0, #85 `tw-animate-css` 1.5.0); master sync (#104). Version unchanged at 0.80.0 per the dependency-upgrade policy because the release is dependency-only                                                                                                                                                                                                                                                                               |
+| `0.80.1-881ab6ce9afa` | `2026-12-16T11:20:38Z` | Version bump to 0.80.1; a11y form labels (#109); script guard and Sonar hardening (#107); repo hygiene (#108); release docs (#106); master sync (#110)                                                                                                                                                                                                                                                                                                                                  |
+| `0.80.1-4cc1008d71f8` | `2026-12-16T12:28:25Z` | Stage-delivery PR #117: dependency upgrades (`@lucide/vue` 1.93.0, vite-plus 1.11.0), Renovate release-age safeguards and the PR hygiene guard. Version unchanged at 0.80.1                                                                                                                                                                                                                                                                                                             |
+| `0.80.3-1bc191a2a982` | `2026-12-16T15:19:00Z` | Stage-delivery PR #132 (`1bc191a`): product changes through 0.80.3 — SonarCloud on master only, resend-verification hCaptcha token, API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles; docs refresh; version 0.80.3                                                                                                                                                                                                                          |
+| `0.80.4-6c9f1ccab679` | `2026-12-16T20:12:16Z` | Stage-delivery PRs #134 and #137 (`6c9f1cc`): external SonarCloud integration removed from the delivery pipeline; API-key RawKeyDialog icon rendering and spacing fix with component tests; release runbook updates; version 0.80.4                                                                                                                                                                                                                                                     |
+| `0.80.5-1de137848f84` | `2026-12-16T20:48:59Z` | Stage-delivery PR #140 (`1de1378`) delivering develop PR #139: DashboardFilters custom-range labels render with the shared `Label` component, with component tests; version 0.80.5                                                                                                                                                                                                                                                                                                      |
+| `0.80.7-1c20684eb8f5` | `2026-12-17`           | Stage-delivery PR #144 (`1c20684`): retry-safe tag-triggered release pipeline (Jenkins URL normalization/host pin, helper stdin fix, staging re-run cleanup); version 0.80.7. First tag-triggered production deploy; its workflow release step failed without repo context, so the GitHub Release was created manually as a stopgap                                                                                                                                                     |
 | `0.80.9-197cb0430310` | `2026-12-17T19:08:59Z` | Stage-delivery PR #155 (`197cb04`) delivering PR #154 and the 0.80.8 product tree: Jenkins `docker build` and helper on `--network host` for the MTU 1400/1500 mismatch (#153); localized dashboard date picker (#146/#151); publish workflow Release repo context and rerun idempotence (#145/#148); first-visit locale regression coverage (#147/#149); vue ecosystem patch updates (#150); version 0.80.9. First tag-triggered deploy whose GitHub Release was created automatically |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
@@ -677,19 +680,19 @@ incident.
 
 Write these into the release record (issue, changelog or handoff) for both publish and rollback:
 
-| Field                             | Collectible             | How to capture it                                                                   |
-| --------------------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| version and sha                   | staging or serving root | the summary above, or `cat <root>/releases/<release>/release.json`                  |
-| entry fingerprint                 | staging or serving root | `entry:` in the summary, or `cat <root>/releases/<release>/release.json`            |
-| artifact summary                  | staging or serving root | the `index.html` and referenced-asset hashes from the §3.1 snippet                  |
-| served path                       | production              | `readlink /var/www/ctt.ahogek.com/current` and the served `/release.json`           |
-| page, asset and API checks        | production              | the `curl` outputs from [operations.md](operations.md) §3                           |
-| browser result                    | production              | the route you loaded, its console errors (none expected) and the entry it requested |
-| served fingerprint equals `entry` | production              | the `entry` production returns, compared with `release.json`                        |
-| release tag and GitHub Release    | GitHub                  | `git ls-remote --tags origin "v<version>"` and the Release URL; tag points at deployed `commit` |
-| workflow run and Jenkins build    | GitHub Actions / Jenkins | `gh run view <id>` for `publish.yml` and the `ctt-web-prod` build URL from the queue/build poll         |
-| publish and verification output   | Jenkins console         | `publish-access.sh` output (`published <release> to ctt-deploy@206.237.13.41`) and external `/release.json`, entry `200`, `/` `200` + six headers |
-| auto-rollback result (if any)     | Jenkins console         | pre-flip cleanup / staging restore, or post-flip rollback target and verified previous `/release.json`          |
+| Field                             | Collectible              | How to capture it                                                                                                                                 |
+| --------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| version and sha                   | staging or serving root  | the summary above, or `cat <root>/releases/<release>/release.json`                                                                                |
+| entry fingerprint                 | staging or serving root  | `entry:` in the summary, or `cat <root>/releases/<release>/release.json`                                                                          |
+| artifact summary                  | staging or serving root  | the `index.html` and referenced-asset hashes from the §3.1 snippet                                                                                |
+| served path                       | production               | `readlink /var/www/ctt.ahogek.com/current` and the served `/release.json`                                                                         |
+| page, asset and API checks        | production               | the `curl` outputs from [operations.md](operations.md) §3                                                                                         |
+| browser result                    | production               | the route you loaded, its console errors (none expected) and the entry it requested                                                               |
+| served fingerprint equals `entry` | production               | the `entry` production returns, compared with `release.json`                                                                                      |
+| release tag and GitHub Release    | GitHub                   | `git ls-remote --tags origin "v<version>"` and the Release URL; tag points at deployed `commit`                                                   |
+| workflow run and Jenkins build    | GitHub Actions / Jenkins | `gh run view <id>` for `publish.yml` and the `ctt-web-prod` build URL from the queue/build poll                                                   |
+| publish and verification output   | Jenkins console          | `publish-access.sh` output (`published <release> to ctt-deploy@206.237.13.41`) and external `/release.json`, entry `200`, `/` `200` + six headers |
+| auto-rollback result (if any)     | Jenkins console          | pre-flip cleanup / staging restore, or post-flip rollback target and verified previous `/release.json`                                            |
 
 A release record without the fingerprint and the served `current` value is not verifiable: it names
 neither the build nor the directory. Attach the `release.json`, the `index.html`/asset hashes,

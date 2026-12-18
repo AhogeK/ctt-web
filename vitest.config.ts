@@ -19,13 +19,7 @@ export default mergeConfig(
         reporter: ['text-summary', 'lcovonly'],
         reportsDirectory: './coverage',
         include: ['src/**/*.{ts,vue}'],
-        exclude: [
-          'src/**/__tests__/**',
-          'src/test/**',
-          'src/**/*.test.ts',
-          'src/**/*.spec.ts',
-          'src/**/*.d.ts',
-        ],
+        exclude: ['src/**/__tests__/**', 'src/test/**', 'src/**/*.test.ts', 'src/**/*.spec.ts', 'src/**/*.d.ts'],
       },
     },
     resolve: {
