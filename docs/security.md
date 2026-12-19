@@ -295,15 +295,15 @@ upload source maps is a secret and never enters the bundle.
 
 ### What an event carries
 
-| Field                     | Why it is there                                                                                                         |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `release`                 | `package.json` version plus the short commit (`0.80.9+197cb04`), so two builds of the same version stay distinguishable |
-| `environment`             | The Vite mode (`production` on a release build)                                                                         |
-| Exception and stack trace | What failed, resolved back to the original source through uploaded source maps                                          |
-| Request URL               | Which page failed; URL query parameters are not collected at all                                                        |
-| Browser and OS context    | Reproducing the failure without asking the reader                                                                       |
-| Breadcrumbs               | Recent console messages and failed requests, after scrubbing                                                            |
-| Tags `route` and `source` | Which route and which handler (`vue`, `unhandledrejection`) saw the failure                                             |
+| Field                     | Why it is there                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `release`                 | `package.json` version plus the short commit (`0.80.10+c433f0b`), so two builds of the same version stay distinguishable |
+| `environment`             | The Vite mode (`production` on a release build)                                                                          |
+| Exception and stack trace | What failed, resolved back to the original source through uploaded source maps                                           |
+| Request URL               | Which page failed; URL query parameters are not collected at all                                                         |
+| Browser and OS context    | Reproducing the failure without asking the reader                                                                        |
+| Breadcrumbs               | Recent console messages and failed requests, after scrubbing                                                             |
+| Tags `route` and `source` | Which route and which handler (`vue`, `unhandledrejection`) saw the failure                                              |
 
 Sentry 11 collects user info, cookies, headers, bodies and URL query parameters by default, so the
 initialiser sets `dataCollection` to collect none of them. No code calls `setUser`; session replay,

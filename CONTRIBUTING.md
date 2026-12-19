@@ -17,7 +17,7 @@ pnpm dev
 **Prerequisites:**
 
 - Node.js `^20.19.0 || >=22.12.0`
-- pnpm `12.29.0` (pinned in `packageManager`) — enable it with `corepack enable`
+- pnpm `12.30.1` (pinned in `packageManager`) — enable it with `corepack enable`
 
 ## Code Style
 
