@@ -77,8 +77,9 @@ inherited set. Re-add all six there, then verify that route alone before re-chec
 2. Re-apply the Jenkins container `eth0` MTU 1400 (transient across restarts) and confirm
    `Jenkinsfile` passes `--network host` to `docker build` and `docker run`.
 3. If the publish job fails with `/var/run/docker.sock: permission denied`, the container was
-   rebuilt without `--group-add <host docker gid>` (uid 1000). Temporary: `setfacl -m g:1000:rw
-   /var/run/docker.sock`; durable fix is in the host startup script, not Docker daemon config.
+   rebuilt without `--group-add <host docker gid>` (uid 1000). Startup script is hardened now
+   (2026-12-20); until the container is next rebuilt, apply temporary `setfacl -m g:1000:rw
+   /var/run/docker.sock` and manual MTU 1400.
 4. Do not move or delete the failed tag; fix forward under a new version and tag.
 
 ## S11. Tag deploy fails with `Permission denied (publickey)` after an egress IP change

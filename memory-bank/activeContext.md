@@ -11,9 +11,11 @@
   `permission denied`；同时容器 eth0 MTU 回到 1500（此前修过 1400）。临时修复
   `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter -t <jenkins pid> -n ip link set dev eth0 mtu 1400`，
   再 `gh run rerun 50550962381 --failed` 成功（attempt 1 失败；Jenkins build #13 SUCCESS）。**均未重启**
-  Docker/容器。**未持久化脆弱点**：socket/dockerd 重建后 ACL 失效，容器重建后两项配置都丢；修法应固化进
-  宿主机启动脚本（`--group-add <宿主 docker gid>` + 启动后容器 eth0 MTU 1400），不改 docker daemon
-  全局配置。
+  Docker/容器。**启动脚本已固化（2026-12-20）**：`/home/ahogek/jenkins/docker_start.sh`（备份
+  `.bak-20261220-070909`）加动态 `--group-add $(stat -c %g /var/run/docker.sock)`（gid 999）与幂等
+  MTU-1400 helper（`docker run --rm --network container:jenkins-blueocean --cap-add NET_ADMIN alpine
+  ip link set dev eth0 mtu 1400`）；`bash -n`/`zsh -n` 通过，未改 daemon.json、未重启容器。**当前运行
+  容器仍用旧参数，下次重建前 ACL/MTU 仍需手动维持**。
 - **#162/#166/#167 合并与实测（2026-12-19）**：#162（`e322c60`，22:04:47Z）`@lhci/cli` 0.18.0 合并后
   Lighthouse 门禁真正跑 lighthouse 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
   #166（`f70f0bf`，22:25:33Z）Playwright 1.66.1（Chromium rev 1259→1260，全量 e2e 224 passed）；
@@ -81,8 +83,9 @@
   证据有缺口才本地重跑。事件：用户投诉 CPU 长时间 100% —— 长期 84% 是用户自己 Chrome 某 tab 的
   renderer（非我们），但当时我们的 Lighthouse 重跑也在吃多核，随后让评审停掉本地重跑。
 - **生产与发布现状（2026-12-20 复核）**：生产 `0.80.11-8bc6da566c7b`；tag → Jenkins → 部署 → 验证 →
-  自动建 GitHub Release 链路继续实证。遗留：Jenkins 容器 eth0 MTU 1400 与 docker.sock 组权限仍为运行时
-  临时设置（宿主机启动脚本固化；恢复命令 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个动态 IP。
+  自动建 GitHub Release 链路继续实证。Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400
+  （下次重建生效；当前运行容器仍需手动 ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 仍是
+  单个动态 IP。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins

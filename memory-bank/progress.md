@@ -115,12 +115,12 @@
   `/assets/index-DWtISw3e.js`、indexSha256 `5bbb6c95…2b610d`、createdAt 2026-12-19T23:05:38.763Z；
   访问主机十七版在盘、staging `--keep 5`；回滚目标 `0.80.10-c433f0b9d4a1`；tag `v0.80.11` → `8bc6da56`；
   GitHub Release `v0.80.11`（23:06:19Z，非草稿/非预发布）；Jenkins build #13 / 生产验证 PASS。
-- **发布事故（2026-12-19 05:23 CST）**：Jenkins 容器被 `docker_start.sh` 重建丢失
-  `--group-add <宿主 docker gid>`（uid 1000 `/var/run/docker.sock` permission denied）且 eth0 MTU
-  回 1500（此前修过 1400）；临时 `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter ... ip link
-  set dev eth0 mtu 1400` 后 `gh run rerun 50550962381 --failed` 成功；均未重启 Docker/容器。
-  **未持久化脆弱点**：socket/dockerd 重建后 ACL 失效、容器重建后两项配置都丢；修法固化到宿主机启动
-  脚本（`--group-add` + eth0 MTU 1400），不改 docker daemon 全局配置。
+- **发布事故（2026-12-19 05:23 CST）**：Jenkins 容器被 `docker_start.sh` 重建丢失 `--group-add`
+  （uid 1000 `/var/run/docker.sock` permission denied）且 eth0 MTU 回 1500；临时 `setfacl -m
+  g:1000:rw /var/run/docker.sock` + `nsenter ... ip link set dev eth0 mtu 1400` 后重跑成功（build #13）。
+  **启动脚本已固化（2026-12-20）**：`/home/ahogek/jenkins/docker_start.sh`（备份 `.bak-20261220-070909`）
+  加动态 `--group-add $(stat -c %g /var/run/docker.sock)`（gid 999）与幂等 MTU-1400 helper；`bash -n`/
+  `zsh -n` 通过，未改 daemon.json/未重启容器；当前运行容器仍用旧参数，下次重建前 ACL/MTU 仍手动维持。
 - **实测数据**：Lighthouse 门禁真跑 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
   Playwright 1.66.1 Chromium rev 1259→1260，全量 e2e 224 passed；vue-router 5.7.6 落地页 e2e 40 passed。
 - **#169/#170 只合 develop**：`@tanstack/vue-query` 5.108.9（`745fd0c`）、vite-plus 1.11.1 /

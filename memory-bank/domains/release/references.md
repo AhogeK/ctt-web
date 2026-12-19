@@ -35,7 +35,10 @@
   2026-12-19T23:05:38.763Z; re-read 2026-12-20. Tag `v0.80.11` → `8bc6da56`; GitHub Release `v0.80.11`
   (23:06:19Z, not draft, not prerelease); Jenkins build #13 SUCCESS. First publish attempt failed
   after a `docker_start.sh` container rebuild lost `docker.sock` group access and reset `eth0` MTU
-  to 1500; temporary `setfacl` + `nsenter` MTU 1400 then rerun succeeded.
+  to 1500; temporary `setfacl` + `nsenter` MTU 1400 then rerun succeeded. Startup script hardened
+  2026-12-20 (`/home/ahogek/jenkins/docker_start.sh`, backup `.bak-20261220-070909`): dynamic
+  `--group-add` (gid 999) + idempotent MTU-1400 helper; running container keeps old params until
+  next rebuild, so ACL/MTU remain manually set for now.
 - **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
   79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
   1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
@@ -133,8 +136,9 @@
   `docker_start.sh` (lost `--group-add` → `docker.sock` permission denied; eth0 MTU back to 1500);
   temporary `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter` MTU 1400, then
   `gh run rerun 50550962381 --failed` succeeded (Jenkins build #13). No Docker/container restart.
-  **Known fragility:** the ACL and MTU setting are runtime-only; a rebuilt container/socket loses both
-  again — durable fix lives in the host startup script.
+  Startup script `/home/ahogek/jenkins/docker_start.sh` hardened 2026-12-20 (backup
+  `.bak-20261220-070909`): dynamic `--group-add` (gid 999) + idempotent MTU-1400 helper. The running
+  container keeps old params until next rebuild, so ACL/MTU remain manually set for now.
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed

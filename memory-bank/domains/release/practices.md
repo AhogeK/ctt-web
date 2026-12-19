@@ -175,11 +175,11 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   back at MTU 1500. Temporary recovery (no Docker/container restart): `setfacl -m g:1000:rw
   /var/run/docker.sock` plus `nsenter -t <jenkins pid> -n ip link set dev eth0 mtu 1400`, then rerun
   the failed publish run (build #13 SUCCESS).
-- **Open — both settings are runtime-only.** The socket ACL dies when the socket/dockerd is recreated;
-  a rebuilt container loses both the group membership and the 1400 MTU again. The durable fix is in
-  the host startup script (`--group-add` plus container `eth0` MTU 1400), not in Docker daemon global
-  config (which would affect other production containers). Recovery command: `docs/release.md` §2
-  item 3. Do not report the MTU/socket-group problem as closed.
+- **Startup script hardened (2026-12-20).** `/home/ahogek/jenkins/docker_start.sh` (backup
+  `.bak-20261220-070909`) adds dynamic `--group-add $(stat -c %g /var/run/docker.sock)` (gid 999)
+  and an idempotent MTU-1400 helper (`docker run --rm --network container:jenkins-blueocean
+  --cap-add NET_ADMIN alpine ip link set dev eth0 mtu 1400`); `bash -n`/`zsh -n` pass, no
+  daemon.json change. Running container still needs manual ACL/MTU until next rebuild.
 
 ## 11. Deploy SSH egress pin (`authorized_keys` `from=`)
 
