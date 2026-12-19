@@ -780,6 +780,11 @@ continue is closed with a reason.
 - `pnpm-workspace.yaml` holds the exact `package@version` `minimumReleaseAgeExclude` allow-list
   with rationale comments, and Renovate is disabled for that file. Only the owner's explicit early
   adoption approval adds entries — never global switches, wildcards or whole-package exclusions.
+- **`Packages awaiting approval` is a harmless, expected prompt.** Since `vue-router` 5.7.6 its
+  tarball ships a `skills/` directory, so pnpm 12.11+ lists `vue-router` alongside `qrcode.vue` in
+  the install prompt. The install exits 0, the lockfile does not change and CI is unaffected. Keep
+  the current state: do not run `pnpm approve` — it edits tracked `pnpm-workspace.yaml` and creates
+  symlinks for no functional gain.
 - `typescript` stays pinned at exactly `6.0.3` and its Renovate rule stays disabled: testing
   `typescript@7.0.2` against `vue-tsc@3.4.2` (current latest) on 2026-12-16 failed two gates —
   `pnpm peers check` reports `@volar/typescript@2.4.33` / `@volar/language-service@2.4.33` want
