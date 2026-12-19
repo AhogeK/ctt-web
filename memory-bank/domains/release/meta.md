@@ -32,10 +32,11 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Checked **2026-12-19** against `https://ctt.ahogek.com/` (re-read): `release.json` reads
-`0.80.10-c433f0b9d4a1` (commit `c433f0b9…`, entry `/assets/index-BxCVMBwW.js`, indexSha256
-`86872558…546e14`, createdAt 2026-12-18T17:42:24.392Z; sixteen releases on disk, rollback
-predecessor `0.80.9-197cb0430310`; staging `/srv/ctt-web` retains five newest), the six headers are
+Release identity re-read **2026-12-20** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.11-8bc6da566c7b` (commit `8bc6da56…`, entry `/assets/index-DWtISw3e.js`, indexSha256
+`5bbb6c95…2b610d`, createdAt 2026-12-19T23:05:38.763Z; seventeen releases on disk, rollback
+predecessor `0.80.10-c433f0b9d4a1`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
 `application/manifest+json`. The served `index.html` hash matches `release.json`, the entry returns
@@ -67,7 +68,9 @@ normal deploy path: `0.80.7-1c20684eb8f5` deployed (Release created manually aft
 `0.80.9-197cb0430310` deployed with automatic Release creation (#148) after Jenkins host-network
 MTU fix (#153/#154; transient container eth0 MTU command in `docs/release.md` §2 item 3), then
 `0.80.10-c433f0b9d4a1` (docs commit recording 0.80.10) after the egress-IP recovery (§3.8,
-`08062b4`); `#162` remains OPEN/unmerged after the 2026-12-18T23:13Z release-age gate.
+`08062b4`), then `0.80.11-8bc6da566c7b` (docs commit records 0.80.11). `#162` merged
+2026-12-19T22:04:47Z (`e322c60`, gate runs lighthouse 13.9.0), then #166 Playwright 1.66.1 and #167
+vue 3.5.48/vue-router 5.7.6; #169/#170 merged into develop after 0.80.11 and are not on master.
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

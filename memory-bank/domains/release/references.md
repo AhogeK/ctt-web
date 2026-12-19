@@ -28,17 +28,25 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.10-c433f0b9d4a1` (master `c433f0b9`,
-  stage-delivery PR #165 delivering #156–#161, #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0,
-  `8ef20bb` docs and `08062b4` egress-IP runbook), entry `/assets/index-BxCVMBwW.js`,
-  `indexSha256 86872558…546e14`, createdAt 2026-12-18T17:42:24.392Z; served `index.html` hash and
-  entry checked 2026-12-19 (match, entry 200). Tag `v0.80.10` → `c433f0b9`; GitHub Release
-  `v0.80.10` (17:43:07Z, not draft, not prerelease); publish run 50351188349 attempt 2 success
-  (Jenkins build #11).
-- **#162** (`@lhci/cli` 0.18.0 → lighthouse 13.9.0) is **OPEN/unmerged** (2026-12-19 re-check:
-  mergedAt null); 24h release-age gate closed 2026-12-18T23:13Z; the gate still runs 13.8.0.
-- Sixteen directories are real: `releases/0.80.10-c433f0b9d4a1` (served), `0.80.9-197cb0430310`
-  (rollback predecessor), `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
+- `GET https://ctt.ahogek.com/release.json` — `0.80.11-8bc6da566c7b` (master `8bc6da5`,
+  stage-delivery PR #171 delivering #162 `@lhci/cli` 0.18.0, #166 Playwright 1.66.1, #167 vue 3.5.48
+  / vue-router 5.7.6), entry `/assets/index-DWtISw3e.js`,
+  `indexSha256 5bbb6c95924cf0253e4e7a8c4442a204801ecb52397ff4cceb077b5db62b610d`, createdAt
+  2026-12-19T23:05:38.763Z; re-read 2026-12-20. Tag `v0.80.11` → `8bc6da56`; GitHub Release `v0.80.11`
+  (23:06:19Z, not draft, not prerelease); Jenkins build #13 SUCCESS. First publish attempt failed
+  after a `docker_start.sh` container rebuild lost `docker.sock` group access and reset `eth0` MTU
+  to 1500; temporary `setfacl` + `nsenter` MTU 1400 then rerun succeeded.
+- **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
+  79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
+  1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
+  merged develop only 22:49Z: vue-query 5.108.9 (`745fd0c`), vite-plus 1.11.1/core 8.4.4001
+  (`4a4ccd9`) — not on master; vue-query 5.108.9 ships with the next stage delivery.
+- **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
+  `qrcode.vue` under "Packages awaiting approval"; exit 0, lockfile unchanged, no CI impact. Decision:
+  keep as-is, do not run `pnpm approve` (it edits tracked `pnpm-workspace.yaml` and creates symlinks).
+- Seventeen directories are real: `releases/0.80.11-8bc6da566c7b` (served),
+  `0.80.10-c433f0b9d4a1` (rollback predecessor), `0.80.9-197cb0430310`,
+  `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
   `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
   `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
   `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
@@ -118,6 +126,15 @@
   rerun succeeded (Jenkins build #11, publish run 50351188349 attempt 2). `ipify` answered
   212.87.194.248 (another path, not the terminal fact). Annotated tag `v0.80.10` and GitHub Release
   `v0.80.10` (not draft/prerelease). **Known fragility:** `from=` remains a single dynamic IP.
+- **`0.80.11-8bc6da566c7b`** (2026-12-19T23:05:38.763Z) — stage-delivery PR #171 (`8bc6da5`)
+  delivering #162/#166/#167; version 0.80.11; entry `/assets/index-DWtISw3e.js`, `indexSha256
+  5bbb6c95…2b610d`. Seventeen releases on disk; rollback predecessor `0.80.10-c433f0b9d4a1`;
+  production verification PASS. First publish attempt failed after Jenkins container rebuild by
+  `docker_start.sh` (lost `--group-add` → `docker.sock` permission denied; eth0 MTU back to 1500);
+  temporary `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter` MTU 1400, then
+  `gh run rerun 50550962381 --failed` succeeded (Jenkins build #13). No Docker/container restart.
+  **Known fragility:** the ACL and MTU setting are runtime-only; a rebuilt container/socket loses both
+  again — durable fix lives in the host startup script.
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -149,10 +166,10 @@
   memory sync #74 (`5f1455a`); live release since moved to `0.80.0-c2e1c7a7308b`, then
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
-  `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1` (docs `99ac462`
-  records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
-  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.10; `08062b4`
-  added the egress-IP recovery runbook §3.8)
+  `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
+  `0.80.11-8bc6da566c7b` (docs `99ac462` records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956`
+  records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs with stage-delivery PRs;
+  current docs record 0.80.11; `08062b4` added the egress-IP recovery runbook §3.8)
 
 ## Error reporting (Sentry)
 

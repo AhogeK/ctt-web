@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.10-c433f0b9d4a1 live 2026-12-18) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.11-8bc6da566c7b live 2026-12-19) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -77,13 +77,7 @@
 - **SonarCloud 剩余**：29 OPEN（28 a11y label/tabindex 主要 false positive + 1 `jssecurity:S8705`）；
   新代码重复率 0.0%。
 
-## 生产切流 0.80.3-1bc191a2a982（2026-12-16）
-- **0.80.3-1bc191a2a982**：master `1bc191a` 合并 PR #132（阶段交付：SonarCloud 仅 master 工作流、
-  重发验证 hCaptcha token、API key 2FA code、仪表盘降动效与 tooltip 转义、可访问密码显隐切换、
-  文档刷新）；entry `/assets/index-sCrT7EV5.js`、`indexSha256 5fd59875…7526a9`、createdAt
-  2026-12-16T15:19:00.979Z；访问主机 11 版在盘，staging `/srv/ctt-web` 按 `--keep 5` 保留最新
-  5 版；回滚前驱 `0.80.1-4cc1008d71f8`；生产验证 PASS。
-- **文档**：`5dd8956` 记录 live release `0.80.3-1bc191a2a982`（README、operations、release、security）。
+- 0.80.3 切流原文 → `archives/2026-12-20-progress-trim.md`。
 
 ## 生产切流 0.80.9-197cb0430310（2026-12-17）
 - **0.80.9-197cb0430310**：master `197cb04` 合并阶段交付 PR #155（交付 PR #154）；含 0.80.8
@@ -111,20 +105,33 @@
   （`ipify` 报 212.87.194.248 是另一路径出口，非终端事实），`authorized_keys` 的 `restrict,from=`
   不匹配；只改 `from=`（密钥不变，备份 `authorized_keys.bak-1797615632`）后重跑成功。已知脆弱点：
   `from=` 仍为单个动态 IP；`docs/release.md` §3.8 记录诊断与恢复步骤。
-- **#162 未合并等门**：`@lhci/cli` 0.18.0 的 24h 发布年龄门到 2026-12-18T23:13Z；2026-12-19 复核仍
-  OPEN（mergedAt null），门禁仍跑 lighthouse 13.8.0；不绕过门、不加 `minimumReleaseAgeExclude`。
+- **#162（当时未合并）**：2026-12-19 22:04:47Z 已合并（`e322c60`），门禁真跑 lighthouse 13.9.0（见下节）。
 - **文档**：记录 live release `0.80.10-c433f0b9d4a1`（README、operations、release、security）。
 
-## 生产切流 0.80.5-1de137848f84（2026-12-17）
-- **0.80.5-1de137848f84**：master `1de1378` 合并阶段交付 PR #140（交付 develop PR #139
-  DashboardFilters 自定义范围标签改用共享 `Label` 组件 + 组件测试）；版本 0.80.5；entry
-  `/assets/index-DEQoIrak.js`、`indexSha256 c14e821d…61a6ea`、createdAt
-  2026-12-16T20:48:59.167Z；访问主机 13 版在盘，staging `/srv/ctt-web` 按 `--keep 5` 保留最新 5 版；
-  回滚目标 `0.80.4-6c9f1ccab679`；生产验证 PASS。
-- **tag/Release**：annotated tag `v0.80.5` 打在部署 commit `1de1378`，GitHub Release 同名。
-- **文档**：`99ac462` 记录 live release `0.80.5-1de137848f84`（README、operations、release、security）。
+## 生产切流 0.80.11-8bc6da566c7b（2026-12-19 UTC）
+- **0.80.11-8bc6da566c7b**：master `8bc6da5` 合并阶段交付 PR #171（`release/stage-delivery-0811`）；
+  交付 #162 `@lhci/cli` 0.18.0（`e322c60`，22:04:47Z）、#166 Playwright 1.66.1（`f70f0bf`，22:25:33Z）、
+  #167 vue 3.5.48 / vue-router 5.7.6（`e31e95d`，22:25:40Z）；版本 0.80.11；entry
+  `/assets/index-DWtISw3e.js`、indexSha256 `5bbb6c95…2b610d`、createdAt 2026-12-19T23:05:38.763Z；
+  访问主机十七版在盘、staging `--keep 5`；回滚目标 `0.80.10-c433f0b9d4a1`；tag `v0.80.11` → `8bc6da56`；
+  GitHub Release `v0.80.11`（23:06:19Z，非草稿/非预发布）；Jenkins build #13 / 生产验证 PASS。
+- **发布事故（2026-12-19 05:23 CST）**：Jenkins 容器被 `docker_start.sh` 重建丢失
+  `--group-add <宿主 docker gid>`（uid 1000 `/var/run/docker.sock` permission denied）且 eth0 MTU
+  回 1500（此前修过 1400）；临时 `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter ... ip link
+  set dev eth0 mtu 1400` 后 `gh run rerun 50550962381 --failed` 成功；均未重启 Docker/容器。
+  **未持久化脆弱点**：socket/dockerd 重建后 ACL 失效、容器重建后两项配置都丢；修法固化到宿主机启动
+  脚本（`--group-add` + eth0 MTU 1400），不改 docker daemon 全局配置。
+- **实测数据**：Lighthouse 门禁真跑 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
+  Playwright 1.66.1 Chromium rev 1259→1260，全量 e2e 224 passed；vue-router 5.7.6 落地页 e2e 40 passed。
+- **#169/#170 只合 develop**：`@tanstack/vue-query` 5.108.9（`745fd0c`）、vite-plus 1.11.1 /
+  vite-plus-core 8.4.4001（`4a4ccd9`）22:49Z 合入 develop，在 0.80.11 之后、未上 master；运行时依赖
+  vue-query 5.108.9 需下一次阶段交付发布。
+- **pnpm pending-approval 决策**：`vue-router` 5.7.6 tarball 带 `skills/`，pnpm 12.11+ 安装提示
+  "Packages awaiting approval"（`qrcode.vue` 本就如此）；exit 0、lockfile 不变、无 CI 影响 ⇒ 保持现状，
+  不跑 `pnpm approve`（会改 tracked `pnpm-workspace.yaml` 并建 symlink）；记入 dev-handbook §4.7。
+- **文档**：记录 live release `0.80.11-8bc6da566c7b`（README、operations、release、security）。
 
-- 0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`。
+- 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
 
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）
 - **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
@@ -154,16 +161,13 @@
   （frozen install / peers / type-check / build / unit 2006 / lint / check:i18n / format:check）。
 - **#157 `lighthouse` 13.8.0→13.9.0**（merge `b959785`，同上）：上游 13.9.0 无破坏性变更条目，依赖差异
   全为传递依赖；但 **`@lhci/cli@0.17.0` 精确钉 `lighthouse: 13.8.0`**，CI 门禁仍跑 13.8.0 ⇒ 直接升级
-  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— **未完成**：PR #162 已开，发布年龄门
-  到 2026-12-18T23:13Z，17:12Z 仍未合并（详见下节）。
+  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— 当时未完成；#162 已于
+  2026-12-19 合并（见「生产切流 0.80.11」）。
 - **门禁清单说谎已修**：AGENTS.md `126b21f` 列 CI 七项（`vp check` CI 不跑）；#160 前实测 145 命中 =
   134 AI 目录 + 11 产品文件；PR #160（`49473f6`）已修配置，见下节。
 - **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 用允许行首空白的正则对齐 hygiene 脚本
   （原 `grep -c '^- \[ \]'` 漏 Renovate 的 ` - [ ] <!-- rebase-check -->`）。Renovate PR：fixed roles 补评论、
   rebase 框改写陈述句，合并前当场重查。
-- **发布现状（2026-12-19 更新）**：生产已 `0.80.10-c433f0b9d4a1`（见上）；**未完成**：宿主级 MTU 永久
-  修复 —— 容器 eth0 1400 仍为运行时临时设置（重启回到 1500），恢复命令在 `docs/release.md` §2 item 3；
-  SSH `from=` 仍是单个动态 IP（出口 IP 事故见上）。
 
 ## 第二批合并、钩子与 CPU 纪律（2026-12-18 UTC）
 - **#158/#159 已合入 develop**：`@tanstack/vue-query` 5.108.7→5.108.8（`7635c3e`，`query-core` 同版，
@@ -175,9 +179,8 @@
 - **#161 已合入**（`5acf3fd`，16:57Z）：删除死 `staged` 配置；生效链路只剩 `simple-git-hooks` →
   `pnpm lint-staged`（`src/**` 仍拦、AI 目录放行）。本 clone `core.hooksPath` 清为未设置、删
   `.vite-hooks/`、设 `vp.hooks.disabled=true`。
-- **#162 未完成**：`@lhci/cli` 0.18.0 让门禁跑 lighthouse 13.9.0，PR #162 已开并评审 APPROVE（GitHub
-  无 review 记录），但 0.18.0 发布于 2026-12-17T23:13Z、24h 门到 2026-12-18T23:13Z ⇒ 未合并、
-  门禁仍跑 13.8.0；不绕过门、不加 `minimumReleaseAgeExclude`。
+- **#162 已完成**：2026-12-19 22:04:47Z 合并（`e322c60`），门禁真跑 lighthouse 13.9.0（见「生产切流
+  0.80.11」）。
 - **Renovate body 反复恢复 rebase 框**（#158 出现，Main 改回陈述句后未再变）：合并前当场跑
   `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'` 重查。
 - **CPU 纪律（AGENTS.md `70feecb`）**：重型门禁（`test:lighthouse` 4 profile×3 含 puppeteer、unit/e2e/
@@ -185,6 +188,7 @@
   （require.resolve 版本、tarball 对比、diff、peers check），缺口才本地重跑。事件：用户投诉 CPU 100%，
   长期 84% 是用户 Chrome tab renderer（非我们），但我们的 Lighthouse 重跑也在吃多核，随后停掉。
 - **0.80.10 阶段交付已完成**：PR #165 已合并并由 tag `v0.80.10` 发布（见「生产切流 0.80.10」）。
+- **0.80.11 阶段交付已完成**：PR #171 已合并并由 tag `v0.80.11` 发布（见「生产切流 0.80.11」）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

@@ -1,3 +1,30 @@
+- **0.80.11 阶段交付 #171 · 生产 0.80.11-8bc6da566c7b（2026-12-19 UTC）**：master `8bc6da5` 合并阶段
+  交付 PR #171（`release/stage-delivery-0811`），交付 #162（`@lhci/cli` 0.18.0）、#166（`@playwright/test`
+  1.66.1）、#167（vue 3.5.48 / vue-router 5.7.6）；版本 0.80.11；生产 `0.80.11-8bc6da566c7b`，commit
+  `8bc6da566c7b564bf1d493ccfeead9c40bbfea3d`，entry `/assets/index-DWtISw3e.js`，indexSha256
+  `5bbb6c95924cf0253e4e7a8c4442a204801ecb52397ff4cceb077b5db62b610d`，createdAt
+  2026-12-19T23:05:38.763Z；访问主机十七版在盘（staging `--keep 5`），回滚目标
+  `0.80.10-c433f0b9d4a1`；annotated tag `v0.80.11` → `8bc6da56`；GitHub Release `v0.80.11`
+  （23:06:19Z，非草稿/非预发布）；Jenkins build #13 SUCCESS；生产验证 PASS。
+- **0.80.11 发布事故（2026-12-19 05:23 CST）**：Jenkins 容器被 `docker_start.sh` 重建，脚本未传
+  `--group-add <宿主 docker gid>` ⇒ 容器内 jenkins uid 1000 访问 `/var/run/docker.sock` 报
+  `permission denied`；同时容器 eth0 MTU 回到 1500（此前修过 1400）。临时修复
+  `setfacl -m g:1000:rw /var/run/docker.sock` + `nsenter -t <jenkins pid> -n ip link set dev eth0 mtu 1400`，
+  再 `gh run rerun 50550962381 --failed` 成功（attempt 1 失败；Jenkins build #13 SUCCESS）。**均未重启**
+  Docker/容器。**未持久化脆弱点**：socket/dockerd 重建后 ACL 失效，容器重建后两项配置都丢；修法应固化进
+  宿主机启动脚本（`--group-add <宿主 docker gid>` + 启动后容器 eth0 MTU 1400），不改 docker daemon
+  全局配置。
+- **#162/#166/#167 合并与实测（2026-12-19）**：#162（`e322c60`，22:04:47Z）`@lhci/cli` 0.18.0 合并后
+  Lighthouse 门禁真正跑 lighthouse 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
+  #166（`f70f0bf`，22:25:33Z）Playwright 1.66.1（Chromium rev 1259→1260，全量 e2e 224 passed）；
+  #167（`e31e95d`，22:25:40Z）vue 3.5.48 / vue-router 5.7.6（落地页 e2e 40 passed）。
+- **#169/#170 只合入 develop（2026-12-19T22:49Z）**：#169 `@tanstack/vue-query` 5.108.9（`745fd0c`）、
+  #170 vite-plus 1.11.1 / vite-plus-core 8.4.4001（`4a4ccd9`）；均在 0.80.11 版本提交与 master
+  `8bc6da5` 之后，未上 master，属下一次阶段交付；运行时依赖 vue-query 5.108.9 需下一次发布才上线。
+- **pnpm "Packages awaiting approval" 决策（2026-12-19）**：`vue-router` 5.7.6 tarball 带 `skills/`，
+  pnpm 12.11+ 安装时把 `vue-router` 与 `qrcode.vue` 一起列为待批准；exit 0、lockfile 不变、无 CI 影响 ⇒
+  保持现状，**不跑 `pnpm approve`**（会改 tracked `pnpm-workspace.yaml` 并建 symlink）；记为已知无害提示
+  （`docs/dev-handbook.md` §4.7）。
 - **0.80.10 阶段交付 #165 · 生产 0.80.10-c433f0b9d4a1（2026-12-18）**：master `c433f0b9` 合并阶段交付
   PR #165（2026-12-18T17:21:54Z），交付 #156–#161、#163（pnpm 12.30.1，17:28:09Z 合入）、
   #164（`@sentry/*` 11.28.0，17:27:20Z 合入）、`8ef20bb`（pnpm 文档 5 处）与 `08062b4`（§3.8）；版本 0.80.10；
@@ -25,11 +52,8 @@
   细节 → `techContext.md`。
 - **TS7 前置仍未满足（2026-12-18 复核）**：`@volar/typescript@2.4.34` 与 `@volar/language-service@2.4.34`
   的 peer 仍是 `typescript: <7`（pnpm-lock.yaml 已核）⇒ TypeScript 保持精确 6.0.3，不得声称 TS7 可用。
-- **LHCI 0.18 待发布年龄门 · 未合并（2026-12-19 复核）**：PR #162（`chore/lhci-0.18`，head `50412c2`）把
-  `@lhci/cli` 升到 0.18.0（钉 `lighthouse: 13.9.0`）让门禁真跑 13.9.0；已评审 APPROVE，但 0.18.0 发布于
-  2026-12-17T23:13Z，pnpm 24h 发布年龄门到 2026-12-18T23:13Z；2026-12-19 复核仍 OPEN、mergedAt null
-  ⇒ **未合并**；不绕过门、不改 `pnpm-workspace.yaml`（实现者已撤回自动加的 `minimumReleaseAgeExclude`）。
-  门禁仍跑 13.8.0。
+- **LHCI 0.18 已合并（2026-12-19）**：PR #162（`e322c60`，22:04:47Z）合并，门禁真跑 lighthouse 13.9.0；
+  见上「#162/#166/#167 合并与实测」。
 - **门禁清单说谎已修 · 清单与配置都已对齐 CI（2026-12-18）**：AGENTS.md 原把 `vp check` 列为门禁，但它恒红
   —— `vp check` 不带路径参数会扫全仓（含 `skills/`、`memory-bank/` 等 AI 目录），而 CI 的 format 步只查
   `src/`。PR #160 合并前的 develop 树实测 `pnpm exec vp fmt --check .`：**145 个格式命中 = 134 个 AI 目录
@@ -56,9 +80,9 @@
   lane；评审 Lighthouse 门禁变更优先便宜证据（require.resolve 版本、tarball 对比、diff、peers check），
   证据有缺口才本地重跑。事件：用户投诉 CPU 长时间 100% —— 长期 84% 是用户自己 Chrome 某 tab 的
   renderer（非我们），但当时我们的 Lighthouse 重跑也在吃多核，随后让评审停掉本地重跑。
-- **生产与发布现状（2026-12-19 复核）**：生产 `0.80.10-c433f0b9d4a1`；tag → Jenkins → 部署 → 验证 →
-  自动建 GitHub Release 链路继续实证。遗留：Jenkins 容器 eth0 MTU 1400 仍是运行时临时设置（宿主级永久修复
-  **未做**，恢复命令 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个动态 IP（已知脆弱点）。
+- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.11-8bc6da566c7b`；tag → Jenkins → 部署 → 验证 →
+  自动建 GitHub Release 链路继续实证。遗留：Jenkins 容器 eth0 MTU 1400 与 docker.sock 组权限仍为运行时
+  临时设置（宿主机启动脚本固化；恢复命令 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个动态 IP。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins
@@ -91,56 +115,8 @@
   只接收 run id/事件，不接收「等 CI 绿」轮询；用户报告状态立即回源核实并更正记录。
   `domains/ai-workflow/practices.md`、`principles.md` P1、`meta.md` 同步；公共 `~/.omp/agent/AGENTS.md`
   §6 加通用规则。
-- **0.80.5 阶段交付 #140（develop #139）· 生产 0.80.5-1de137848f84（2026-12-17）**：master `1de1378`
-  合并阶段交付 PR #140（交付 develop PR #139），修复 DashboardFilters 自定义范围标签改用共享
-  `Label` 组件并补组件测试；版本 0.80.5；生产发布 `0.80.5-1de137848f84`，entry
-  `/assets/index-DEQoIrak.js`、`indexSha256 c14e821d…61a6ea`、createdAt
-  2026-12-16T20:48:59.167Z；访问主机 13 版在盘（staging `--keep 5` 保留最新 5 版），回滚目标
-  `0.80.4-6c9f1ccab679`；已打 annotated tag `v0.80.5` 并建 GitHub Release（部署 commit `1de1378`）；
-  生产验证 PASS。docs `99ac462` 记录线上版本。
-- **0.80.4 阶段交付 #134/#137 · 生产 0.80.4-6c9f1ccab679（2026-12-16）**：master `6c9f1cc` 合并 PR #134
-  （移除外部 SonarCloud 集成）与 #137（RawKeyDialog 图标/间距修复 + 组件测试）；生产发布
-  `0.80.4-6c9f1ccab679`，entry `/assets/index-9efPTTK6.js`、`indexSha256 4edeb518…57a478`、
-  createdAt 2026-12-16T20:12:16.147Z；访问主机 12 版在盘（staging `--keep 5` 保留最新 5 版），
-  回滚前驱 `0.80.3-1bc191a2a982`；已打 annotated tag `v0.80.4` 并建 GitHub Release（部署 commit
-  `6c9f1cc`）；生产验证 PASS。docs `0fd29a2` 记录线上版本。
-- **RawKeyDialog 图标修复 · Label 修复（2026-12-16/17）**：RawKeyDialog 补 `@lucide/vue` 图标导入
-  （AlertTriangle/Check/Copy）并去掉重复 `mr-2`（Button `gap-2` 已负责间距），补 3 条组件测试；
-  已随 0.80.4 发布。#139（`2a36f0a`，develop）修复 DashboardFilters 自定义范围标签未导入共享
-  `Label` 组件，补测试；该修复已随 0.80.5 发布（develop PR #139 → master 阶段交付 PR #140）。
-- **发布 tag/Release 与分支规则（2026-12-17）**：`docs/release.md` §3.7 增加生产验证后在已部署 master
-  commit 上打 annotated tag `v<version>`、推送并建同名 GitHub Release（含 notes）的步骤；tag/Release
-  不可变，禁指向后续仅 CI/文档的 master commit。§2 item 7 明确 `master` 为稳定发布线，单活跃线不建
-  长期 `release/<major>.<minor>`，仅并行维护旧线（hotfix/backport）时建并同样打 tag。AGENTS §6 同步；
-  `v0.80.3` 已在 `1bc191a` 打 annotated tag 并建 GitHub Release。细节 → `domains/release/`。
-- **0.80.3 阶段交付 #132 · 生产 0.80.3-1bc191a2a982（2026-12-16）**：master `1bc191a` 合并 PR #132
-  （阶段交付：SonarCloud 仅 master 工作流、重发验证 hCaptcha token、API key 2FA code、仪表盘降动效与
-  tooltip 转义、可访问密码显隐切换、版本 0.80.3 与文档刷新）；生产发布 `0.80.3-1bc191a2a982`，entry
-  `/assets/index-sCrT7EV5.js`、`indexSha256 5fd59875…7526a9`、createdAt 2026-12-16T15:19:00.979Z；
-  访问主机 11 版在盘（staging `/srv/ctt-web` 按 `--keep 5` 保留最新 5 版），回滚前驱
-  `0.80.1-4cc1008d71f8`；生产验证 PASS。docs `5dd8956` 记录线上版本。
-- **Leaderboard 领域沉淀 · issue #119（2026-12-16）**：决定为 `/leaderboard` 新建独立领域
-  `memory-bank/domains/leaderboard/`（五件套：边界/基线/已知漂移、原则、场景、实践、引用）；捕获 7 维度 ×
-  合法周期矩阵与页面策略（隐 GROWTH、STREAK/ACTIVE_DAYS 去 WEEK、ACTIVE_DAYS 默认 MONTH）、分数单位与
-  `formatScore` 穷尽 switch、GROWTH 语义、非 GROWTH 排除 <=0 分、切榜占位/aria-busy、空榜/缩榜、语言目录、
-  分页/自我跳转与路由陷阱。已更新 `index.yaml`、`domains/README.md`、`backend-contract` 归属指针；基线
-  前端 v0.80.1 / 后端 v0.125.10。已知漂移仅源码注释仍称语言目录为全量词表（行为按默认仅成员榜）。
-  未改源码/文档。
-- **0.80.1 阶段交付 #117 · 生产 0.80.1-4cc1008d71f8（2026-12-16）**：master `4cc1008` 合并 PR #117
-  （阶段交付：依赖升级、Renovate release-age 防护、PR hygiene guard）；生产发布
-  `0.80.1-4cc1008d71f8`，entry `/assets/index-BoqE8YfM.js`、`indexSha256 00a93138…7acec9`、
-  createdAt 2026-12-16T12:28:25.069Z；十版在盘，回滚前驱 `0.80.1-881ab6ce9afa` 保留；生产验证 PASS。
-  首个由阶段交付 PR 发布的版本；docs `bb77de6` 记录线上版本，`b8a26fe` 对齐阶段交付流程。
-- **PR hygiene guard · Renovate 配置 #114–#116（2026-12-16）**：#114 Renovate 描述性 PR 标题、
-  assignee `AhogeK`、`minimumReleaseAge: "1 day"`、`internalChecksFilter: "strict"`；#115
-  `.github/workflows/pr-hygiene.yml` 仅 master 阶段交付 PR + dispatch，`scripts/check-pr-hygiene.mjs`
-  校验标题/四段正文/无未勾项/assignee/fixed roles，配套 AGENTS 与 dev-handbook 规则：固定
-  implementer/reviewer 角色、worker 显式身份/不跨角色、不开 docs/memory-only PR、develop 增量 PR
-  与 master 阶段交付 PR（不叫 sync）、依赖 release-age 精确 allow-list、系统时钟时间规则、owner
-  sweep；#116 为 #101–#103 加精确 `minimumReleaseAgeExclude` allow-list。
-- **依赖更新 #101–#103（2026-12-16）**：#101 `vue-i18n` 11.5.2/`vue-tsc` 3.4.2；#102
-  `vite-plus` 1.11.0（`vite-plus-core` 8.4.4000、`tsrs` 7.1.0-rc.5）；#103 `@lucide/vue` 1.93.0；
-  均合入 develop（12:05–12:10Z）。
+- 0.80.5/0.80.4/0.80.3/0.80.1 发布、tag 规则、Leaderboard、PR hygiene、#101–#103 原文 →
+  `archives/2026-12-20-activeContext-trim.md`。
 - **SonarCloud 剩余分诊 · 文档漂移修复（2026-12-16）**：29 OPEN（28 a11y label/tabindex
   主要按 false positive 分诊 + 1 `jssecurity:S8705`）；新代码重复率 0.0%；docs drift fix `b8a26fe` +
   live release `bb77de6`；生产验证 PASS。

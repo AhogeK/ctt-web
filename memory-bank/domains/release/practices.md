@@ -146,8 +146,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
 - **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
   PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
-  path now, not an accident. Production serves `0.80.10-c433f0b9d4a1` (published 2026-12-18; re-read
-  2026-12-19 from `curl -s https://ctt.ahogek.com/release.json`; tag `v0.80.10` → `c433f0b9`).
+  path now, not an accident. Production serves `0.80.11-8bc6da566c7b` (published 2026-12-19; re-read
+  2026-12-20 from `curl -s https://ctt.ahogek.com/release.json`; tag `v0.80.11` → `8bc6da56`).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -169,11 +169,17 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400`
 - `v0.80.8` failed in that helper image build (#153); fixed forward with `v0.80.9` (#154/#155).
   Never move/delete the failed tag; publish a new version instead.
-- **Open — the host-level fix is still not done.** The container `eth0` MTU 1400 is a **runtime-only**
-  setting: a restarted or rebuilt container comes back at 1500 and the next tag-triggered checkout stalls
-  again. The recovery command is in the runbook (`docs/release.md` §2 item 3); the permanent fix (aligning
-  the Docker bridge MTU with the `enp3s0` NIC MTU 1400) is **not done** — do not report the MTU problem
-  as closed.
+- **Rebuild also resets `docker.sock` access (0.80.11 incident, 2026-12-19).** At 05:23 CST the
+  Jenkins container was rebuilt by `docker_start.sh`, which did not pass `--group-add <host docker
+  gid>`; inside, jenkins uid 1000 got `permission denied` on `/var/run/docker.sock`, and `eth0` came
+  back at MTU 1500. Temporary recovery (no Docker/container restart): `setfacl -m g:1000:rw
+  /var/run/docker.sock` plus `nsenter -t <jenkins pid> -n ip link set dev eth0 mtu 1400`, then rerun
+  the failed publish run (build #13 SUCCESS).
+- **Open — both settings are runtime-only.** The socket ACL dies when the socket/dockerd is recreated;
+  a rebuilt container loses both the group membership and the 1400 MTU again. The durable fix is in
+  the host startup script (`--group-add` plus container `eth0` MTU 1400), not in Docker daemon global
+  config (which would affect other production containers). Recovery command: `docs/release.md` §2
+  item 3. Do not report the MTU/socket-group problem as closed.
 
 ## 11. Deploy SSH egress pin (`authorized_keys` `from=`)
 
@@ -187,5 +193,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   path (`ipify` returned 212.87.194.248, not the terminal fact).
 - **Open — fragility:** `from=` still names a single dynamic IP; the next change rejects the key
   again. A fixed address, narrow CIDR or fixed-address bastion has not been set up.
-- **#162 is OPEN/unmerged** (`@lhci/cli` 0.18.0 → lighthouse 13.9.0; 24h gate 2026-12-18T23:13Z,
-  re-checked 2026-12-19); the Lighthouse gate still runs 13.8.0. Do not bypass the release-age gate.
+- **#162 merged 2026-12-19T22:04:47Z** (`e322c60`): `@lhci/cli` 0.18.0 makes the Lighthouse gate
+  actually run lighthouse 13.9.0 (CI LHR: TBT max 79ms, LCP 1.48s, CLS 0.006, a11y 92). #166
+  Playwright 1.66.1 (Chromium rev 1260, e2e 224 passed), #167 vue 3.5.48/vue-router 5.7.6 (landing
+  e2e 40 passed). #169 vue-query 5.108.9 and #170 vite-plus 1.11.1 merged develop only after 0.80.11
+  — not on master; vue-query 5.108.9 needs the next stage delivery.

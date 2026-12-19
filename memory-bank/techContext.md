@@ -5,9 +5,9 @@
 | Layer         | Technology                             | Version      |
 | ------------- | -------------------------------------- | ------------ |
 | Build         | Vite+ (unified toolchain via `vp` CLI) | latest       |
-| Framework     | Vue 3 + TypeScript Strict              | 3.5.47       |
+| Framework     | Vue 3 + TypeScript Strict              | 3.5.48       |
 | TypeScript    | TypeScript 6.0.3                       | 6.0.3 (exact)|
-| Routing       | Vue Router                             | 5.7.1 (exact)|
+| Routing       | Vue Router                             | 5.7.6 (exact)|
 | Server State  | TanStack Query                         | ^5           |
 | Global State  | Pinia                                  | ^3           |
 | UI            | Radix Vue (reka-ui) + shadcn-vue       | latest       |
@@ -37,13 +37,10 @@
 | Why is this dependency here | `vp why <pkg>` |
 - **PR hygiene** — `node scripts/check-pr-hygiene.mjs --pr <N>` / `--sweep` (`--stale-days <n>`), enforced on
   master stage-delivery PRs by `.github/workflows/pr-hygiene.yml`; four body sections + fixed roles + assignee.
-- **The Lighthouse gate runs LHCI's pinned lighthouse, not the direct dependency.** `@lhci/cli@0.17.0`
-  depends on `lighthouse` at the **exact** version `13.8.0`, and LHCI resolves it from its own pnpm-isolated
-  tree — so `pnpm test:lighthouse` runs **13.8.0** even with the direct `13.9.0` devDependency (PR #157).
-  PR #162 (`chore/lhci-0.18`, head `50412c2`) bumps `@lhci/cli` to `0.18.0` (pins `lighthouse: 13.9.0`),
-  but is **OPEN, not merged** (re-checked 2026-12-19: `mergedAt` null): published 2026-12-17T23:13Z,
-  24h `minimumReleaseAge` gate closes 2026-12-18T23:13Z. Do not bypass it or add `minimumReleaseAgeExclude`;
-  the gate stays on 13.8.0 until #162 merges (review APPROVE is not a GitHub review record).
+- **The Lighthouse gate runs LHCI's pinned lighthouse, not the direct dependency.** `@lhci/cli@0.18.0`
+  pins `lighthouse: 13.9.0` and resolves it from its own pnpm-isolated tree, so `pnpm test:lighthouse`
+  now runs **13.9.0** (PR #162 merged 2026-12-19T22:04:47Z, `e322c60`; CI LHR: TBT max 79ms, LCP 1.48s,
+  CLS 0.006, a11y 92). The direct `lighthouse` devDependency is `^13.8.0` and is not what the gate runs.
 - **`pnpm check:i18n`** — scans app source for Chinese literals, compares the en/zh catalogue key sets and
   rejects hard-coded `en-US` date formatting (`scripts/check-i18n.mjs`); run it after every migration batch.
 > **Resolved 2026-09/10 lockfile drift and pnpm-version wording** moved →
@@ -56,14 +53,20 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-18/19, PR #101–#103/#117/#156–#164): vue 3.5.47, vue-router **5.7.1 exact** (5.5.0+ reload
+- Snapshot (2026-12-19, PR #101–#103/#117/#156–#170): vue 3.5.48, vue-router **5.7.6 exact** (5.5.0+ reload
   restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n 11.5.2, vue-echarts 8.4.0,
-  vue-sonner 2.1.0, vite-plus 1.11.0 (core 8.4.4000, vitest 5.1.2), @lucide/vue **1.94.0**, jest-dom 8.0.0,
+  vue-sonner 2.1.0, vite-plus 1.11.1 (core 8.4.4001, vitest 5.1.2), @lucide/vue **1.94.0**, jest-dom 8.0.0,
   jsdom 31.3.0, typescript 6.0.3 exact, vue-tsc 3.4.3 (@volar/* 2.4.34),
-  @tanstack/vue-query 5.108.8 (query-core same), eslint-plugin-oxlint ~1.98.0, playwright 2.12.3,
-  pnpm 12.30.1, `@sentry/vue` + `@sentry/vite-plugin` 11.28.0 (#164), `minimumReleaseAge` 24h (Renovate
-  #114 `1 day`+`strict`, #116 exact allow-list for #101–#103). Notes that survive every `vp update -L`
-  (numbers move with the toolchain, the rules do not):
+  @tanstack/vue-query 5.108.9 (package range ^5.108.7; query-core same), eslint-plugin-oxlint ~1.98.0,
+  playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.30.1,
+  `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.28.0,
+  `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
+  **develop-only after 0.80.11**: #169 vue-query 5.108.9 (`745fd0c`) and #170 vite-plus 1.11.1
+  (`4a4ccd9`) are not on master; vue-query 5.108.9 ships with the next stage delivery.
+  **pnpm pending approval (2026-12-19)**: `vue-router` 5.7.6's tarball ships `skills/`, so pnpm 12.11+
+  lists it with `qrcode.vue` under "Packages awaiting approval" — exit 0, lockfile unchanged, no CI
+  impact; keep it, do **not** run `pnpm approve` (edits tracked `pnpm-workspace.yaml` + symlinks).
+  Notes that survive every `vp update -L` (numbers move with the toolchain, the rules do not):
   - Vite-plus prerelease jump and `@vueuse` `useNow` option removal → `archives/2026-12-19-techContext-trim.md`.
   - **typescript 6.0.3 exact** — `-L` installs 7.x every run (re-confirmed 2026-09-25/10-09/10-18/10-27
     ⇒ re-pin `pnpm add -D typescript@6.0.3 --save-exact`). Empirically re-tested in an isolated
@@ -88,22 +91,15 @@
     consumer is dev tooling and the full gate suite is green at the "unmet" version, add a **bounded**
     `pnpm-workspace.yaml` `peerDependencyRules.allowedVersions` entry; never rewrite an existing rule to
     dodge a new one. Precedents (zod, `@opentelemetry/api`) → `archives/2026-12-18-techContext-trim-2.md`.
-  - **Four Renovate bumps merged 2026-12-18** — #156 `@lucide/vue` 1.93.0→1.94.0: icon surface unchanged
-    (**62 identifiers** — 61 runtime components + 1 type-only export, 0 missing), lockfile only touched that
-    package (2280 total) with no new transitives, manifest byte-identical apart from `version`. #157
-    `lighthouse` 13.8.0→13.9.0: no breaking-change entry, transitive-only delta, but LHCI keeps the gate on
-    13.8.0. #158 `@tanstack/vue-query` 5.108.7→5.108.8 (`query-core` same): upstream `build/` byte-identical,
-    only `package.json` version differs, no new transitives. #159 `vue-tsc` 3.4.2→3.4.3 (`@volar/*` 2.4.34):
-    TS7 peer prerequisite still unmet (above). #163 `pnpm` 12.29.0→12.30.1 and #164 `@sentry/*` 11.28.0
-    (both merged 2026-12-18: `c0d5326`/`cc47b0d`) → `packageManager` `pnpm@12.30.1`.
+  - **Four Renovate bumps merged 2026-12-18** — #156 `@lucide/vue` 1.94.0 (icon surface unchanged),
+    #157 `lighthouse` 13.9.0 (gate now 13.9.0 via #162), #158 `@tanstack/vue-query` 5.108.8, #159
+    `vue-tsc` 3.4.3 (`@volar/*` 2.4.34, TS7 peer still unmet); #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0.
   - **Deploy SSH egress pin (2026-12-18 incident)** — the build host's SSH egress IP to `dogyun-hk` changed
-    `183.152.142.171` → `115.209.175.7`; `/home/ctt-deploy/.ssh/authorized_keys` is `restrict,from=<IP>`,
-    so the first 0.80.10 publish failed until `from=` was updated (key unchanged, backup
-    `authorized_keys.bak-1797615632`; procedure `docs/release.md` §3.8). `ipify` answered 212.87.194.248
-    (another path). **Known fragility:** `from=` names one dynamic IP; fixed IP/CIDR/bastion not in place.
-  - Playwright bumps need `pnpm exec playwright install chromium` (verified 2026-10-09, 1.63→1.64);
-    1.64.0→1.64.1 keeps chromium 1248, so no reinstall (`playwright-core/browsers.json`), and
-    2026-10-27 `vp update -L` left @playwright/test at 1.64.1.
+    `183.152.142.171` → `115.209.175.7`, so the first 0.80.10 publish failed until `from=` in
+    `authorized_keys` was updated (key unchanged, backup `authorized_keys.bak-1797615632`; §3.8).
+    **Known fragility:** `from=` names one dynamic IP; fixed IP/CIDR/bastion not in place.
+  - Playwright bumps need `pnpm exec playwright install chromium`; 1.66.1 bumps Chromium rev 1259→1260
+    (reinstall needed), full e2e 224 passed.
 
 - **The lint gate is oxlint-first** (`vite.config.ts` → `lint`; `pnpm lint` runs `--fix` and must end with **zero
   output** — a warning is fixed or suppressed with a stated reason). The IDE's SonarLint half that is closed source
