@@ -1,3 +1,14 @@
+- **0.80.12 阶段交付 #172 · 生产 0.80.12-9fff17017e7f（2026-12-19 UTC）**：master `9fff170` 合并阶段
+  交付 PR #172（`release/stage-delivery-0812`，23:32:27Z 合并），交付 #169（`@tanstack/vue-query`
+  5.108.9，运行时依赖，query-core 同版）、#170（vite-plus 1.11.1 / vite-plus-core 8.4.4001）与文档
+  更新（0.80.11 发布、Jenkins 启动脚本加固、pnpm pending-approval 说明）；版本 0.80.12；生产
+  `0.80.12-9fff17017e7f`，commit `9fff17017e7f44a53d6f19008a953eb0ce8cccb0`，entry
+  `/assets/index-DuHA4KIP.js`，indexSha256 `5bd6b2f3f5fad1aeab8079d6f92716ad1dda505ef3b32856c13044fbc75308c4`，
+  createdAt 2026-12-19T23:48:21.000Z；访问主机十八版在盘（staging `--keep 5`），回滚目标
+  `0.80.11-8bc6da566c7b`；annotated tag `v0.80.12` → `9fff170`；GitHub Release `v0.80.12`
+  （23:49:05Z，非草稿/非预发布）；**全程无手工干预**（出口 IP 未变、Jenkins 容器权限与 MTU 均未
+  触发问题）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
+  Jenkins build #14 SUCCESS；生产验证 PASS。
 - **0.80.11 阶段交付 #171 · 生产 0.80.11-8bc6da566c7b（2026-12-19 UTC）**：master `8bc6da5` 合并阶段
   交付 PR #171（`release/stage-delivery-0811`），交付 #162（`@lhci/cli` 0.18.0）、#166（`@playwright/test`
   1.66.1）、#167（vue 3.5.48 / vue-router 5.7.6）；版本 0.80.11；生产 `0.80.11-8bc6da566c7b`，commit
@@ -20,9 +31,9 @@
   Lighthouse 门禁真正跑 lighthouse 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
   #166（`f70f0bf`，22:25:33Z）Playwright 1.66.1（Chromium rev 1259→1260，全量 e2e 224 passed）；
   #167（`e31e95d`，22:25:40Z）vue 3.5.48 / vue-router 5.7.6（落地页 e2e 40 passed）。
-- **#169/#170 只合入 develop（2026-12-19T22:49Z）**：#169 `@tanstack/vue-query` 5.108.9（`745fd0c`）、
-  #170 vite-plus 1.11.1 / vite-plus-core 8.4.4001（`4a4ccd9`）；均在 0.80.11 版本提交与 master
-  `8bc6da5` 之后，未上 master，属下一次阶段交付；运行时依赖 vue-query 5.108.9 需下一次发布才上线。
+- **#169/#170 合入与上线（2026-12-19）**：#169 `@tanstack/vue-query` 5.108.9（`745fd0c`）、#170
+  vite-plus 1.11.1 / vite-plus-core 8.4.4001（`4a4ccd9`）22:49Z 先合入 develop；随后由 PR #172 带入
+  master `9fff170` 并随 0.80.12 发布，运行时依赖 vue-query 5.108.9 已上线。
 - **pnpm "Packages awaiting approval" 决策（2026-12-19）**：`vue-router` 5.7.6 tarball 带 `skills/`，
   pnpm 12.11+ 安装时把 `vue-router` 与 `qrcode.vue` 一起列为待批准；exit 0、lockfile 不变、无 CI 影响 ⇒
   保持现状，**不跑 `pnpm approve`**（会改 tracked `pnpm-workspace.yaml` 并建 symlink）；记为已知无害提示
@@ -82,10 +93,10 @@
   lane；评审 Lighthouse 门禁变更优先便宜证据（require.resolve 版本、tarball 对比、diff、peers check），
   证据有缺口才本地重跑。事件：用户投诉 CPU 长时间 100% —— 长期 84% 是用户自己 Chrome 某 tab 的
   renderer（非我们），但当时我们的 Lighthouse 重跑也在吃多核，随后让评审停掉本地重跑。
-- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.11-8bc6da566c7b`；tag → Jenkins → 部署 → 验证 →
-  自动建 GitHub Release 链路继续实证。Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400
-  （下次重建生效；当前运行容器仍需手动 ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 仍是
-  单个动态 IP。
+- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.12-9fff17017e7f`；tag → Jenkins → 部署 → 验证 →
+  自动建 GitHub Release 链路全程无手工干预实证（出口 IP 未变、Jenkins 权限/MTU 未触发问题）。
+  Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动
+  ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个动态 IP。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins

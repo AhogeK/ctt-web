@@ -146,8 +146,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
 - **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
   PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
-  path now, not an accident. Production serves `0.80.11-8bc6da566c7b` (published 2026-12-19; re-read
-  2026-12-20 from `curl -s https://ctt.ahogek.com/release.json`; tag `v0.80.11` → `8bc6da56`).
+  path now, not an accident. Production serves `0.80.12-9fff17017e7f` (published 2026-12-19; tag
+  `v0.80.12` → `9fff170`; 0.80.12 needed no manual intervention: egress IP unchanged, Jenkins clear).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -196,5 +196,5 @@ and the tests read the same module); the operator-facing contract is `docs/opera
 - **#162 merged 2026-12-19T22:04:47Z** (`e322c60`): `@lhci/cli` 0.18.0 makes the Lighthouse gate
   actually run lighthouse 13.9.0 (CI LHR: TBT max 79ms, LCP 1.48s, CLS 0.006, a11y 92). #166
   Playwright 1.66.1 (Chromium rev 1260, e2e 224 passed), #167 vue 3.5.48/vue-router 5.7.6 (landing
-  e2e 40 passed). #169 vue-query 5.108.9 and #170 vite-plus 1.11.1 merged develop only after 0.80.11
-  — not on master; vue-query 5.108.9 needs the next stage delivery.
+  e2e 40 passed). #169 vue-query 5.108.9 and #170 vite-plus 1.11.1 merged develop after 0.80.11,
+  then reached master via stage-delivery PR #172 and shipped in `0.80.12-9fff17017e7f`.

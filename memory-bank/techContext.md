@@ -61,8 +61,8 @@
   playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.30.1,
   `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.28.0,
   `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
-  **develop-only after 0.80.11**: #169 vue-query 5.108.9 (`745fd0c`) and #170 vite-plus 1.11.1
-  (`4a4ccd9`) are not on master; vue-query 5.108.9 ships with the next stage delivery.
+  **shipped in 0.80.12**: #169 vue-query 5.108.9 (`745fd0c`) and #170 vite-plus 1.11.1 (`4a4ccd9`)
+  merged develop after 0.80.11, then reached master via stage-delivery PR #172 (`9fff170`).
   **pnpm pending approval (2026-12-19)**: `vue-router` 5.7.6's tarball ships `skills/`, so pnpm 12.11+
   lists it with `qrcode.vue` under "Packages awaiting approval" — exit 0, lockfile unchanged, no CI
   impact; keep it, do **not** run `pnpm approve` (edits tracked `pnpm-workspace.yaml` + symlinks).

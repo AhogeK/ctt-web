@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.11-8bc6da566c7b live 2026-12-19) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.12-9fff17017e7f live 2026-12-19) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -79,34 +79,7 @@
 
 - 0.80.3 切流原文 → `archives/2026-12-20-progress-trim.md`。
 
-## 生产切流 0.80.9-197cb0430310（2026-12-17）
-- **0.80.9-197cb0430310**：master `197cb04` 合并阶段交付 PR #155（交付 PR #154）；含 0.80.8
-  产品树（#146/#151 日期选择器本地化、#145/#148 GitHub Release 自动创建修复、#147/#149 首访
-  语言回归测试）、#150 vue 生态补丁升级、Jenkins host network MTU 修复（#153/#154）；版本
-  0.80.9；entry `/assets/index-DLvfceph.js`、indexSha256 `96ab4858…438407`、createdAt
-  2026-12-17T19:08:59.338Z；访问主机 15 版在盘，staging `--keep 5`；回滚目标
-  `0.80.7-1c20684eb8f5`；tag `v0.80.9` 首次由 tag 流水线自动创建 GitHub Release；生产验证 PASS。
-- **0.80.7/0.80.8 与 MTU 事故**：`v0.80.7`（`1c20684`）首次 tag 触发部署成功
-  `0.80.7-1c20684eb8f5`（entry `/assets/index-CMEX0dZw.js`、indexSha256 `cfb22be9…029013`，
-  回滚目标 `0.80.5-1de137848f84`），但 release job 缺 repo context（#145）手工补 Release；
-  `v0.80.6` 流水线缺陷、`v0.80.8`（`c21e78b`）因 Jenkins host NIC MTU 1400 vs docker0 1500
-  在 helper image build 失败（#153），均未部署且无 GitHub Release；#154 给 Jenkinsfile
-  `docker build`/`docker run` 加 `--network host`；Jenkins 容器 eth0 MTU 1400 需临时
-  `sudo nsenter ...` 设置且重启后必须重做，宿主永久 MTU 修复待做。
-
-## 生产切流 0.80.10-c433f0b9d4a1（2026-12-18）
-- **0.80.10-c433f0b9d4a1**：master `c433f0b9` 合并阶段交付 PR #165（17:21:54Z）；交付 #156–#161、
-  #163 pnpm 12.30.1（`c0d5326`）、#164 `@sentry/*` 11.28.0（`cc47b0d`）、`8ef20bb` pnpm 文档 5 处与
-  `08062b4` 出口 IP 排障 §3.8；版本 0.80.10；entry `/assets/index-BxCVMBwW.js`、
-  indexSha256 `86872558…546e14`、createdAt 2026-12-18T17:42:24.392Z；访问主机十六版在盘、
-  staging `--keep 5`；回滚目标 `0.80.9-197cb0430310`；tag `v0.80.10` → `c433f0b9`；GitHub Release
-  `v0.80.10`（17:43:07Z，非草稿/非预发布）；Jenkins build #11 / publish run 50351188349 attempt 2 success。
-- **出口 IP 事故**：首次发布 SSH 到 dogyun-hk 被拒——出口 IP `183.152.142.171`→`115.209.175.7`
-  （`ipify` 报 212.87.194.248 是另一路径出口，非终端事实），`authorized_keys` 的 `restrict,from=`
-  不匹配；只改 `from=`（密钥不变，备份 `authorized_keys.bak-1797615632`）后重跑成功。已知脆弱点：
-  `from=` 仍为单个动态 IP；`docs/release.md` §3.8 记录诊断与恢复步骤。
-- **#162（当时未合并）**：2026-12-19 22:04:47Z 已合并（`e322c60`），门禁真跑 lighthouse 13.9.0（见下节）。
-- **文档**：记录 live release `0.80.10-c433f0b9d4a1`（README、operations、release、security）。
+- 0.80.9/0.80.10 切流原文 → `archives/2026-12-20-progress-trim-2.md`。
 
 ## 生产切流 0.80.11-8bc6da566c7b（2026-12-19 UTC）
 - **0.80.11-8bc6da566c7b**：master `8bc6da5` 合并阶段交付 PR #171（`release/stage-delivery-0811`）；
@@ -123,13 +96,27 @@
   `zsh -n` 通过，未改 daemon.json/未重启容器；当前运行容器仍用旧参数，下次重建前 ACL/MTU 仍手动维持。
 - **实测数据**：Lighthouse 门禁真跑 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
   Playwright 1.66.1 Chromium rev 1259→1260，全量 e2e 224 passed；vue-router 5.7.6 落地页 e2e 40 passed。
-- **#169/#170 只合 develop**：`@tanstack/vue-query` 5.108.9（`745fd0c`）、vite-plus 1.11.1 /
-  vite-plus-core 8.4.4001（`4a4ccd9`）22:49Z 合入 develop，在 0.80.11 之后、未上 master；运行时依赖
-  vue-query 5.108.9 需下一次阶段交付发布。
+- **#169/#170 当时只合 develop**：`@tanstack/vue-query` 5.108.9（`745fd0c`）、vite-plus 1.11.1 /
+  vite-plus-core 8.4.4001（`4a4ccd9`）22:49Z 合入 develop，在 0.80.11 之后；后随 0.80.12 上 master。
 - **pnpm pending-approval 决策**：`vue-router` 5.7.6 tarball 带 `skills/`，pnpm 12.11+ 安装提示
   "Packages awaiting approval"（`qrcode.vue` 本就如此）；exit 0、lockfile 不变、无 CI 影响 ⇒ 保持现状，
   不跑 `pnpm approve`（会改 tracked `pnpm-workspace.yaml` 并建 symlink）；记入 dev-handbook §4.7。
 - **文档**：记录 live release `0.80.11-8bc6da566c7b`（README、operations、release、security）。
+
+## 生产切流 0.80.12-9fff17017e7f（2026-12-19 UTC）
+- **0.80.12-9fff17017e7f**：master `9fff170` 合并阶段交付 PR #172（`release/stage-delivery-0812`，
+  2026-12-19T23:32:27Z 合并）；交付 #169 `@tanstack/vue-query` 5.108.9（`745fd0c`，运行时依赖，
+  query-core 同版）、#170 vite-plus 1.11.1 / vite-plus-core 8.4.4001（`4a4ccd9`）及文档更新（0.80.11
+  发布、Jenkins 启动脚本加固、pnpm pending-approval 说明）；版本 0.80.12；entry
+  `/assets/index-DuHA4KIP.js`、indexSha256 `5bd6b2f3…5308c4`、createdAt 2026-12-19T23:48:21.000Z；
+  访问主机十八版在盘、staging `--keep 5`；回滚目标 `0.80.11-8bc6da566c7b`；annotated tag `v0.80.12`
+  → `9fff170`；GitHub Release `v0.80.12`（23:49:05Z，非草稿/非预发布）；生产验证 PASS。
+- **全程无手工干预**：出口 IP 未变，Jenkins 容器 `docker.sock` 权限与 eth0 MTU 均未触发问题（启动
+  脚本加固已就位）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
+  Jenkins build #14 SUCCESS。
+- **#169/#170 已上 master 并随 0.80.12 发布**：此前仅合 develop（22:49Z），PR #172 带入 master 并上线；
+  Vue Query 5.108.9 运行时依赖从此生效。
+- **文档**：记录 live release `0.80.12-9fff17017e7f`（README、operations、release、security）。
 
 - 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
 
@@ -189,6 +176,7 @@
   长期 84% 是用户 Chrome tab renderer（非我们），但我们的 Lighthouse 重跑也在吃多核，随后停掉。
 - **0.80.10 阶段交付已完成**：PR #165 已合并并由 tag `v0.80.10` 发布（见「生产切流 0.80.10」）。
 - **0.80.11 阶段交付已完成**：PR #171 已合并并由 tag `v0.80.11` 发布（见「生产切流 0.80.11」）。
+- **0.80.12 阶段交付已完成**：PR #172 已合并并由 tag `v0.80.12` 发布（见「生产切流 0.80.12」）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

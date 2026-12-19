@@ -63,6 +63,7 @@ files:
   - memory-bank/archives/2026-12-19-techContext-trim.md
   - memory-bank/archives/2026-12-20-activeContext-trim.md
   - memory-bank/archives/2026-12-20-progress-trim.md
+  - memory-bank/archives/2026-12-20-progress-trim-2.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -176,7 +177,7 @@ entries:
       - '构建/测试命令'
       - 'Lighthouse 门禁为何跑 13.9.0（@lhci/cli 0.18.0 精确钉，PR #162 已合并）'
       - 'pnpm "Packages awaiting approval" 提示与为何不 pnpm approve'
-      - 'develop-only 依赖 #169/#170（vue-query 5.108.9 / vite-plus 1.11.1）与下一次发布'
+      - '#169/#170（vue-query 5.108.9 / vite-plus 1.11.1）如何随 0.80.12 上 master'
       - 'Playwright 1.66.1 / Chromium rev 1260、vue-router 5.7.6 / vue 3.5.48'
       - '第二批依赖合入了什么（vue-tsc 3.4.3）、TS7 前置为何仍未满足'
       - 'vp check 门禁恒红与提交钩子双配置怎么修的（AGENT_ONLY_PATHS / lint-staged）'
@@ -293,8 +294,9 @@ entries:
       - '什么时候才建 release/<major>.<minor> 分支'
       - 'tag → Jenkins → 部署 → 验证 → 自动建 Release 链路实证了什么'
       - 'Jenkins 容器 MTU 1400 与 docker.sock 组权限的遗留、重建丢失与恢复命令'
-      - '0.80.11 是否已发布、发布事故（docker.sock 权限/MTU）怎么恢复'
-      - '出口 IP 事故怎么恢复、#162/#166/#167 合并状态、#169/#170 是否上 master'
+      - '0.80.12 是否已发布、为何本次发布无需手工干预（CI run id / build #14）'
+      - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'
+      - '出口 IP 事故怎么恢复、#162/#166/#167 合并状态、#169/#170 已上 master 并随 0.80.12 发布'
       - 'pnpm pending-approval 提示为什么保持现状'
     read_when: '改部署/vhost/安全头 · 排查线上仍是旧构建 · 排查错误上报 · 发版或回滚 PWA · 打 tag/建 Release'
     source_of_truth: '接入主机上的 nginx vhost + 线上响应头（repo 内配置不是事实）'

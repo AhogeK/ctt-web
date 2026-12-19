@@ -28,27 +28,29 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.11-8bc6da566c7b` (master `8bc6da5`,
-  stage-delivery PR #171 delivering #162 `@lhci/cli` 0.18.0, #166 Playwright 1.66.1, #167 vue 3.5.48
-  / vue-router 5.7.6), entry `/assets/index-DWtISw3e.js`,
-  `indexSha256 5bbb6c95924cf0253e4e7a8c4442a204801ecb52397ff4cceb077b5db62b610d`, createdAt
-  2026-12-19T23:05:38.763Z; re-read 2026-12-20. Tag `v0.80.11` → `8bc6da56`; GitHub Release `v0.80.11`
-  (23:06:19Z, not draft, not prerelease); Jenkins build #13 SUCCESS. First publish attempt failed
-  after a `docker_start.sh` container rebuild lost `docker.sock` group access and reset `eth0` MTU
-  to 1500; temporary `setfacl` + `nsenter` MTU 1400 then rerun succeeded. Startup script hardened
-  2026-12-20 (`/home/ahogek/jenkins/docker_start.sh`, backup `.bak-20261220-070909`): dynamic
-  `--group-add` (gid 999) + idempotent MTU-1400 helper; running container keeps old params until
-  next rebuild, so ACL/MTU remain manually set for now.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.12-9fff17017e7f` (master `9fff170`,
+  stage-delivery PR #172 delivering #169 `@tanstack/vue-query` 5.108.9, #170 vite-plus 1.11.1 /
+  vite-plus-core 8.4.4001 and docs updates), entry `/assets/index-DuHA4KIP.js`,
+  `indexSha256 5bd6b2f3f5fad1aeab8079d6f92716ad1dda505ef3b32856c13044fbc75308c4`, createdAt
+  2026-12-19T23:48:21.000Z; re-read 2026-12-20. Tag `v0.80.12` → `9fff170`; GitHub Release `v0.80.12`
+  (2026-12-19T23:49:05Z, not draft, not prerelease); Jenkins build #14 SUCCESS. No manual
+  intervention: egress IP unchanged, Jenkins container `docker.sock` permissions and eth0 MTU did
+  not need repair; master push CI run 50554221112 SUCCESS, tag publish run 50555585606 SUCCESS.
+- **Prior 0.80.11** — `0.80.11-8bc6da566c7b` (master `8bc6da5`), entry `/assets/index-DWtISw3e.js`,
+  `indexSha256 5bbb6c95…2b610d`; first publish attempt failed after a `docker_start.sh` rebuild lost
+  `docker.sock` group access and reset `eth0` MTU (temporary `setfacl` + `nsenter` MTU 1400, build
+  #13 SUCCESS). Startup script hardened 2026-12-20 (`/home/ahogek/jenkins/docker_start.sh`, backup
+  `.bak-20261220-070909`): dynamic `--group-add` (gid 999) + idempotent MTU-1400 helper.
 - **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
   79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
   1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
-  merged develop only 22:49Z: vue-query 5.108.9 (`745fd0c`), vite-plus 1.11.1/core 8.4.4001
-  (`4a4ccd9`) — not on master; vue-query 5.108.9 ships with the next stage delivery.
+  merged develop 22:49Z: vue-query 5.108.9 (`745fd0c`), vite-plus 1.11.1/core 8.4.4001 (`4a4ccd9`);
+  reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue` under "Packages awaiting approval"; exit 0, lockfile unchanged, no CI impact. Decision:
   keep as-is, do not run `pnpm approve` (it edits tracked `pnpm-workspace.yaml` and creates symlinks).
-- Seventeen directories are real: `releases/0.80.11-8bc6da566c7b` (served),
-  `0.80.10-c433f0b9d4a1` (rollback predecessor), `0.80.9-197cb0430310`,
+- Eighteen directories are real: `releases/0.80.12-9fff17017e7f` (served),
+  `0.80.11-8bc6da566c7b` (rollback predecessor), `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`,
   `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
   `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
   `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
@@ -139,6 +141,14 @@
   Startup script `/home/ahogek/jenkins/docker_start.sh` hardened 2026-12-20 (backup
   `.bak-20261220-070909`): dynamic `--group-add` (gid 999) + idempotent MTU-1400 helper. The running
   container keeps old params until next rebuild, so ACL/MTU remain manually set for now.
+- **`0.80.12-9fff17017e7f`** (2026-12-19T23:48:21.000Z) — stage-delivery PR #172 (`9fff170`,
+  merged 2026-12-19T23:32:27Z) delivering #169 vue-query 5.108.9, #170 vite-plus 1.11.1 /
+  vite-plus-core 8.4.4001 and docs updates; version 0.80.12; entry `/assets/index-DuHA4KIP.js`,
+  `indexSha256 5bd6b2f3…5308c4`. Eighteen releases on disk; rollback predecessor
+  `0.80.11-8bc6da566c7b`; production verification PASS. No manual intervention (egress IP unchanged,
+  Jenkins container permissions/MTU clear); master push CI 50554221112 SUCCESS, tag publish run
+  50555585606 SUCCESS, Jenkins build #14 SUCCESS. Annotated tag `v0.80.12` and GitHub Release
+  `v0.80.12` (2026-12-19T23:49:05Z, not draft/prerelease).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -171,9 +181,10 @@
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
-  `0.80.11-8bc6da566c7b` (docs `99ac462` records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956`
-  records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs with stage-delivery PRs;
-  current docs record 0.80.11; `08062b4` added the egress-IP recovery runbook §3.8)
+  `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f` (docs `99ac462` records 0.80.5; `0fd29a2`
+  records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
+  with stage-delivery PRs; current docs record 0.80.12; `08062b4` added the egress-IP recovery
+  runbook §3.8)
 
 ## Error reporting (Sentry)
 

@@ -33,9 +33,9 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Verification baseline
 
 Release identity re-read **2026-12-20** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.11-8bc6da566c7b` (commit `8bc6da56…`, entry `/assets/index-DWtISw3e.js`, indexSha256
-`5bbb6c95…2b610d`, createdAt 2026-12-19T23:05:38.763Z; seventeen releases on disk, rollback
-predecessor `0.80.10-c433f0b9d4a1`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+`0.80.12-9fff17017e7f` (commit `9fff1701…`, entry `/assets/index-DuHA4KIP.js`, indexSha256
+`5bd6b2f3…5308c4`, createdAt 2026-12-19T23:48:21.000Z; eighteen releases on disk, rollback
+predecessor `0.80.11-8bc6da566c7b`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
@@ -70,7 +70,10 @@ MTU fix (#153/#154; transient container eth0 MTU command in `docs/release.md` §
 `0.80.10-c433f0b9d4a1` (docs commit recording 0.80.10) after the egress-IP recovery (§3.8,
 `08062b4`), then `0.80.11-8bc6da566c7b` (docs commit records 0.80.11). `#162` merged
 2026-12-19T22:04:47Z (`e322c60`, gate runs lighthouse 13.9.0), then #166 Playwright 1.66.1 and #167
-vue 3.5.48/vue-router 5.7.6; #169/#170 merged into develop after 0.80.11 and are not on master.
+vue 3.5.48/vue-router 5.7.6. `#169`/`#170` merged into develop after 0.80.11, then reached master
+through stage-delivery PR #172 (`9fff170`, merged 2026-12-19T23:32:27Z) and shipped in
+`0.80.12-9fff17017e7f` with docs updates; that publish needed no manual intervention (egress IP
+unchanged, Jenkins container permissions and MTU did not need repair; run 50555585606, build #14).
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
