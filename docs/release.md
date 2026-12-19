@@ -113,8 +113,13 @@ stale lock by hand.
    does not change the Jenkins container's own `eth0`. A permanent host-level fix (aligning the
    Docker bridge MTU with the `enp3s0` NIC MTU 1400) is still pending. A container recreated by
    `docker_start.sh` also lost `--group-add <host docker gid>`, so uid 1000 got `permission denied`
-   on `/var/run/docker.sock` during the 0.80.11 publish; `setfacl -m g:1000:rw` on the socket is
-   temporary too (it dies with the socket) and the durable fix belongs in the host startup script.
+   on `/var/run/docker.sock` during the 0.80.11 publish. **Done (2026-12-20):** the host startup
+   script `/home/ahogek/jenkins/docker_start.sh` (backup `.bak-20261220-070909`) now adds dynamic
+   `--group-add $(stat -c %g /var/run/docker.sock)` (gid 999) and an idempotent MTU-1400 helper
+   (`docker run --rm --network container:jenkins-blueocean --cap-add NET_ADMIN alpine ip link set
+   dev eth0 mtu 1400`); `bash -n` and `zsh -n` pass, with no `daemon.json` change and no container
+   restart. The running container keeps its old parameters until the next rebuild, so the
+   `setfacl` ACL and `nsenter` MTU 1400 remain manually applied for now.
 
 4. **Both roots and the dedicated deploy key must exist before the first automated publish.** The
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
