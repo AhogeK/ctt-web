@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.12-9fff17017e7f live 2026-12-19) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.13-a83e863def9e live 2026-12-20) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -81,27 +81,7 @@
 
 - 0.80.9/0.80.10 切流原文 → `archives/2026-12-20-progress-trim-2.md`。
 
-## 生产切流 0.80.11-8bc6da566c7b（2026-12-19 UTC）
-- **0.80.11-8bc6da566c7b**：master `8bc6da5` 合并阶段交付 PR #171（`release/stage-delivery-0811`）；
-  交付 #162 `@lhci/cli` 0.18.0（`e322c60`，22:04:47Z）、#166 Playwright 1.66.1（`f70f0bf`，22:25:33Z）、
-  #167 vue 3.5.48 / vue-router 5.7.6（`e31e95d`，22:25:40Z）；版本 0.80.11；entry
-  `/assets/index-DWtISw3e.js`、indexSha256 `5bbb6c95…2b610d`、createdAt 2026-12-19T23:05:38.763Z；
-  访问主机十七版在盘、staging `--keep 5`；回滚目标 `0.80.10-c433f0b9d4a1`；tag `v0.80.11` → `8bc6da56`；
-  GitHub Release `v0.80.11`（23:06:19Z，非草稿/非预发布）；Jenkins build #13 / 生产验证 PASS。
-- **发布事故（2026-12-19 05:23 CST）**：Jenkins 容器被 `docker_start.sh` 重建丢失 `--group-add`
-  （uid 1000 `/var/run/docker.sock` permission denied）且 eth0 MTU 回 1500；临时 `setfacl -m
-  g:1000:rw /var/run/docker.sock` + `nsenter ... ip link set dev eth0 mtu 1400` 后重跑成功（build #13）。
-  **启动脚本已固化（2026-12-20）**：`/home/ahogek/jenkins/docker_start.sh`（备份 `.bak-20261220-070909`）
-  加动态 `--group-add $(stat -c %g /var/run/docker.sock)`（gid 999）与幂等 MTU-1400 helper；`bash -n`/
-  `zsh -n` 通过，未改 daemon.json/未重启容器；当前运行容器仍用旧参数，下次重建前 ACL/MTU 仍手动维持。
-- **实测数据**：Lighthouse 门禁真跑 13.9.0（CI LHR：TBT max 79ms、LCP 1.48s、CLS 0.006、a11y 92）；
-  Playwright 1.66.1 Chromium rev 1259→1260，全量 e2e 224 passed；vue-router 5.7.6 落地页 e2e 40 passed。
-- **#169/#170 当时只合 develop**：`@tanstack/vue-query` 5.108.9（`745fd0c`）、vite-plus 1.11.1 /
-  vite-plus-core 8.4.4001（`4a4ccd9`）22:49Z 合入 develop，在 0.80.11 之后；后随 0.80.12 上 master。
-- **pnpm pending-approval 决策**：`vue-router` 5.7.6 tarball 带 `skills/`，pnpm 12.11+ 安装提示
-  "Packages awaiting approval"（`qrcode.vue` 本就如此）；exit 0、lockfile 不变、无 CI 影响 ⇒ 保持现状，
-  不跑 `pnpm approve`（会改 tracked `pnpm-workspace.yaml` 并建 symlink）；记入 dev-handbook §4.7。
-- **文档**：记录 live release `0.80.11-8bc6da566c7b`（README、operations、release、security）。
+- 0.80.11 切流与事故原文 → `archives/2026-12-20-progress-trim-3.md`。
 
 ## 生产切流 0.80.12-9fff17017e7f（2026-12-19 UTC）
 - **0.80.12-9fff17017e7f**：master `9fff170` 合并阶段交付 PR #172（`release/stage-delivery-0812`，
@@ -117,6 +97,23 @@
 - **#169/#170 已上 master 并随 0.80.12 发布**：此前仅合 develop（22:49Z），PR #172 带入 master 并上线；
   Vue Query 5.108.9 运行时依赖从此生效。
 - **文档**：记录 live release `0.80.12-9fff17017e7f`（README、operations、release、security）。
+
+## 生产切流 0.80.13-a83e863def9e（2026-12-20 UTC）
+- **0.80.13-a83e863def9e**：master `a83e863` 合并阶段交付 PR #176（`release/vscode-copy-stage`）；
+  交付 #173 `lighthouse` 13.9.1（lockfile-only，`91ec05e`）与 #175 VS Code 扩展文案（#174 关闭）；
+  版本 0.80.13；entry `/assets/index-xRH_budv.js`、indexSha256 `08dd9252…86d032`、createdAt
+  2026-12-20T08:01:46.641Z；访问主机十九版在盘、staging `--keep 5`；回滚目标 `0.80.12-9fff17017e7f`；
+  tag `v0.80.13` → `a83e863`；GitHub Release `v0.80.13`（08:02:20Z，非草稿/非预发布）；master push
+  CI `50598183832` SUCCESS、tag publish run `50599328713` SUCCESS；自动流水线全程无手工干预；生产验证 PASS。
+- **VS Code 扩展文案（#174/#175）**：Marketplace 列表名 "Code Time Tracker for VS Code"，pre-release
+  0.15.7，未上 Open VSX，依赖 JetBrains 插件共享 SQLite，需 VS Code ^1.137.0，macOS arm64 已验证，未签名。
+- **条款 1.1.0 镜像（#178，`34983b8`）**：ctt-server `0014abe0` 升 1.1.0（Editor Plugin 覆盖 JetBrains +
+  VS Code，第三方条款按提供方区分，AUTH_019 流程）；前端文案已合 develop，但生产后端仍 1.0.0 ⇒ 不得
+  随前端发布，issue #177 开启到后端生产 1.1.0；后台 watcher `sh-2` 每 2 分钟轮询生产 `termsVersion`。
+- **文档**：记录 live release `0.80.13-a83e863def9e`（README、operations、release、security）。
+- **依赖**：本轮仅 #173（#162/#163/#164/#166/#167/#169/#170 已在前次记录）；#173 只改 lockfile 把直接
+  devDependency `lighthouse` 解析到 13.9.1，Lighthouse 门禁仍跑 `@lhci/cli@0.18.0` 钉的 13.9.0。
+- **生产现状**：`config/public` 的 `termsVersion` 仍 `1.0.0`（2026-12-20 核对）；条款 1.1.0 待后端上线。
 
 - 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
 

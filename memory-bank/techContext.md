@@ -40,7 +40,8 @@
 - **The Lighthouse gate runs LHCI's pinned lighthouse, not the direct dependency.** `@lhci/cli@0.18.0`
   pins `lighthouse: 13.9.0` and resolves it from its own pnpm-isolated tree, so `pnpm test:lighthouse`
   now runs **13.9.0** (PR #162 merged 2026-12-19T22:04:47Z, `e322c60`; CI LHR: TBT max 79ms, LCP 1.48s,
-  CLS 0.006, a11y 92). The direct `lighthouse` devDependency is `^13.8.0` and is not what the gate runs.
+  CLS 0.006, a11y 92). The direct `lighthouse` devDependency (`^13.8.0`) resolves to 13.9.1 since #173
+  (lockfile-only, 2026-12-20) and is still not what the gate runs.
 - **`pnpm check:i18n`** — scans app source for Chinese literals, compares the en/zh catalogue key sets and
   rejects hard-coded `en-US` date formatting (`scripts/check-i18n.mjs`); run it after every migration batch.
 > **Resolved 2026-09/10 lockfile drift and pnpm-version wording** moved →

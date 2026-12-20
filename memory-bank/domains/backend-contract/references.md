@@ -45,7 +45,8 @@ All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsControl
 ### Auth / account
 
 - `POST /auth/register` — `{ email, displayName, password, termsVersion, captchaToken? }`; termsVersion must
-  equal current `1.0.0` else 400 `USER_008`; password **base64 transport**; 200 `EmptyResponse`;
+  equal current published version (`1.0.0` in production on 2026-12-20; ctt-server `0014abe0` raises it to
+  `1.1.0` pending deploy) else 400 `USER_008`; password **base64 transport**; 200 `EmptyResponse`;
   rate 60/hr (`AuthController:187`, `UserRegisterRequest.java`, `application.yaml:157`).
 - `POST /auth/login` — `{ email, password, deviceId, captchaToken? }`, `deviceId` required; 200
   `LoginResponse` (`userId, accessToken, refreshToken, expiresIn, tokenType, termsExpired`) or 202
@@ -57,27 +58,25 @@ All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsControl
 - `POST /auth/refresh` — body optional; cookie `ctt_refresh_token` first, then body `refreshToken`;
   120/hr IP; `LoginResponse` + cookies; 400 `COMMON_003` when neither; 401 `AUTH_003` revoked/invalid
   or `AUTH_007` expired; 403 `AUTH_009` reuse (`AuthController:414-433`, `TokenRefreshService.java:63-112`).
-- `POST /auth/logout` `{ refreshToken }` clears cookies (`LogoutController:112`); `/auth/logout-all`
-  revokes all sessions, 5/min user (`AuthController:499`).
+- `POST /auth/logout` `{ refreshToken }` clears cookies; `/auth/logout-all` revokes all, 5/min (`AuthController:499`).
 - `GET /auth/verify-email?token=` public; `POST /auth/resend-verification` `{ email, captchaToken? }`
   — 3/min per email; captcha when configured (`EmailVerificationController:144,312`, `CaptchaService.java`).
 - Password reset — `POST /auth/forgot-password` (alias `/auth/password-reset/request`)
   `{ email, captchaToken? }` anti-enumeration 200; `POST /auth/password-reset/confirm` `{ token,
   newPassword }` base64, 15/10min IP (`AuthController:578,676,807`).
 - `POST /auth/terms/accept` — JWT; 5/min; returns `LoginResponse` + cookies. Web sessions whose JWT
-  `termsVersion` ≠ `1.0.0` get 403 `AUTH_019`; API keys exempt; accept path skipped
+  `termsVersion` ≠ current published version get 403 `AUTH_019`; API keys exempt; accept path skipped
   (`AuthController:903`, `TermsCheckFilter.java:84-110`, `application.yaml:157-158`).
 - `GET /auth/oauth/github/authorize?action=login|bind` → `{ authUrl }` (default `login`; `bind` needs
   JWT; 30/hr IP). Callback fragment `accessToken=…&termsExpired=…` (or `?twoFactorRequired=true` +
   fragment `challengeToken/expiresIn/passkeyCount`); refresh cookie-only (`OAuthCallbackController:179,269,325-370`).
-- `GET /auth/oauth/accounts` → `{ accounts: [{ provider, providerLogin, providerEmail, createdAt,
-  updatedAt }] }`; `DELETE /auth/oauth/accounts/{provider}` 204; 400 `COMMON_001`, 404 `AUTH_017`,
-  409 `AUTH_018` (`OAuthAccountController:108,225`).
+- `GET /auth/oauth/accounts` → `{ accounts: [{ provider, providerLogin, providerEmail, createdAt, updatedAt }] }`;
+  `DELETE /auth/oauth/accounts/{provider}` 204; 400 `COMMON_001`, 404 `AUTH_017`, 409 `AUTH_018`
+  (`OAuthAccountController:108,225`).
 - `GET /users/me` → `UserProfileResponse` (`id,email,displayName,emailVerified,emailChangePending,
   hasPassword,createdAt,lastLoginAt,termsVersion`; `lastLoginAt` always present) (`UserController:172`).
-- `PATCH /users/me` — `{ displayName }` → 200 profile; registration regex (2–50 CJK/kana/hangul/
-  latin/digit/`_`/`-`); same name = 200 no write; **no uniqueness** (`USER_005` unused); 10/hr;
-  API-key scope `WRITE` (`UserController:801-806`, `UserService.java:186`, `ValidationConstants.java`).
+- `PATCH /users/me` — `{ displayName }` → 200 profile; regex 2–50 CJK/kana/hangul/latin/digit/`_`/`-`;
+  same name = 200 no write, **no uniqueness** (`USER_005` unused); 10/hr; scope `WRITE` (`UserController:801-806`).
 - `DELETE /users/me` — `{ password? }` **base64**; web session required (`AUTH_025` for API key);
   5/hr; `USER_013` 403 if password set and none sent; `USER_014` 401 (`UserController:910-921`,
   `AccountDeletionService.java:78-92`).
@@ -85,9 +84,7 @@ All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsControl
   set → `USER_015` if set; change → `USER_014` wrong current, 409 `PASSWORD_SAME_AS_OLD`
   (`PasswordController:138,272`, `PasswordService.java:73-121`).
 
-### Auth / account — 阶段六（source re-read at v0.125.10 · 2026-12-16）
-
-R1–R3 live since v0.83/v0.87.1; batch revocation v0.88.0; contract re-verified in source.
+### Auth / account — 阶段六（v0.125.10 · 2026-12-16；R1–R3 live since v0.83/v0.87.1; batch revoke v0.88.0）
 
 - `GET /users/me/sessions?limit=20` (clamped 1..100; 60/hr) → **bare array** `[{ id, kind,
   deviceName, ideName, userAgent, createdAt, lastUsedAt, expiresAt, current }]` (**no wrapper**;
@@ -192,7 +189,9 @@ Note: `POST` requires `code` when 2FA is enabled (else 403 `AUTH_030`), max 20 a
   nextCursor, hasMore }`; SYNC; 600/min (`SyncController.java:200-213`, `SyncPullRequest.java`).
 - `POST /sync/push` `{ deviceId, sessions[] }` (non-empty ≤1000) → `{ nextCursor }`; SYNC; 120/min;
   device registered first else 404 `COMMON_002` (`SyncController.java:285-292`, `SyncPushRequest.java`).
-- `GET /config/public` (public) → `{ termsVersion, captchaSiteKey }` (`ConfigController.java:55,64`).
+- `GET /config/public` (public) → `{ termsVersion, captchaSiteKey }` (`ConfigController.java:55,64`);
+  production `termsVersion` `1.0.0` (2026-12-20); ctt-server `0014abe0` (1.1.0, Editor Plugin covers JetBrains +
+  VS Code, provider-specific terms) pending deploy; #178 on develop only, #177 open until backend 1.1.0.
 
 ## Contract notes
 
