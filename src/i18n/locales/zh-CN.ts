@@ -1036,7 +1036,7 @@ const zhCN: Messages = {
     apiKeys: {
       title: 'API 密钥',
       subtitle: '管理用于编辑器插件认证的 API 密钥。密钥只在创建时显示一次。',
-      relation: 'API 密钥是插件的鉴权凭据。它同步数据的 IDE 与机器会显示为设备。',
+      relation: 'API 密钥是编辑器插件的鉴权凭据。它同步数据的 IDE、编辑器与机器会显示为设备。',
       create: '创建 API 密钥',
       loadFailedTitle: '无法加载 API 密钥',
       loadFailedBody: '发生了意外错误',

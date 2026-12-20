@@ -1048,7 +1048,8 @@ const en = {
     apiKeys: {
       title: 'API Keys',
       subtitle: 'Manage API keys used for editor plugin authentication. Keys are shown only once at creation.',
-      relation: 'A key is how the plugin signs in. The IDEs and machines it syncs from show up as devices.',
+      relation:
+        'A key is how an editor plugin signs in. The IDEs, editors and machines it syncs from show up as devices.',
       create: 'Create API Key',
       loadFailedTitle: 'Failed to load API keys',
       loadFailedBody: 'An unexpected error occurred',
