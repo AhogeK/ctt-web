@@ -45,8 +45,8 @@ All `/stats/*` and `/leaderboard*`: scope `READ`, 60/60s per user (`StatsControl
 ### Auth / account
 
 - `POST /auth/register` — `{ email, displayName, password, termsVersion, captchaToken? }`; termsVersion must
-  equal current published version (`1.0.0` in production on 2026-12-20; ctt-server `0014abe0` raises it to
-  `1.1.0` pending deploy) else 400 `USER_008`; password **base64 transport**; 200 `EmptyResponse`;
+  equal current published version (`1.1.0` in production since 2026-12-20; raised by ctt-server `0014abe0`,
+  `ctt.terms.current-version`) else 400 `USER_008`; password **base64 transport**; 200 `EmptyResponse`;
   rate 60/hr (`AuthController:187`, `UserRegisterRequest.java`, `application.yaml:157`).
 - `POST /auth/login` — `{ email, password, deviceId, captchaToken? }`, `deviceId` required; 200
   `LoginResponse` (`userId, accessToken, refreshToken, expiresIn, tokenType, termsExpired`) or 202
@@ -190,8 +190,8 @@ Note: `POST` requires `code` when 2FA is enabled (else 403 `AUTH_030`), max 20 a
 - `POST /sync/push` `{ deviceId, sessions[] }` (non-empty ≤1000) → `{ nextCursor }`; SYNC; 120/min;
   device registered first else 404 `COMMON_002` (`SyncController.java:285-292`, `SyncPushRequest.java`).
 - `GET /config/public` (public) → `{ termsVersion, captchaSiteKey }` (`ConfigController.java:55,64`);
-  production `termsVersion` `1.0.0` (2026-12-20); ctt-server `0014abe0` (1.1.0, Editor Plugin covers JetBrains +
-  VS Code, provider-specific terms) pending deploy; #178 on develop only, #177 open until backend 1.1.0.
+  production `termsVersion` `1.1.0` since 2026-12-20 (ctt-server `0014abe0`: Editor Plugin covers JetBrains +
+  VS Code, provider-specific terms, no data migration); mirror #178 shipped in 0.80.14 ⇒ #177 closable.
 
 ## Contract notes
 

@@ -33,9 +33,9 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 ## Verification baseline
 
 Release identity re-read **2026-12-20** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.13-a83e863def9e` (commit `a83e863d…`, entry `/assets/index-xRH_budv.js`, indexSha256
-`08dd9252…86d032`, createdAt 2026-12-20T08:01:46.641Z; nineteen releases on disk, rollback
-predecessor `0.80.12-9fff17017e7f`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+`0.80.14-bbf14d403a7c` (commit `bbf14d4…`, entry `/assets/index-Dy4gik2n.js`, indexSha256
+`a411e49d…b054943d`, createdAt 2026-12-20T09:11:22.214Z; twenty releases on disk, rollback
+predecessor `0.80.13-a83e863def9e`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
@@ -75,8 +75,11 @@ through stage-delivery PR #172 (`9fff170`, merged 2026-12-19T23:32:27Z) and ship
 `0.80.12-9fff17017e7f` with docs updates; that publish needed no manual intervention (egress IP
 unchanged, Jenkins container permissions and MTU did not need repair; run 50555585606, build #14).
 Then `0.80.13-a83e863def9e` published on 2026-12-20 through the automatic pipeline (PR #176; docs
-commit records 0.80.13; CI 50598183832, publish run 50599328713). Terms 1.1.0 mirror PR #178 merged
-develop (`34983b8`) stays unreleased until backend production reports `termsVersion` 1.1.0 (issue #177).
+commit records 0.80.13; CI 50598183832, publish run 50599328713), then
+`0.80.14-bbf14d403a7c` (PR #179, merged 2026-12-20T08:24:44Z, carrying the terms 1.1.0 mirror
+from develop PR #178 `34983b8`; CI 50601614111, publish run 50605857534; GitHub Release `v0.80.14`
+2026-12-20T09:11:55Z). The backend had already flipped production `termsVersion` to 1.1.0, so the
+front-end terms mirror shipped with that release and issue #177 is closable.
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

@@ -28,19 +28,19 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.13-a83e863def9e` (master `a83e863`,
-  stage-delivery PR #176 delivering #173 `lighthouse` 13.9.1 lockfile update and #175 VS Code copy
-  update for #174), entry `/assets/index-xRH_budv.js`,
-  `indexSha256 08dd92522023b36513c242261e0a1c9ac352bd33218729fc31157bd82486d032`, createdAt
-  2026-12-20T08:01:46.641Z; re-read 2026-12-20. Tag `v0.80.13` → `a83e863`; GitHub Release
-  `v0.80.13` (2026-12-20T08:02:20Z, not draft, not prerelease); automatic pipeline success:
-  master push CI run 50598183832 SUCCESS, tag publish run 50599328713 SUCCESS; production verified.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.14-bbf14d403a7c` (master `bbf14d4`,
+  stage-delivery PR #179 delivering the terms 1.1.0 legal mirror from develop PR #178), entry
+  `/assets/index-Dy4gik2n.js`,
+  `indexSha256 a411e49ddca12b02103280f6c8761cca7aa12896219518c70c6076a3b054943d`, createdAt
+  2026-12-20T09:11:22.214Z; re-read 2026-12-20. Tag `v0.80.14` → `bbf14d4`; GitHub Release
+  `v0.80.14` (2026-12-20T09:11:55Z, not draft, not prerelease); automatic pipeline success:
+  master push CI run 50601614111 SUCCESS, tag publish run 50605857534 SUCCESS; production verified.
+- **Prior 0.80.13** — `0.80.13-a83e863def9e` (master `a83e863`, PR #176), entry
+  `/assets/index-xRH_budv.js`, `indexSha256 08dd9252…86d032`; 2026-12-20T08:01:46.641Z; automatic
+  pipeline success (CI 50598183832, publish run 50599328713), Release `v0.80.13` 08:02:20Z.
 - **Prior 0.80.12** — `0.80.12-9fff17017e7f` (master `9fff170`, PR #172), entry
   `/assets/index-DuHA4KIP.js`, `indexSha256 5bd6b2f3…5308c4`; 2026-12-19T23:48:21.000Z; no manual
   intervention (CI 50554221112, publish run 50555585606, Jenkins build #14 SUCCESS).
-- **Prior 0.80.11** — `0.80.11-8bc6da566c7b` (master `8bc6da5`), entry `/assets/index-DWtISw3e.js`,
-  `indexSha256 5bbb6c95…2b610d`; first attempt failed on Jenkins rebuild (docker.sock/MTU), fixed via
-  `setfacl` + `nsenter` MTU 1400 (build #13); startup script hardened 2026-12-20 (backup kept).
 - **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
   79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
   1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
@@ -48,14 +48,14 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Nineteen directories are real: `releases/0.80.13-a83e863def9e` (served),
-  `0.80.12-9fff17017e7f` (rollback predecessor), `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`,
-  `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
-  `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
-  `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
-  `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
-  first); `0.80.6` and `0.80.8` were never deployed. The staging root `/srv/ctt-web` retains the
-  five newest (`--keep 5`); the access host keeps every transported one.
+- Twenty directories are real: `releases/0.80.14-bbf14d403a7c` (served),
+  `0.80.13-a83e863def9e` (rollback predecessor), `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`,
+  `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`,
+  `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`,
+  `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`,
+  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback
+  targets, newest first); `0.80.6` and `0.80.8` were never deployed. The staging root `/srv/ctt-web`
+  retains the five newest (`--keep 5`); the access host keeps every transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -64,15 +64,8 @@
 
 ## Publish log
 
-- **`0.79.0-b44a0cba1bdd`** (2026-12-13 17:35:35Z) — opt-in error reporting, landing-page count
-  fix, `rollback.sh` usage. First second release on disk.
-- **`0.79.1-27bab0f216ea`** (2026-12-14 16:26:45Z) — hCaptcha language, full product name, Renovate,
-  dependency security updates. First publish through clone → build → `tar`; 145 files on both hosts,
-  `index.html` hash agreed at all three points (`release.json`, access disk, live `curl`).
-- **`0.79.2`** — version bump only; published between the 0.79.1 and 0.79.3 builds.
-- **`0.79.3-4e2de7d00564`** (2026-12-15) — Sentry ingest origin added to `connect-src` in the meta tag and
-  all six vhost locations (`3d79d66`), plus the version bump. First build missed `VITE_SENTRY_DSN`; the
-  artifact was rebuilt with the repo variable before publish. 146 files; entry hash agreed live.
+- **0.79.x publishes** (0.79.0 → 0.79.3) — original entries →
+  `archives/2026-12-20-release-references-trim.md`.
 
 - **`0.80.0-f8c72b5f9eb8`** (2026-12-15) — PWA release; entry `/assets/index-C_khcvCd.js`,
   `indexSha256 c2ba9d13…`; rollback target `0.79.3-4e2de7d00564`.
@@ -153,6 +146,13 @@
   entry `/assets/index-xRH_budv.js`, `indexSha256 08dd9252…86d032`. Nineteen releases on disk;
   rollback predecessor `0.80.12-9fff17017e7f`; production verification PASS; automatic pipeline:
   CI 50598183832 SUCCESS, tag publish run 50599328713 SUCCESS, Release `v0.80.13` 08:02:20Z.
+- **`0.80.14-bbf14d403a7c`** (2026-12-20T09:11:22.214Z) — stage-delivery PR #179 (`bbf14d4`,
+  merged 2026-12-20T08:24:44Z) delivering the terms 1.1.0 legal mirror from develop PR #178
+  (`34983b8`, `ec4e4c8`); entry `/assets/index-Dy4gik2n.js`, `indexSha256 a411e49d…b054943d`.
+  Twenty releases on disk; rollback predecessor `0.80.13-a83e863def9e`; production verification
+  PASS; automatic pipeline: CI 50601614111 SUCCESS, tag publish run 50605857534 SUCCESS, Release
+  `v0.80.14` 09:11:55Z. The backend had already flipped production `termsVersion` to 1.1.0, so the
+  front-end terms mirror shipped with this release (issue #177 closable).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -185,9 +185,10 @@
   `0.80.0-51fa4cfeece9`, then `0.80.1-881ab6ce9afa`, then `0.80.1-4cc1008d71f8`, then
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
-  `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f` (docs `99ac462` records 0.80.5; `0fd29a2`
+  `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f`, then `0.80.13-a83e863def9e`, then
+  `0.80.14-bbf14d403a7c` (docs `99ac462` records 0.80.5; `0fd29a2`
   records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
-  with stage-delivery PRs; current docs record 0.80.13; `08062b4` added the egress-IP recovery
+  with stage-delivery PRs; current docs record 0.80.14; `08062b4` added the egress-IP recovery
   runbook §3.8)
 
 ## Error reporting (Sentry)

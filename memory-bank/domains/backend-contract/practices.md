@@ -172,3 +172,15 @@ const RESOURCE_401 = new Set(['AUTH_010', 'USER_014', 'AUTH_026', 'AUTH_027'])
 - 令牌**单次使用**：两个标签各花一次 ⇒ 服务端判重放 `AUTH_009`，可能撤销该账号全部刷新令牌 ⇒ 跨标签必须串行（`navigator.locks`）。
 - 错误语义：`400 COMMON_003`（Cookie 与 body 都没有）、`401 AUTH_003/007`、`403 AUTH_009`（重放，勿自动重试）、
   `429 RATE_LIMIT_001`（120 次/小时/IP，按 `Retry-After` 退避，**不要**当成会话失效）。
+
+## 条款版本与上线顺序（2026-12-20 · terms 1.1.0）
+
+- **条款版本以服务端为准**：跨端共享版本（Web、JetBrains 插件、VS Code 扩展）只由后端
+  `ctt.terms.current-version` 决定（2026-12-20 生产为 `1.1.0`），前端不得单边改版本号。
+- **前端只能跟随后端**：watcher 每 2 分钟轮询生产 `config/public` 的 `termsVersion`，确认生产返回
+  `1.1.0` 之后才发布条款 1.1.0 文案（PR #178 → PR #179 → 0.80.14）。反序会出现「前端文案已是
+  1.1.0、后端仍认 1.0.0」：注册被拒 `USER_008`，未接受新条款的旧 Web 会话被 403 `AUTH_019`。
+- **1.1.0 的语义变化**：`"Editor Plugin"` 范围同时覆盖 JetBrains 插件与 VS Code 扩展；第三方条款
+  按提供方区分（JetBrains 条款 / Microsoft Marketplace 条款与 Microsoft 隐私政策）；**无数据迁移**，
+  既有账号只在下一次接受条款时写入新版本。
+- **重新接受路径**：API key 豁免；Web 会话走 `POST /auth/terms/accept`（5/min）。

@@ -1,3 +1,17 @@
+- **0.80.14 阶段交付 #179 · 生产 0.80.14-bbf14d403a7c（2026-12-20 UTC）**：master `bbf14d4` 合并阶段
+  交付 PR #179（`release/terms-110-stage`，2026-12-20T08:24:44Z 合并），交付 develop PR #178 的条款
+  1.1.0 法律镜像（merge `34983b8`，提交 `ec4e4c8`）；版本 0.80.14；生产 `0.80.14-bbf14d403a7c`，
+  commit `bbf14d403a7ccec4133fbabaa7af72f8953e6566`，entry `/assets/index-Dy4gik2n.js`，
+  indexSha256 `a411e49ddca12b02103280f6c8761cca7aa12896219518c70c6076a3b054943d`，createdAt
+  2026-12-20T09:11:22.214Z；访问主机二十版在盘（staging `--keep 5`），回滚目标 `0.80.13-a83e863def9e`；
+  annotated tag `v0.80.14` → `bbf14d4`；GitHub Release `v0.80.14`（09:11:55Z，非草稿/非预发布）；自动
+  流水线 tag → Jenkins → 部署 → 验证 → Release 全程成功：master push CI `50601614111` SUCCESS、
+  tag publish run `50605857534` SUCCESS。
+- **0.80.14 生产独立复核（2026-12-20 09:13Z）**：`release.json` 报 `0.80.14-bbf14d403a7c` 与 commit
+  `bbf14d4…`；线上 `/` 的 sha256 = `a411e49d…b054943d`（等于 `release.json` 的 `indexSha256`）；
+  `index.html` 的 module entry = `/assets/index-Dy4gik2n.js`，该资源 200 `application/javascript`；
+  `/` 返回 200 且带全六个安全头（含 `frame-ancestors 'none'`）；`/ctt-server/api/v1/config/public`
+  返回 `termsVersion=1.1.0` ⇒ 前后端条款版本已对齐。
 - **0.80.13 阶段交付 #176 · 生产 0.80.13-a83e863def9e（2026-12-20 UTC）**：master `a83e863` 合并阶段
   交付 PR #176（`release/vscode-copy-stage`），交付 #173（`lighthouse` 13.9.1 lockfile 更新）与 #175
   （VS Code 扩展文案，issue #174 关闭）；版本 0.80.13；生产 `0.80.13-a83e863def9e`，commit
@@ -17,13 +31,19 @@
   把 VS Code 扩展作为第二个编辑器客户端呈现；事实：Marketplace 列表名 "Code Time Tracker for VS Code"，
   pre-release 0.15.7，未上 Open VSX，依赖 JetBrains 插件创建并共享的本地 SQLite 数据库，要求
   VS Code ^1.137.0，macOS arm64 已验证，未签名。
-- **条款 1.1.0 与编辑器客户端（2026-12-20）**：ctt-server commit `0014abe0` 把条款版本升到 `1.1.0`，
-  "Editor Plugin" 同时覆盖 JetBrains 插件与 VS Code 扩展，第三方条款按提供方区分（JetBrains 条款 /
-  Microsoft Marketplace 条款与 Microsoft 隐私政策）；未接受当前条款的 Web 会话走 403 `AUTH_019`
-  → `/auth/terms/accept` 流程（API key 豁免）。前端镜像 PR #178 已合入 develop（merge `34983b8`，
-  提交 `ec4e4c8`，en/zh 文案 + 新测试）；**生产后端仍发布 1.0.0**（`config/public`
-  `termsVersion=1.0.0`，2026-12-20 核对），条款 1.1.0 文案不得随前端发布，issue #177 保持开启直到
-  后端生产发布 1.1.0。后台 watcher `sh-2` 仍在每 2 分钟轮询生产 `termsVersion`。
+- **条款 1.1.0 与编辑器客户端（2026-12-20）**：ctt-server commit `0014abe0` 把条款版本升到 `1.1.0`
+  （`ctt.terms.current-version: "1.1.0"`，`application.yaml:160`）；共享的 "Editor Plugin" 范围同时
+  覆盖 JetBrains 插件与 VS Code 扩展，第三方条款按提供方区分（JetBrains 条款 / Microsoft Marketplace
+  条款与 Microsoft 隐私政策）；未接受当前条款的 Web 会话走 403 `AUTH_019` → `/auth/terms/accept`
+  流程（API key 豁免）；**无数据迁移**（版本只影响新接受与过期判定，既有账号不需处理）。前端镜像
+  PR #178 已合入 develop（merge `34983b8`，提交 `ec4e4c8`，en/zh 文案 + 新测试
+  `terms-editor-clients.test.ts`），由 PR #179（`bbf14d4`）带到 master 并随 0.80.14 上线。
+  **生产后端已发布 1.1.0**（`config/public` `termsVersion=1.1.0`，2026-12-20 09:13Z 核对）⇒
+  issue #177 可关闭。
+- **条款上线的 watcher 工作流（2026-12-20）**：条款版本是跨端共享版本，以服务端为准（AGENTS §2.2），
+  所以前端只能跟随后端：后台 watcher 每 2 分钟轮询生产 `config/public` 的 `termsVersion`，确认生产
+  返回 `1.1.0` 之后才允许条款 1.1.0 文案随前端发布（PR #178 → PR #179 → 0.80.14）。顺序反了会出现
+  「前端文案已是 1.1.0、后端仍认 1.0.0」的错配：注册被拒 `USER_008`、旧会话被 403 `AUTH_019`。
 - **0.80.12 阶段交付 #172 · 生产 0.80.12-9fff17017e7f（2026-12-19 UTC）**：master `9fff170` 合并阶段
   交付 PR #172（`release/stage-delivery-0812`，23:32:27Z 合并），交付 #169（`@tanstack/vue-query`
   5.108.9，运行时依赖，query-core 同版）、#170（vite-plus 1.11.1 / vite-plus-core 8.4.4001）与文档
@@ -36,12 +56,12 @@
   触发问题）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
   Jenkins build #14 SUCCESS；生产验证 PASS。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.13-a83e863def9e`（2026-12-20T08:01:46Z 发布，
-  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标 `0.80.12-9fff17017e7f`；
-  访问主机十九版在盘（staging `--keep 5`）。Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400
+- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.14-bbf14d403a7c`（2026-12-20T09:11:22Z 发布，
+  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标 `0.80.13-a83e863def9e`；
+  访问主机二十版在盘（staging `--keep 5`）。Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400
   （下次重建生效；当前运行容器仍需手动 ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个
-  动态 IP。生产 `config/public` 的 `termsVersion` 仍为 `1.0.0`（后端 1.1.0 待发布，issue #177 开启，
-  后台 watcher `sh-2` 每 2 分钟轮询）。
+  动态 IP。生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177
+  可关闭。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins

@@ -66,6 +66,8 @@ files:
   - memory-bank/archives/2026-12-20-progress-trim-2.md
   - memory-bank/archives/2026-12-20-activeContext-trim-2.md
   - memory-bank/archives/2026-12-20-progress-trim-3.md
+  - memory-bank/archives/2026-12-20-progress-trim-4.md
+  - memory-bank/archives/2026-12-20-release-references-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -240,6 +242,7 @@ entries:
       - '后端端点与错误码'
       - '统计语义（分布/汇总）'
       - '契约回源与版本基线'
+      - '条款版本以服务端为准、前端发布必须等后端翻转（terms 1.1.0、AUTH_019/USER_008）'
     read_when: '对接任何接口前'
     source_of_truth: '../ctt-server 源码 + 记录时的 appVersion'
 
@@ -297,8 +300,8 @@ entries:
       - '什么时候才建 release/<major>.<minor> 分支'
       - 'tag → Jenkins → 部署 → 验证 → 自动建 Release 链路实证了什么'
       - 'Jenkins 容器 MTU 1400 与 docker.sock 组权限的遗留、重建丢失与恢复命令'
-      - '0.80.13 是否已发布（自动流水线 CI 50598183832 / publish run 50599328713 / Release）'
-      - 'VS Code 扩展文案事实与条款 1.1.0 待后端上线（issue #177、watcher sh-2）'
+      - '0.80.14 是否已发布（自动流水线 CI 50601614111 / publish run 50605857534 / Release v0.80.14）'
+      - '条款 1.1.0 已上线（后端 0014abe0、前端 #178/#179、issue #177 可关闭、watcher 发布顺序）'
       - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'
       - '出口 IP 事故怎么恢复、#162/#166/#167 合并状态、#169/#170 已上 master 并随 0.80.12 发布'
       - 'pnpm pending-approval 提示为什么保持现状'

@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.13-a83e863def9e live 2026-12-20) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.14-bbf14d403a7c live 2026-12-20) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -109,13 +109,34 @@
   0.15.7，未上 Open VSX，依赖 JetBrains 插件共享 SQLite，需 VS Code ^1.137.0，macOS arm64 已验证，未签名。
 - **条款 1.1.0 镜像（#178，`34983b8`）**：ctt-server `0014abe0` 升 1.1.0（Editor Plugin 覆盖 JetBrains +
   VS Code，第三方条款按提供方区分，AUTH_019 流程）；前端文案已合 develop，但生产后端仍 1.0.0 ⇒ 不得
-  随前端发布，issue #177 开启到后端生产 1.1.0；后台 watcher `sh-2` 每 2 分钟轮询生产 `termsVersion`。
+  随前端发布，issue #177 开启到后端生产 1.1.0；watcher 每 2 分钟轮询生产 `termsVersion`（后端翻转后才
+  发布前端文案，顺序见「生产切流 0.80.14」）。
 - **文档**：记录 live release `0.80.13-a83e863def9e`（README、operations、release、security）。
 - **依赖**：本轮仅 #173（#162/#163/#164/#166/#167/#169/#170 已在前次记录）；#173 只改 lockfile 把直接
   devDependency `lighthouse` 解析到 13.9.1，Lighthouse 门禁仍跑 `@lhci/cli@0.18.0` 钉的 13.9.0。
-- **生产现状**：`config/public` 的 `termsVersion` 仍 `1.0.0`（2026-12-20 核对）；条款 1.1.0 待后端上线。
+- **生产现状（当时）**：`config/public` 的 `termsVersion` 仍 `1.0.0`；条款 1.1.0 于 0.80.14 上线（见下节）。
 
 - 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
+
+## 生产切流 0.80.14-bbf14d403a7c（2026-12-20 UTC）
+- **0.80.14-bbf14d403a7c**：master `bbf14d4` 合并阶段交付 PR #179（`release/terms-110-stage`，
+  2026-12-20T08:24:44Z 合并），交付 develop PR #178 的条款 1.1.0 法律镜像（merge `34983b8`，提交
+  `ec4e4c8`）；版本 0.80.14；entry `/assets/index-Dy4gik2n.js`、indexSha256 `a411e49d…b054943d`、
+  createdAt 2026-12-20T09:11:22.214Z；访问主机二十版在盘、staging `--keep 5`；回滚目标
+  `0.80.13-a83e863def9e`；annotated tag `v0.80.14` → `bbf14d4`；GitHub Release `v0.80.14`
+  （09:11:55Z，非草稿/非预发布）；master push CI `50601614111` SUCCESS、tag publish run
+  `50605857534` SUCCESS；自动流水线全程无手工干预。
+- **生产独立复核（09:13Z）**：`release.json` 与 commit `bbf14d4…` 一致；线上 `/` 的 sha256 =
+  `a411e49d…b054943d`（等于 `indexSha256`）；entry `/assets/index-Dy4gik2n.js` 200
+  `application/javascript`；`/` 200 且带六个安全头；`config/public` `termsVersion=1.1.0`。
+- **条款 1.1.0 上线**：后端 ctt-server `0014abe0`（`ctt.terms.current-version: "1.1.0"`）先翻转生产，
+  前端随后由 PR #178（develop `34983b8`）→ PR #179（master `bbf14d4`）→ 0.80.14 发布 1.1.0 文案；
+  共享 "Editor Plugin" 覆盖 JetBrains 插件与 VS Code 扩展，第三方条款按提供方区分；旧会话走 403
+  `AUTH_019` → `/auth/terms/accept`（API key 豁免）；**无数据迁移**；issue #177 可关闭。
+- **发布顺序**：watcher 每 2 分钟轮询生产 `termsVersion`，确认后端翻转后才发布前端条款文案；反序会造成
+  「前端 1.1.0 / 后端 1.0.0」错配（注册 `USER_008`、旧会话 `AUTH_019`）。
+- **文档**：记录 live release `0.80.14-bbf14d403a7c`（README、operations、release、security），
+  operations 的 public-config 样例改为 `termsVersion` 1.1.0（生产真值）。
 
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）
 - **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
@@ -154,26 +175,8 @@
   rebase 框改写陈述句，合并前当场重查。
 
 ## 第二批合并、钩子与 CPU 纪律（2026-12-18 UTC）
-- **#158/#159 已合入 develop**：`@tanstack/vue-query` 5.108.7→5.108.8（`7635c3e`，`query-core` 同版，
-  上游 `build/` 逐字节相同、只有 package.json 版本不同、无新传递依赖）；`vue-tsc` 3.4.2→3.4.3
-  （`d910b86`，`@volar/*` 2.4.34）。**TS7 前置仍未满足**：两包 peer 仍 `typescript: <7`，TS 精确 6.0.3。
-- **#160 已合入**（`49473f6`，16:40Z）：CI format 改成 `vp fmt --check .`（611 文件），`vite.config.ts`
-  从 `scripts/check-master-clean.mjs` 导入 `AGENT_ONLY_PATHS` 供 fmt/lint 共用，11 个产品文件纯格式修正；
-  `vp check` 首次 exit 0，lint 覆盖 584→585 未削弱。
-- **#161 已合入**（`5acf3fd`，16:57Z）：删除死 `staged` 配置；生效链路只剩 `simple-git-hooks` →
-  `pnpm lint-staged`（`src/**` 仍拦、AI 目录放行）。本 clone `core.hooksPath` 清为未设置、删
-  `.vite-hooks/`、设 `vp.hooks.disabled=true`。
-- **#162 已完成**：2026-12-19 22:04:47Z 合并（`e322c60`），门禁真跑 lighthouse 13.9.0（见「生产切流
-  0.80.11」）。
-- **Renovate body 反复恢复 rebase 框**（#158 出现，Main 改回陈述句后未再变）：合并前当场跑
-  `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'` 重查。
-- **CPU 纪律（AGENTS.md `70feecb`）**：重型门禁（`test:lighthouse` 4 profile×3 含 puppeteer、unit/e2e/
-  build/type-check）用 `nice -n 10` 起步，同一时刻只跑一个、不并行；评审 Lighthouse 变更优先便宜证据
-  （require.resolve 版本、tarball 对比、diff、peers check），缺口才本地重跑。事件：用户投诉 CPU 100%，
-  长期 84% 是用户 Chrome tab renderer（非我们），但我们的 Lighthouse 重跑也在吃多核，随后停掉。
-- **0.80.10 阶段交付已完成**：PR #165 已合并并由 tag `v0.80.10` 发布（见「生产切流 0.80.10」）。
-- **0.80.11 阶段交付已完成**：PR #171 已合并并由 tag `v0.80.11` 发布（见「生产切流 0.80.11」）。
-- **0.80.12 阶段交付已完成**：PR #172 已合并并由 tag `v0.80.12` 发布（见「生产切流 0.80.12」）。
+- 原文 → `archives/2026-12-20-progress-trim-4.md`（#158–#162 合并、#160 门禁清单修正、#161 钩子单一
+  链路、Renovate body 陷阱、CPU 纪律、0.80.10–0.80.12 阶段交付完成）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
