@@ -8,9 +8,16 @@ test.describe('Device list', () => {
 
     await expect(page.getByText('No devices registered')).toBeVisible()
     await expect(page.getByText('Devices will appear here when you log in from a new device.')).toBeVisible()
-    const installLink = page.getByRole('link', { name: 'Install the JetBrains plugin' })
-    await expect(installLink).toBeVisible()
-    await expect(installLink).toHaveAttribute('href', 'https://github.com/AhogeK/code-time-tracker')
+    await expect(page.getByText('Install an editor plugin')).toBeVisible()
+    const jetbrainsLink = page.getByRole('link', { name: 'JetBrains plugin' })
+    await expect(jetbrainsLink).toBeVisible()
+    await expect(jetbrainsLink).toHaveAttribute('href', 'https://plugins.jetbrains.com/plugin/29379')
+    const vscodeLink = page.getByRole('link', { name: 'VS Code extension' })
+    await expect(vscodeLink).toBeVisible()
+    await expect(vscodeLink).toHaveAttribute(
+      'href',
+      'https://marketplace.visualstudio.com/items?itemName=AhogeK.code-time-tracker-vscode',
+    )
   })
 
   test('renders device cards with name, platform, relative time and status', async ({ page }) => {

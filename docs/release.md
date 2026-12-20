@@ -479,8 +479,8 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Sixteen releases followed: the first twelve were built from `origin/master` and transported with
-the manual clone-and-`tar` path (§3.3), and `0.80.7`/`0.80.9`/`0.80.10`/`0.80.11` used the
+Seventeen releases followed: the first twelve were built from `origin/master` and transported with
+the manual clone-and-`tar` path (§3.3), and `0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12` used the
 tag-triggered pipeline (§3.1):
 
 | Release                | `createdAt` (UTC)      | Carried                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -501,6 +501,8 @@ tag-triggered pipeline (§3.1):
 | `0.80.9-197cb0430310`  | `2026-12-17T19:08:59Z` | Stage-delivery PR #155 (`197cb04`) delivering PR #154 and the 0.80.8 product tree: Jenkins `docker build` and helper on `--network host` for the MTU 1400/1500 mismatch (#153); localized dashboard date picker (#146/#151); publish workflow Release repo context and rerun idempotence (#145/#148); first-visit locale regression coverage (#147/#149); vue ecosystem patch updates (#150); version 0.80.9. First tag-triggered deploy whose GitHub Release was created automatically                                                                                                                                          |
 | `0.80.10-c433f0b9d4a1` | `2026-12-18T17:42:24Z` | Stage-delivery PR #165 (`c433f0b`) delivering PRs #156–#161 plus pnpm 12.30.1 (#163), `@sentry/*` 11.28.0 (#164), pnpm doc updates (`8ef20bb`) and the deploy egress-IP recovery runbook (§3.8, `08062b4`); version 0.80.10. First publish attempt failed when the build-host SSH egress IP changed (§3.8); after the `authorized_keys` `from=` update the rerun succeeded (Jenkins build #11, publish run 50351188349 attempt 2)                                                                                                                                                                                                |
 | `0.80.11-8bc6da566c7b` | `2026-12-19T23:05:38Z` | Stage-delivery PR #171 (`8bc6da5`) delivering #162 (`@lhci/cli` 0.18.0, so the Lighthouse gate actually runs lighthouse 13.9.0), #166 (Playwright 1.66.1, Chromium rev 1260) and #167 (vue 3.5.48, vue-router 5.7.6); version 0.80.11. First publish attempt failed after a Jenkins container rebuild by `docker_start.sh` dropped `--group-add` for `/var/run/docker.sock` (uid 1000 `permission denied`) and reset `eth0` MTU to 1500; temporary `setfacl` on the socket plus `nsenter` MTU 1400 allowed `gh run rerun 50550962381 --failed` to succeed (Jenkins build #13 SUCCESS) without restarting Docker or the container |
+
+| `0.80.12-9fff17017e7f` | `2026-12-19T23:48:21Z` | Stage-delivery PR #172 (`9fff170`) delivering #169 (`@tanstack/vue-query` 5.108.9, runtime dependency with query-core at the same version), #170 (vite-plus 1.11.1 / vite-plus-core 8.4.4001) and docs updates (0.80.11 release, Jenkins startup script hardening, pnpm pending-approval note); version 0.80.12. Published with no manual intervention (egress IP unchanged; Jenkins container `docker.sock` permissions and MTU did not need manual repair): master push CI run 50554221112 SUCCESS, tag-triggered publish run 50555585606 SUCCESS, Jenkins build #14 SUCCESS |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
 > rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
@@ -526,7 +528,8 @@ nginx reload. `0.79.2` was a version-only publish; `0.79.3` was the rollback pre
 `0.80.5-1de137848f84`; `0.80.5-1de137848f84` is the rollback predecessor of `0.80.7-1c20684eb8f5`;
 and `0.80.7-1c20684eb8f5` is the rollback predecessor of `0.80.9-197cb0430310`; `0.80.9-197cb0430310`
 is the rollback predecessor of `0.80.10-c433f0b9d4a1`; `0.80.10-c433f0b9d4a1` is the rollback
-predecessor of `0.80.11-8bc6da566c7b` (`0.80.8` was never deployed). The seventh
+predecessor of `0.80.11-8bc6da566c7b`; `0.80.11-8bc6da566c7b` is the rollback predecessor of
+`0.80.12-9fff17017e7f` (`0.80.8` was never deployed). The seventh
 release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
@@ -538,8 +541,9 @@ release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `cfb22be9…029013`; the fifteenth serves entry `/assets/index-DLvfceph.js` with
 `indexSha256` `96ab4858…438407`; the sixteenth serves entry `/assets/index-BxCVMBwW.js` with
 `indexSha256` `86872558…546e14`; the seventeenth serves entry `/assets/index-DWtISw3e.js` with
-`indexSha256` `5bbb6c95…2b610d`. All seventeen releases remain on disk as rollback targets; the
-current rollback target for `0.80.11-8bc6da566c7b` is `0.80.10-c433f0b9d4a1`.
+`indexSha256` `5bbb6c95…2b610d`; the eighteenth serves entry `/assets/index-DuHA4KIP.js` with
+`indexSha256` `5bd6b2f3…5308c4`. All eighteen releases remain on disk as rollback targets; the
+current rollback target for `0.80.12-9fff17017e7f` is `0.80.11-8bc6da566c7b`.
 
 ### 3.7 Tag, GitHub Release and immutability
 
@@ -806,13 +810,13 @@ the fifth, `0.80.0-f8c72b5f9eb8` the sixth, `0.80.0-c2e1c7a7308b` the seventh,
 `0.80.0-51fa4cfeece9` the eighth, `0.80.1-881ab6ce9afa` the ninth, `0.80.1-4cc1008d71f8` the
 tenth, `0.80.3-1bc191a2a982` the eleventh, `0.80.4-6c9f1ccab679` the twelfth,
 `0.80.5-1de137848f84` the thirteenth, `0.80.7-1c20684eb8f5` the fourteenth,
-`0.80.9-197cb0430310` the fifteenth, `0.80.10-c433f0b9d4a1` the sixteenth, and
-`0.80.11-8bc6da566c7b` the seventeenth — all seventeen are on
-disk, so §4's rollback has sixteen targets and `0.80.10-c433f0b9d4a1` is the last known good
-predecessor of `0.80.11-8bc6da566c7b` (`0.80.6` and `0.80.8` were never deployed).
+`0.80.9-197cb0430310` the fifteenth, `0.80.10-c433f0b9d4a1` the sixteenth,
+`0.80.11-8bc6da566c7b` the seventeenth, and `0.80.12-9fff17017e7f` the eighteenth — all eighteen are
+on disk, so §4's rollback has seventeen targets and `0.80.11-8bc6da566c7b` is the last known good
+predecessor of `0.80.12-9fff17017e7f` (`0.80.6` and `0.80.8` were never deployed).
 The build-host staging root `/srv/ctt-web` retains the five newest
-(`0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`,
-`0.80.5-1de137848f84`) after `--keep 5`; the access host keeps every transported directory.
+(`0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`,
+`0.80.7-1c20684eb8f5`) after `--keep 5`; the access host keeps every transported directory.
 The automated helper runs `release.sh --keep 5`, so the staging root retains five releases after
 each automated publish; the access host still keeps every transported directory. Never delete the
 release `readlink current` names or its last known good predecessor; disk is cheaper than an
