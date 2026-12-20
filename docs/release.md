@@ -479,8 +479,8 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Twenty releases followed: the first twelve were built from `origin/master` and transported with
-the manual clone-and-`tar` path (§3.3), and
+Nineteen releases followed the cutover: the first twelve were built from `origin/master` and
+transported with the manual clone-and-`tar` path (§3.3), and
 `0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12`/`0.80.13`/`0.80.14` used the tag-triggered pipeline
 (§3.1):
 
