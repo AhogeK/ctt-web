@@ -15,10 +15,10 @@ export interface TermsContent {
 
 export const termsContent: TermsContent = {
   language: 'zh',
-  lastUpdated: '2026-10-09',
+  lastUpdated: '2026-12-20',
   // The accepted-terms identifier is server-owned (`publicConfig.termsVersion`); this field mirrors
   // it for display when that config is unavailable — it moves only together with the server value.
-  version: '1.0.0',
+  version: '1.1.0',
   sections: [
     {
       id: 'acceptance',
@@ -40,7 +40,7 @@ export const termsContent: TermsContent = {
 
 分析仪表板：本服务提供基于 Web 的仪表板，可视化您的编码生产力指标、历史数据、项目级细分和团队级汇总（如适用）。
 
-JetBrains IDE 插件集成：本服务通过 JetBrains IDE 插件（"插件"）运行，您需在本地开发环境中安装该插件。插件收集编码会话数据并安全传输至我们的云基础设施进行处理和存储。
+编辑器插件集成：本服务通过编辑器插件（"编辑器插件"）运行，您需在本地开发环境中安装该插件；该插件提供 JetBrains IDE 插件和 VS Code 扩展两种形式。编辑器插件收集编码会话数据并安全传输至我们的云基础设施进行处理和存储。
 
 云端数据同步：您的编码数据通过我们的云基础设施在设备间同步，使您能够从任何支持的浏览器或设备访问您的分析数据。
 
@@ -99,7 +99,7 @@ JetBrains IDE 插件集成：本服务通过 JetBrains IDE 插件（"插件"）�
         {
           id: 'user-responsibility',
           title: '4.2 用户责任',
-          content: `您确认并同意，您对通过本服务提交、传输或处理的所有内容承担全部法律责任，包括通过 JetBrains IDE 插件、Web 界面或任何 API 集成提交的内容。
+          content: `您确认并同意，您对通过本服务提交、传输或处理的所有内容承担全部法律责任，包括通过编辑器插件、Web 界面或任何 API 集成提交的内容。
 
 公司作为技术平台提供商，不预先筛选、监控或审查所有用户提交的内容。然而，我们保留自行决定审查、删除或禁用任何内容访问的权利，无需通知，原因不限。
 
@@ -565,7 +565,7 @@ AI 使用指南：2024 修正案包括在处理个人数据中使用人工智能
       title: '8. 第三方服务',
       content: `本服务集成并依赖某些第三方服务和平台。您对这些第三方服务的使用受其各自的服务条款和隐私政策约束。
 
-JetBrains IDE 插件：本服务通过您在本地开发环境中安装的 JetBrains IDE 插件运行。插件受 JetBrains 的服务条款和隐私政策约束，除本条款外。我们对 JetBrains IDE 本身的性能、可用性或安全不承担责任。
+编辑器插件：本服务通过您在本地开发环境中安装的编辑器插件运行，该插件提供 JetBrains IDE 插件和 VS Code 扩展两种形式。第三方条款因您使用的客户端而异。JetBrains 插件除本条款外，还受 JetBrains 的服务条款和隐私政策约束，我们对 JetBrains IDE 本身的性能、可用性或安全不承担责任；VS Code 扩展除本条款外，还受 Microsoft / Visual Studio Marketplace 服务条款及 Microsoft 隐私政策的约束，我们对 Visual Studio Code 或 Visual Studio Marketplace 的性能、可用性或安全不承担责任。
 
 云基础设施提供商：本服务托管在 Amazon Web Services（"AWS"）和 Google Cloud Platform（"GCP"）提供的云基础设施上。这些提供商可能作为提供基础设施服务的一部分处理某些数据。其各自的服务条款和数据处理协议适用于此类处理。
 
