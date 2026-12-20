@@ -15,10 +15,10 @@ export interface TermsContent {
 
 export const termsContent: TermsContent = {
   language: 'en',
-  lastUpdated: '2026-10-09',
+  lastUpdated: '2026-12-20',
   // The accepted-terms identifier is server-owned (`publicConfig.termsVersion`); this field mirrors
   // it for display when that config is unavailable — it moves only together with the server value.
-  version: '1.0.0',
+  version: '1.1.0',
   sections: [
     {
       id: 'acceptance',
@@ -40,7 +40,7 @@ Language Distribution Analytics: The Service analyzes your coding activity to ge
 
 Analytics Dashboards: The Service provides web-based dashboards that visualize your coding productivity metrics, historical data, project-level breakdowns, and team-level aggregations (where applicable).
 
-JetBrains IDE Plugin Integration: The Service operates through a JetBrains IDE plugin ("Plugin") that you install in your local development environment. The Plugin collects coding session data and securely transmits it to our cloud infrastructure for processing and storage.
+Editor Plugin Integration: The Service operates through an editor plugin ("Editor Plugin") that you install in your local development environment, available as a JetBrains IDE plugin and a VS Code extension. The Editor Plugin collects coding session data and securely transmits it to our cloud infrastructure for processing and storage.
 
 Cloud Data Synchronization: Your coding data is synchronized across devices through our cloud infrastructure, enabling you to access your analytics from any supported browser or device.
 
@@ -99,7 +99,7 @@ Users who violate these China-specific provisions bear full legal liability for 
         {
           id: 'user-responsibility',
           title: '4.2 User Responsibility',
-          content: `You acknowledge and agree that you bear sole and full legal responsibility for all content you submit, transmit, or process through the Service, including content submitted via the JetBrains IDE plugin, the web interface, or any API integration.
+          content: `You acknowledge and agree that you bear sole and full legal responsibility for all content you submit, transmit, or process through the Service, including content submitted via the Editor Plugin, the web interface, or any API integration.
 
 The Company acts as a technology platform provider and does not pre-screen, monitor, or review all user-submitted content. However, we reserve the right to review, remove, or disable access to any content at our sole discretion, without notice, for any reason.
 
@@ -565,7 +565,7 @@ Effective Date: The PDP Law became effective on October 17, 2024, with a two-yea
       title: '8. Third-Party Services',
       content: `The Service integrates with and relies upon certain third-party services and platforms. Your use of these third-party services is subject to their respective terms of service and privacy policies.
 
-JetBrains IDE Plugin: The Service operates through a JetBrains IDE plugin that you install in your local development environment. The Plugin is subject to JetBrains' terms of service and privacy policy in addition to these Terms. We are not responsible for the performance, availability, or security of the JetBrains IDE itself.
+Editor Plugin: The Service operates through the Editor Plugin that you install in your local development environment, available as a JetBrains IDE plugin and a VS Code extension. Third-party terms apply according to the client you use. The JetBrains plugin is subject to JetBrains' terms of service and privacy policy in addition to these Terms, and we are not responsible for the performance, availability, or security of the JetBrains IDE itself. The VS Code extension is subject to the Microsoft / Visual Studio Marketplace terms of service and Microsoft's privacy policy in addition to these Terms, and we are not responsible for the performance, availability, or security of Visual Studio Code or the Visual Studio Marketplace.
 
 Cloud Infrastructure Providers: The Service is hosted on cloud infrastructure provided by Amazon Web Services ("AWS") and Google Cloud Platform ("GCP"). These providers may process certain data as part of providing infrastructure services. Their respective terms of service and data processing agreements apply to such processing.
 
