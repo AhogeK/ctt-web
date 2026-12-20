@@ -85,7 +85,7 @@ const form = useForm<{ name: string; scopes: ApiKeyScope[]; expiresAt?: string }
   keepValuesOnUnmount: true,
 })
 
-/** Scope selection mode: preset JetBrains recommendation or manual pick */
+/** Scope selection mode: preset editor-plugin recommendation or manual pick */
 const scopeMode = ref<'recommended' | 'custom'>('recommended')
 /** Expiration input mode: preset durations or a custom date */
 const expiresMode = ref<'preset' | 'custom'>('preset')

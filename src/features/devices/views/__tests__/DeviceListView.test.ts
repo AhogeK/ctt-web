@@ -133,9 +133,15 @@ describe('DeviceListView states', () => {
     const wrapper = mount(DeviceListView)
 
     expect(wrapper.text()).toContain('No devices registered')
-    const link = wrapper.find('a[href="https://github.com/AhogeK/code-time-tracker"]')
-    expect(link.exists()).toBe(true)
-    expect(link.text()).toBe('Install the JetBrains plugin')
+    expect(wrapper.text()).toContain('Install an editor plugin')
+    const jetbrainsLink = wrapper.find('a[href="https://plugins.jetbrains.com/plugin/29379"]')
+    expect(jetbrainsLink.exists()).toBe(true)
+    expect(jetbrainsLink.text()).toBe('JetBrains plugin')
+    const vscodeLink = wrapper.find(
+      'a[href="https://marketplace.visualstudio.com/items?itemName=AhogeK.code-time-tracker-vscode"]',
+    )
+    expect(vscodeLink.exists()).toBe(true)
+    expect(vscodeLink.text()).toBe('VS Code extension')
   })
 
   it('renders device cards with name, platform, relative time and active badge', () => {

@@ -52,6 +52,10 @@ const { t } = useI18n()
           </a>
         </li>
       </ul>
+
+      <p class="text-sm leading-relaxed text-muted-foreground">
+        {{ t('landing.openSource.vscodeNote') }}
+      </p>
     </DialogContent>
   </Dialog>
 </template>

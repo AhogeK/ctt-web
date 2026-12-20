@@ -294,7 +294,7 @@ describe('CreateApiKeyDialog (real form integration)', () => {
     await flushPromises()
 
     const customButton = wrapper.findAll('button').find((b) => b.text().includes('Custom'))!
-    const recommendedButton = wrapper.findAll('button').find((b) => b.text().includes('JetBrains plugin'))!
+    const recommendedButton = wrapper.findAll('button').find((b) => b.text().includes('Editor plugin'))!
     await customButton.trigger('click')
     await flushPromises()
     await recommendedButton.trigger('click')

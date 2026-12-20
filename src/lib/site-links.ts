@@ -4,8 +4,8 @@
  * Single source of truth: the shell and the landing page both point at these,
  * and a second copy is how a link silently goes stale. The ecosystem is more
  * than one repository, so the footer lists them rather than promoting a single
- * URL — the plugin is where the data comes from, the server is where it lands,
- * and this dashboard is where it is read.
+ * URL — the editor plugins are where the data comes from, the server is where
+ * it lands, and this dashboard is where it is read.
  */
 
 export interface EcosystemRepo {
@@ -27,6 +27,12 @@ export const ECOSYSTEM_REPOS: readonly EcosystemRepo[] = [
     licence: 'Apache-2.0',
   },
   {
+    name: 'code-time-tracker-vscode',
+    url: 'https://github.com/AhogeK/code-time-tracker-vscode',
+    roleKey: 'landing.repos.vscode',
+    licence: 'MIT',
+  },
+  {
     name: 'ctt-server',
     url: 'https://github.com/AhogeK/ctt-server',
     roleKey: 'landing.repos.server',
@@ -41,14 +47,20 @@ export const ECOSYSTEM_REPOS: readonly EcosystemRepo[] = [
 ]
 
 /**
- * The plugin's JetBrains Marketplace listing — the product's install entry.
+ * The JetBrains plugin's Marketplace listing — the primary install entry.
  * Verified against the Marketplace API (`searchPlugins?search=Code Time Tracker`
  * → xmlId `com.ahogek.code-time-tracker`).
  */
-export const PLUGIN_INSTALL_URL = 'https://plugins.jetbrains.com/plugin/29379'
+export const JETBRAINS_INSTALL_URL = 'https://plugins.jetbrains.com/plugin/29379'
 
 /**
- * The project's support channels — the same three the plugin's own settings screen lists,
+ * The VS Code extension's Marketplace listing. The extension is a pre-release and
+ * shares the SQLite database the JetBrains plugin creates.
+ */
+export const VSCODE_INSTALL_URL = 'https://marketplace.visualstudio.com/items?itemName=AhogeK.code-time-tracker-vscode'
+
+/**
+ * The project's support channels — the same three the plugins' own settings screens list,
  * so the landing page and the footer cannot drift from the product. Donations are voluntary
  * and carry no privileges; the software itself is free in every part.
  */
