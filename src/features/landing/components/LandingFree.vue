@@ -4,7 +4,7 @@
  *
  * The page states it plainly: every part is free and open source. `run-options.ts` is the single
  * source for the two ways to run the system, and the support channels come from the same list the
- * footer and the plugin use — so a change of copy or of channel is a data edit.
+ * footer and the plugins use — so a change of copy or of channel is a data edit.
  */
 import { SUPPORT_CHANNELS } from '@/lib/site-links'
 import RunOptions from './RunOptions.vue'

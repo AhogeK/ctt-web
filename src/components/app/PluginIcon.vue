@@ -2,7 +2,8 @@
 /**
  * PluginIcon - Code Time Tracker plugin icon
  *
- * Inline SVG from JetBrains plugin (code-time-tracker/src/main/resources/META-INF/pluginIcon.svg)
+ * Code Time Tracker brand icon, shared by the JetBrains plugin, VS Code extension and ctt-web.
+ * Originally taken from the JetBrains plugin icon (`META-INF/pluginIcon.svg`).
  * Used in sidebar header as brand icon.
  */
 </script>

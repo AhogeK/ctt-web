@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 /**
  * The open-source block — the page's answer to "where does my data live".
  *
- * The claim is the deployment model: the plugin tracks locally, and sync lands on a server the user
- * runs. The evidence is the three repositories with their licences and one command that brings the
- * server up; the command is the server repository's own README quick start, verbatim.
+ * The claim is the deployment model: the editor plugins track locally, and sync lands on a server
+ * the user runs. The evidence is the four repositories with their licences and one command that
+ * brings the server up; the command is the server repository's own README quick start, verbatim.
  */
 import { Check, Copy } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ const { t } = useI18n()
       </p>
     </header>
 
-    <ul class="grid gap-x-8 gap-y-6 sm:grid-cols-3">
+    <ul class="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
       <li v-for="repo in ECOSYSTEM_REPOS" :key="repo.url" class="flex flex-col gap-1.5 border-t border-border/60 pt-4">
         <a
           :href="repo.url"
@@ -48,6 +48,10 @@ const { t } = useI18n()
         <p class="font-mono text-xs text-muted-foreground">{{ repo.licence }}</p>
       </li>
     </ul>
+
+    <p class="max-w-[52rem] text-sm leading-relaxed text-muted-foreground">
+      {{ t('landing.openSource.vscodeNote') }}
+    </p>
 
     <div class="flex flex-col gap-3">
       <div class="overflow-hidden rounded-lg border border-border/60 bg-muted">

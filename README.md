@@ -9,7 +9,8 @@
   <a href="#quick-start"><strong>Quick start</strong></a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="https://github.com/AhogeK/ctt-server">Server</a> ·
-  <a href="https://github.com/AhogeK/code-time-tracker">Plugin</a>
+  <a href="https://github.com/AhogeK/code-time-tracker">JetBrains plugin</a> ·
+  <a href="https://github.com/AhogeK/code-time-tracker-vscode">VS Code extension</a>
 </p>
 
 <p align="center">
@@ -29,9 +30,11 @@
 <p align="center"><sub>Dashboard with sample data. Light and dark themes are available.</sub></p>
 
 ctt-web is the frontend of the Code Time Tracker ecosystem. The
-[JetBrains plugin](https://github.com/AhogeK/code-time-tracker) captures your coding sessions,
-[ctt-server](https://github.com/AhogeK/ctt-server) stores and aggregates them, and this dashboard
-turns them into a view you can read in seconds.
+[JetBrains plugin](https://github.com/AhogeK/code-time-tracker) and the
+[VS Code extension](https://github.com/AhogeK/code-time-tracker-vscode) capture your coding
+sessions into one local history, [ctt-server](https://github.com/AhogeK/ctt-server) stores and
+aggregates them, and this dashboard turns them into a view you can read in seconds. The VS Code
+extension is a pre-release and reads the shared database the JetBrains plugin creates.
 
 Everything is open source and free to self-host.
 
@@ -43,12 +46,15 @@ Everything is open source and free to self-host.
 | **Spot patterns** — compare periods, follow your streak, and see when and where your best work happens.                                              | **Manage devices and keys** — check last activity and last-used IDE, revoke devices, and create scoped API keys with optional expiry.                                                                                                                                                        |
 | **Keep momentum** — browse achievement ladders and compare on the multi-dimension leaderboard.                                                       | **Sign in securely** — email/password or GitHub OAuth, two-factor verification with recovery codes, passkeys, password reset, email verification, and profile controls.                                                                                                                      |
 | **Make it yours** — English and 简体中文, with light, dark, and system themes, and a reduced-motion option.                                          | **Own your data** — see every signed-in session and revoke one or a whole client at once, export everything as one JSON file, read exactly what is stored in your browser at [/privacy](docs/architecture.md#legal-pages), and run the whole stack yourself; no paid tiers or feature locks. |
+| **Track in your editor** — the JetBrains plugin and the VS Code extension write to one local history; cloud sync is optional.                        | **Pick your editor** — install the JetBrains plugin first (it creates the shared database); the VS Code extension is a pre-release and reads that database.                                                                                                                                   |
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
-  P["JetBrains plugin<br/>captures sessions"] --> S["ctt-server<br/>sync + statistics"]
+  J["JetBrains plugin<br/>creates + captures sessions"] --> S["ctt-server<br/>sync + statistics"]
+  V["VS Code extension<br/>captures sessions"] --> S
+  J -. "shared SQLite schema" .-> V
   S --> W["ctt-web<br/>the dashboard"]
 ```
 
@@ -202,6 +208,7 @@ More detail is available in [docs/architecture.md](docs/architecture.md) and
 
 - [ctt-server](https://github.com/AhogeK/ctt-server) — Spring Boot API, sync engine, and leaderboard
 - [code-time-tracker](https://github.com/AhogeK/code-time-tracker) — JetBrains IDE plugin
+- [code-time-tracker-vscode](https://github.com/AhogeK/code-time-tracker-vscode) — VS Code extension (MIT, pre-release)
 - [ctt-web](https://github.com/AhogeK/ctt-web) — this dashboard
 
 ## Contributing

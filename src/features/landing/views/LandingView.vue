@@ -19,7 +19,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
-import { PLUGIN_INSTALL_URL } from '@/lib/site-links'
+import { JETBRAINS_INSTALL_URL, VSCODE_INSTALL_URL } from '@/lib/site-links'
 import SourceReposDialog from '@/components/app/SourceReposDialog.vue'
 import LandingHeroPreview from '../components/LandingHeroPreview.vue'
 import LandingSection from '../components/LandingSection.vue'
@@ -87,7 +87,7 @@ useScrollFade(
                 >
                   <Button as-child size="lg">
                     <a
-                      :href="PLUGIN_INSTALL_URL"
+                      :href="JETBRAINS_INSTALL_URL"
                       target="_blank"
                       rel="noopener noreferrer"
                       data-testid="landing-primary-cta"
@@ -101,6 +101,16 @@ useScrollFade(
                     </Button>
                   </SourceReposDialog>
                 </div>
+
+                <a
+                  :href="VSCODE_INSTALL_URL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="landing-vscode-cta"
+                  class="hero-fade-rise mt-4 inline-block w-fit rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {{ t('landing.hero.installVscode') }}
+                </a>
               </div>
 
               <!-- Product plane: right of the copy and pulled up into its band, so its top-left corner tucks

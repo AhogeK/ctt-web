@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n'
 /**
  * The pipeline in the order the data travels — record on the machine, push to a server you host,
  * read it back here. The order is the information, so the list is numbered; each step is replaceable
- * on its own (the plugin tracks locally with no account, and the server is what makes this dashboard
- * possible).
+ * on its own (the editor plugins track locally with no account, and the server is what makes this
+ * dashboard possible).
  */
 const { t } = useI18n()
 

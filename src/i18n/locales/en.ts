@@ -446,10 +446,11 @@ const en = {
     sourceDialog: {
       title: 'Source repositories',
       description:
-        'Three repositories make up the tracker: the plugin that records, the backend that stores, and this dashboard that reads.',
+        'Four repositories make up the tracker: two editor clients that record, the backend that stores, and this dashboard that reads.',
     },
     repos: {
       tracker: 'JetBrains plugin — where the data comes from',
+      vscode: 'VS Code extension — where the data comes from',
       server: 'Sync backend — where it lands',
       web: 'This dashboard — where it is read',
     },
@@ -457,7 +458,8 @@ const en = {
       title: 'Open source, end to end',
       lead: 'Your sessions live on a server you run. The whole stack is public — read it, fork it, or host it yourself.',
       quickStart:
-        "Brings the server up with PostgreSQL, Redis and a local mail sandbox. Then create an API key and paste it into the plugin's sync settings.",
+        "Brings the server up with PostgreSQL, Redis and a local mail sandbox. Then create an API key and paste it into your editor plugin's sync settings.",
+      vscodeNote: 'The VS Code extension is a pre-release; see its README for verified platforms.',
       copy: 'Copy',
       copied: 'Copied',
       footerClaim: 'Free and open source — you can run it yourself.',
@@ -470,7 +472,7 @@ const en = {
       exampleBadge: 'Example data',
       exampleNote: 'Example data — not a real account.',
       yearBodyLead:
-        'Every day the plugin is running lands here, coloured by how much you coded — darker means longer. The window is the last',
+        'Every day an editor plugin is running lands here, coloured by how much you coded — darker means longer. The window is the last',
       yearBodyTail: 'weeks, not all time.',
       yearTitle: 'A year of coding, one cell a day',
       laddersTitle: 'The ladders those days feed',
@@ -491,9 +493,10 @@ const en = {
       selfHostName: 'Self-host',
       selfHostTagline: 'The whole system on your own machine or server.',
       free: 'Free',
-      selfHostFeature1: 'The full system — plugin, sync server and this dashboard — with every feature included',
+      selfHostFeature1:
+        'The full system — editor plugins, sync server and this dashboard — with every feature included',
       selfHostFeature2: 'Your data stays on hardware you control; the server talks only to your own devices',
-      selfHostFeature3: 'A documented Docker Compose quick start, and the source of all three repositories',
+      selfHostFeature3: 'A documented Docker Compose quick start, and the source of all four repositories',
       selfHostCta: 'Read the quick start',
       hostedName: 'Hosted sync',
       hostedTagline: 'The same system, deployed and hosted by the project.',
@@ -503,10 +506,10 @@ const en = {
     },
     howItWorks: {
       title: 'How it works',
-      lead: 'Three pieces in a straight line. Each is replaceable on its own — start with the plugin alone, and add the server when you want this dashboard.',
+      lead: 'Three layers in a straight line. Each is replaceable on its own — start with an editor plugin, and add the server when you want this dashboard.',
       recordTitle: 'Record.',
       recordBody:
-        'The JetBrains plugin catches keyboard and mouse activity with idle detection and writes each session to a local SQLite file. Nothing leaves the machine until you switch sync on.',
+        'The JetBrains plugin and the VS Code extension detect keyboard and mouse activity with idle detection and write each session to a local SQLite file. Nothing leaves the machine until you switch sync on. The VS Code extension reads the shared database the JetBrains plugin creates; it does not create the schema.',
       syncTitle: 'Sync.',
       syncBody:
         'Bind the machine with an API key and it pushes to a ctt-server you host — PostgreSQL for the sessions, Redis for the boards. Conflicts resolve last-write-wins.',
@@ -516,10 +519,10 @@ const en = {
     },
     free: {
       title: 'Free, every part of it',
-      lead: 'The plugin, the sync server and this dashboard are all free and open source — no tiers, no trial, nothing to buy. Run the whole system yourself, or use the hosted instance once it opens: free as well, best effort.',
+      lead: 'The editor plugins, the sync server and this dashboard are all free and open source — no tiers, no trial, nothing to buy. Run the whole system yourself, or use the hosted instance once it opens: free as well, best effort.',
       supportTitle: 'Support the project',
       supportLead:
-        'If it is useful to you, you can support its development through the same channels the plugin lists:',
+        'If it is useful to you, you can support its development through the same channels the plugins list:',
       supportTail: 'Donations are voluntary and carry no privileges — everything here is already free.',
     },
     capabilities: {
@@ -540,8 +543,9 @@ const en = {
     },
     hero: {
       title: 'Know where your coding time actually goes.',
-      lead: 'Track time by language, project and IDE from your JetBrains IDE — then read it back in a dashboard you own. Open source, and self-hostable if you would rather keep the data on your own server.',
-      install: 'Install the plugin',
+      lead: 'Track time by language, project and IDE with the JetBrains plugin or the VS Code extension — then read it back in a dashboard you own. Open source, and self-hostable if you would rather keep the data on your own server.',
+      install: 'Install an editor plugin',
+      installVscode: 'VS Code extension (pre-release)',
       viewSource: 'View source',
     },
   },
@@ -1018,12 +1022,14 @@ const en = {
     devices: {
       title: 'Device Management',
       subtitle: 'Manage your registered devices. Revoke access for devices you no longer use.',
-      relation: 'A device is one IDE running the JetBrains plugin. It signs in with an API key.',
+      relation: 'A device is one IDE or editor running a Code Time Tracker plugin. It signs in with an API key.',
       loadFailedTitle: 'Failed to load devices',
       loadFailedBody: 'Check your connection and try again.',
       emptyTitle: 'No devices registered',
       emptyBody: 'Devices will appear here when you log in from a new device.',
-      installPlugin: 'Install the JetBrains plugin',
+      installPlugin: 'Install an editor plugin',
+      installJetbrains: 'JetBrains plugin',
+      installVscode: 'VS Code extension',
       active: 'Active',
       inactive: 'Inactive',
       revoked: 'Revoked',
@@ -1041,13 +1047,13 @@ const en = {
     },
     apiKeys: {
       title: 'API Keys',
-      subtitle: 'Manage API keys used for JetBrains plugin authentication. Keys are shown only once at creation.',
+      subtitle: 'Manage API keys used for editor plugin authentication. Keys are shown only once at creation.',
       relation: 'A key is how the plugin signs in. The IDEs and machines it syncs from show up as devices.',
       create: 'Create API Key',
       loadFailedTitle: 'Failed to load API keys',
       loadFailedBody: 'An unexpected error occurred',
       emptyTitle: 'No API keys yet',
-      emptyBody: 'Create an API key to use with the JetBrains plugin for secure authentication.',
+      emptyBody: 'Create an API key to use with an editor plugin for secure authentication.',
       tableCaption: 'API keys',
       columns: {
         name: 'Name',
@@ -1102,11 +1108,11 @@ const en = {
       deleteError: 'Failed to delete API key',
       createDialog: {
         title: 'Create API Key',
-        description: 'Create a key to authenticate the JetBrains plugin. The full key is shown only once.',
+        description: 'Create a key to authenticate an editor plugin. The full key is shown only once.',
         name: 'Name',
-        namePlaceholder: 'e.g. MacBook Pro - IntelliJ IDEA',
+        namePlaceholder: 'e.g. MacBook Pro - VS Code',
         permissions: 'Permissions',
-        recommended: 'JetBrains plugin (READ + SYNC)',
+        recommended: 'Editor plugin (READ + SYNC)',
         custom: 'Custom',
         expiration: 'Expiration',
         days30: '30 days',
@@ -1125,7 +1131,7 @@ const en = {
         description: 'Copy the key now. You will not be able to view it again.',
         warning: 'This key is shown only once. Closing this dialog means it cannot be viewed again.',
         keyAria: 'API key',
-        helper: 'Paste the key into the Login section of the JetBrains plugin.',
+        helper: 'Paste the key into the Login section of your editor plugin.',
         copy: 'Copy key',
         copied: 'Copied',
         copyToClose: 'Copy the key to close',
@@ -1299,7 +1305,7 @@ const en = {
           'Signing in again, or clearing cookies without signing out, leaves the old sign-in listed until it expires.',
         current: 'This session',
         browser: 'Browser',
-        plugin: 'IDE plugin',
+        plugin: 'Editor plugin',
         unnamed: 'Unnamed client',
         lastUsed: 'Last used {time}',
         neverUsed: 'Never refreshed since signing in',
@@ -1320,7 +1326,7 @@ const en = {
       export: {
         title: 'Your data',
         description:
-          'Download everything the server holds for your account as one JSON file — the same shape the plugin imports.',
+          'Download everything the server holds for your account as one JSON file — the same shape the editor plugins import.',
         button: 'Download JSON',
         preparing: 'Preparing…',
         started: 'Download started',
@@ -1346,7 +1352,7 @@ const en = {
       emailMismatch: 'That does not match the email on this account',
       wrongPassword: 'That password is incorrect.',
       failed: 'Could not delete your account',
-      note: 'Your plugin keeps its own copy of your history, so registering again and syncing restores it.',
+      note: 'Your editor plugin keeps its own copy of your history, so registering again and syncing restores it.',
       confirm: 'Delete my account',
       deleting: 'Deleting…',
       showPassword: 'Show password',
@@ -1393,7 +1399,8 @@ const en = {
       passwordChangedBody: 'Your password has been updated.',
       passwordChangeFailed: 'Failed to change password',
       accountDeleted: 'Your account has been deleted',
-      accountDeletedBody: 'The plugin still holds your local history, and can sync it again if you register anew.',
+      accountDeletedBody:
+        'The editor plugin still holds your local history, and can sync it again if you register anew.',
     },
   },
 }
