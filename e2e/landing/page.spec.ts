@@ -20,7 +20,7 @@ test.describe('Landing page', () => {
   test('leads with the product and keeps the account entry in the top bar', async ({ page }) => {
     await page.goto('/')
 
-    // Two distinct roles: the hero sells the product (the IDE plugin — the thing
+    // Two distinct roles: the hero sells the product (the editor plugins — where
     // the data comes from), while the top bar answers "I already have an
     // account". Neither routes to registration: that page carries no OAuth
     // provider, so GitHub users would hit a dead end there; they reach signup
@@ -28,6 +28,10 @@ test.describe('Landing page', () => {
     await expect(page.getByTestId('landing-primary-cta')).toHaveAttribute(
       'href',
       'https://plugins.jetbrains.com/plugin/29379',
+    )
+    await expect(page.getByTestId('landing-vscode-cta')).toHaveAttribute(
+      'href',
+      'https://marketplace.visualstudio.com/items?itemName=AhogeK.code-time-tracker-vscode',
     )
     await expect(page.getByTestId('marketing-cta')).toHaveAttribute('href', '/auth/login')
     await expect(page.locator('a[href="/auth/register"]')).toHaveCount(0)
@@ -77,7 +81,7 @@ test.describe('Landing page', () => {
   })
 
   test('opens the source dialog from both entries without moving the page', async ({ page }) => {
-    // "View source" after "Install the plugin" is a question about the whole ecosystem, and three
+    // "View source" after "Install an editor plugin" is a question about the whole ecosystem, and four
     // repositories exist. The dialog answers it in place: scrolling to the open-source section at
     // the page's end would have to cross the landing stage's pinned track, which is exactly the
     // performance this entry should not replay, and an instant jump loses the sense of travel.
@@ -101,11 +105,11 @@ test.describe('Landing page', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('link')).toHaveCount(3)
-    await expect(dialog.getByRole('link', { name: /code-time-tracker/ })).toHaveAttribute(
-      'href',
-      'https://github.com/AhogeK/code-time-tracker',
-    )
+    await expect(dialog.getByRole('link')).toHaveCount(4)
+    await expect(dialog.locator('a[href="https://github.com/AhogeK/code-time-tracker"]')).toHaveCount(1)
+    await expect(dialog.locator('a[href="https://github.com/AhogeK/code-time-tracker-vscode"]')).toHaveCount(1)
+    await expect(dialog.getByText('VS Code extension — where the data comes from')).toBeVisible()
+    await expect(dialog.getByText(/pre-release/)).toBeVisible()
     // The point of the dialog: the page itself must not move, and the anchor's
     // default action must not fire even as a fallback.
     expect(await page.evaluate(() => ({ scrollY: window.scrollY, hash: window.location.hash }))).toEqual({
@@ -181,7 +185,7 @@ test.describe('Landing page', () => {
       ),
     ).toBe(true)
     // The ecosystem list plus the support channels (Ko-fi / Afdian / Solana).
-    await expect(page.locator('footer').getByRole('link')).toHaveCount(6)
+    await expect(page.locator('footer').getByRole('link')).toHaveCount(7)
 
     // One shell box and rail for the whole page: the top bar, the bands and the footer all start
     // on the same left edge (the same 1440px box), so nothing changes x between them.
@@ -194,13 +198,12 @@ test.describe('Landing page', () => {
     expect(Math.abs(headerLeft - bandLeft)).toBeLessThan(1)
 
     const source = page.getByTestId('landing-open-source')
-    await expect(source.getByRole('link')).toHaveCount(3)
-    await expect(source.getByRole('link', { name: 'code-time-tracker' })).toHaveAttribute(
-      'href',
-      'https://github.com/AhogeK/code-time-tracker',
-    )
+    await expect(source.getByRole('link')).toHaveCount(4)
+    await expect(source.locator('a[href="https://github.com/AhogeK/code-time-tracker"]')).toHaveCount(1)
+    await expect(source.locator('a[href="https://github.com/AhogeK/code-time-tracker-vscode"]')).toHaveCount(1)
+    await expect(source.getByText(/pre-release/)).toBeVisible()
     await expect(source.getByText('Apache-2.0')).toHaveCount(1)
-    await expect(source.getByText('MIT', { exact: true })).toHaveCount(2)
+    await expect(source.getByText('MIT', { exact: true })).toHaveCount(3)
 
     // The deploy command copies as it reads.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])

@@ -831,8 +831,8 @@ re-offer an action the server will refuse.
 #### Export
 
 The document is written to disk byte for byte and never parsed: re-serialising it would reorder keys
-and drop whatever this client does not model, while the plugin imports the file back field for
-field. The file name comes from `Content-Disposition`; the client invents one only when the header
+and drop whatever this client does not model, while the editor plugins import the file back field
+for field. The file name comes from `Content-Disposition`; the client invents one only when the header
 named no file. A blob download cannot read an error code, so an expired token on this request takes
 the sign-out path instead of a silent refresh.
 

@@ -27,6 +27,7 @@ import SettingsRelationNote from '@/features/settings/components/SettingsRelatio
 import { RouteNames } from '@/router/route-names'
 import { formatRelativeTime, formatDateTime } from '@/lib/utils'
 import { extractErrorCode, getErrorMessage } from '@/lib/utils/api-error'
+import { JETBRAINS_INSTALL_URL, VSCODE_INSTALL_URL } from '@/lib/site-links'
 import type { Device } from '@/lib/schemas/device.schema'
 
 const { t } = useI18n()
@@ -204,11 +205,21 @@ function getDeviceIdeLabel(device: Device): string {
         <p class="font-medium">{{ t('settings.devices.emptyTitle') }}</p>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('settings.devices.emptyBody') }}</p>
       </div>
-      <Button variant="outline" size="sm" as-child>
-        <a href="https://github.com/AhogeK/code-time-tracker" target="_blank" rel="noreferrer">
-          {{ t('settings.devices.installPlugin') }}
-        </a>
-      </Button>
+      <div class="flex flex-col items-center gap-3">
+        <p class="text-sm text-muted-foreground">{{ t('settings.devices.installPlugin') }}</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" size="sm" as-child>
+            <a :href="JETBRAINS_INSTALL_URL" target="_blank" rel="noreferrer">
+              {{ t('settings.devices.installJetbrains') }}
+            </a>
+          </Button>
+          <Button variant="outline" size="sm" as-child>
+            <a :href="VSCODE_INSTALL_URL" target="_blank" rel="noreferrer">
+              {{ t('settings.devices.installVscode') }}
+            </a>
+          </Button>
+        </div>
+      </div>
     </div>
 
     <!-- Device List -->
