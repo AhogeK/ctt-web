@@ -196,3 +196,5 @@ Seeding writes need a SYNC-scoped API key on that account (`POST /v1/auth/api-ke
   正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让 `<!-- rebase-check -->` 标记不出现。
 - **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来（#158 出现过，被 Main 改回陈述句后
   未再变）⇒ 合并前那一刻重跑 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`。
+- **Renovate 合并三件事（2026-12-18/20/22 三次复发）**：body 的 `- [ ] <!-- rebase-check -->` 改写为
+  陈述句（勿勾）、fixed roles 行由实现 lane 评论补、evidence 评论必附。

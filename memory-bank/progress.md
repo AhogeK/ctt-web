@@ -178,6 +178,16 @@
 - 原文 → `archives/2026-12-20-progress-trim-4.md`（#158–#162 合并、#160 门禁清单修正、#161 钩子单一
   链路、Renovate body 陷阱、CPU 纪律、0.80.10–0.80.12 阶段交付完成）。
 
+## Renovate #181/#182 合并（2026-12-22 UTC）
+- **PR #181（merge `869bbb5`）**：`lint-staged` 17.7.0 → 17.7.1（`package.json` + `pnpm-lock.yaml`）。
+- **PR #182（merge `f7bafc7`）**：`vue-tsc` 3.4.3 → 3.4.4（仅 `pnpm-lock.yaml`）；develop head `f7bafc7`。
+- 两者均过 24h `minimumReleaseAge`（2026-12-20 发布）；实现 lane 门禁（frozen install / peers /
+  type-check / lint / format:check / i18n / unit / build）全绿，评审通过；TypeScript 保持精确 6.0.3，
+  `pnpm-workspace.yaml` 未改。
+- 合并前已把本地未推的文档提交 `78d093e`（`docs/release.md` §3.6 计数修正）推到 `origin/develop`。
+- Renovate PR 合并前三件事（body rebase 框改写陈述句 / fixed roles 由实现 lane 评论补 / evidence 评论）
+  已连犯三次（2026-12-18、12-20、12-22），落 `domains/ai-workflow/practices.md`。
+
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
   新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。

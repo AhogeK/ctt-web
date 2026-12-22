@@ -1,3 +1,11 @@
+- **Renovate #181/#182 合并（2026-12-22 UTC）**：develop 合入 #181 `lint-staged` 17.7.0→17.7.1
+  （merge `869bbb5`，`package.json` + `pnpm-lock.yaml`）与 #182 `vue-tsc` 3.4.3→3.4.4
+  （merge `f7bafc7`，仅 `pnpm-lock.yaml`）；两者均已过 24h `minimumReleaseAge`（2026-12-20 发布）。
+  实现 lane 本地门禁全绿（frozen install / peers / type-check / lint / format:check / i18n / unit /
+  build），评审通过；TypeScript 仍精确 6.0.3，`pnpm-workspace.yaml` 未动。合并前先把本地未推送的
+  文档提交 `78d093e`（`docs/release.md` §3.6 计数修正）推到 `origin/develop`；develop head `f7bafc7`。
+  Renovate PR 合并前须把 body 的 `- [ ] <!-- rebase-check -->` 改写为陈述句、由实现 lane 评论补
+  fixed roles 行并附 evidence 评论（已连犯三次，见 `domains/ai-workflow/practices.md`）。
 - **0.80.14 阶段交付 #179 · 生产 0.80.14-bbf14d403a7c（2026-12-20 UTC）**：master `bbf14d4` 合并阶段
   交付 PR #179（`release/terms-110-stage`，2026-12-20T08:24:44Z 合并），交付 develop PR #178 的条款
   1.1.0 法律镜像（merge `34983b8`，提交 `ec4e4c8`）；版本 0.80.14；生产 `0.80.14-bbf14d403a7c`，
