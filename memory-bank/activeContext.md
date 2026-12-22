@@ -1,3 +1,16 @@
+- **0.80.15 阶段交付 #183 · 生产 0.80.15-daade341c471（2026-12-22 UTC）**：master `daade34` 合并阶段
+  交付 PR #183（`release/stage-0815`），交付 #181 `lint-staged` 17.7.0→17.7.1 与 #182 `vue-tsc`
+  3.4.3→3.4.4 及文档更新；版本 0.80.15；生产 `0.80.15-daade341c471`，commit
+  `daade341c4715bf5c858cd6455e1071a1d6bab7a`，entry `/assets/index-CInkCKlp.js`，indexSha256
+  `6f946d453b666e3d78c682d29b1626853ab2119078bb974e9d4f755497d76d8b`，createdAt
+  2026-12-22T01:31:37.908Z；访问主机二十一版在盘（staging `--keep 5`），回滚目标 `0.80.14-bbf14d403a7c`；
+  annotated tag `v0.80.15` → `daade34`；GitHub Release `v0.80.15`（01:32:06Z，Latest，非草稿/非预发布）；
+  master push CI `50940409525` SUCCESS、tag publish run `50944514594` SUCCESS。
+- **第二次出口 IP 事故 · CIDR 放宽（2026-12-22T01:27Z）**：build host SSH 出口 IP
+  `115.209.175.7` → `183.152.139.229`，而 `authorized_keys` `from=` 仍钉单 IP，0.80.15 首次发布
+  SSH `Permission denied (publickey)`；将 `from=` 放宽为两个观测 `/16` 池
+  `183.152.0.0/16,115.209.0.0/16`（备份 `authorized_keys`、SSH 验证）后重跑 publish 成功并自动建
+  Release。已知脆弱点：出口若移到第三个 `/16` 仍会被拒；尚无堡垒机。
 - **Renovate #181/#182 合并（2026-12-22 UTC）**：develop 合入 #181 `lint-staged` 17.7.0→17.7.1
   （merge `869bbb5`，`package.json` + `pnpm-lock.yaml`）与 #182 `vue-tsc` 3.4.3→3.4.4
   （merge `f7bafc7`，仅 `pnpm-lock.yaml`）；两者均已过 24h `minimumReleaseAge`（2026-12-20 发布）。
@@ -64,12 +77,12 @@
   触发问题）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
   Jenkins build #14 SUCCESS；生产验证 PASS。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2026-12-20 复核）**：生产 `0.80.14-bbf14d403a7c`（2026-12-20T09:11:22Z 发布，
-  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标 `0.80.13-a83e863def9e`；
-  访问主机二十版在盘（staging `--keep 5`）。Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400
-  （下次重建生效；当前运行容器仍需手动 ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 仍是单个
-  动态 IP。生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177
-  可关闭。
+- **生产与发布现状（2026-12-22 复核）**：生产 `0.80.15-daade341c471`（2026-12-22T01:31:37Z 发布，
+  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功，首发因出口 IP 变更失败后经
+  CIDR `from=` 修复重跑）；回滚目标 `0.80.14-bbf14d403a7c`；访问主机二十一版在盘（staging `--keep 5`）。
+  Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动
+  ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 为 `183.152.0.0/16,115.209.0.0/16`。
+  生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177 可关闭。
 - **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
   PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
   GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins

@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.14-bbf14d403a7c live 2026-12-20) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.15-daade341c471 live 2026-12-22) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -138,6 +138,20 @@
 - **文档**：记录 live release `0.80.14-bbf14d403a7c`（README、operations、release、security），
   operations 的 public-config 样例改为 `termsVersion` 1.1.0（生产真值）。
 
+## 生产切流 0.80.15-daade341c471（2026-12-22 UTC）
+- **0.80.15-daade341c471**：master `daade34` 合并阶段交付 PR #183（`release/stage-0815`），交付
+  #181 `lint-staged` 17.7.0→17.7.1（merge `869bbb5`）与 #182 `vue-tsc` 3.4.3→3.4.4（merge `f7bafc7`）
+  及文档更新；版本 0.80.15；entry `/assets/index-CInkCKlp.js`、indexSha256
+  `6f946d45…97d76d8b`、createdAt 2026-12-22T01:31:37.908Z；访问主机二十一版在盘、staging `--keep 5`；
+  回滚目标 `0.80.14-bbf14d403a7c`；annotated tag `v0.80.15` → `daade34`；GitHub Release `v0.80.15`
+  （01:32:06Z，非草稿/非预发布，Latest）；master push CI `50940409525` SUCCESS、tag publish run
+  `50944514594` SUCCESS。
+- **第二次出口 IP 事故与 CIDR 放宽（2026-12-22T01:27Z）**：build host SSH 出口 IP 由 `115.209.175.7`
+  变为 `183.152.139.229`，`from=` 仍钉单 IP ⇒ 0.80.15 首发 `Permission denied (publickey)`；把
+  `authorized_keys` `from=` 改为两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`（先备份、SSH 验证）
+  后重跑 publish 成功，Release 自动创建。已知脆弱点：若出口移到第三池仍会被拒。
+- **文档**：记录 live release `0.80.15-daade341c471`（README、operations、release、security）。
+
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）
 - **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
   `v<package.json version>` 并推送，再建同名 GitHub Release（含 release notes）；tag/Release 不可变；
@@ -153,26 +167,7 @@
 - **已更新**：`memory-bank/index.yaml`、`domains/README.md`、`backend-contract/{meta,references}.md`、
   `activeContext.md`、`progress.md`；未改源码/文档。
 
-## CI 状态回源与合并后 watcher 规则（2026-12-17）
-- **事故**：CI 已通过，主 agent 仍据旧工具输出反复报告「CI still pending / waiting」；用户截图后才更正。
-- **根因**：状态陈述复述旧输出未当场回源；合并后等 PR-run 而非 master push run；lane 收到「等 CI 绿」
-  轮询而非 run id；用户报告状态时用缓存输出争辩。
-- **落点**：`AGENTS.md` §5、`docs/dev-handbook.md` §4.10、`domains/ai-workflow/{practices,principles,meta}.md`、
-  公共 `~/.omp/agent/AGENTS.md` §6；等待只引用具体 run id（`gh run list --branch master --limit 1 ...`）。
-
-## 依赖合并 #156/#157 与门禁清单修正（2026-12-18 UTC）
-- **#156 `@lucide/vue` 1.93.0→1.94.0**（merge `774fe10`，2026-12-18T16:25Z）：图标面不变（62 个标识 =
-  61 运行时组件 + 1 纯类型导出，0 缺失）、无新传递依赖、发布清单与 1.93.0 仅差 `version`；本地门禁全绿
-  （frozen install / peers / type-check / build / unit 2006 / lint / check:i18n / format:check）。
-- **#157 `lighthouse` 13.8.0→13.9.0**（merge `b959785`，同上）：上游 13.9.0 无破坏性变更条目，依赖差异
-  全为传递依赖；但 **`@lhci/cli@0.17.0` 精确钉 `lighthouse: 13.8.0`**，CI 门禁仍跑 13.8.0 ⇒ 直接升级
-  对门禁**惰性**。真正生效需 `@lhci/cli` → `0.18.0`（钉 13.9.0）—— 当时未完成；#162 已于
-  2026-12-19 合并（见「生产切流 0.80.11」）。
-- **门禁清单说谎已修**：AGENTS.md `126b21f` 列 CI 七项（`vp check` CI 不跑）；#160 前实测 145 命中 =
-  134 AI 目录 + 11 产品文件；PR #160（`49473f6`）已修配置，见下节。
-- **checklist 核对命令假阴性已修**：AGENTS.md `6117d7c` 用允许行首空白的正则对齐 hygiene 脚本
-  （原 `grep -c '^- \[ \]'` 漏 Renovate 的 ` - [ ] <!-- rebase-check -->`）。Renovate PR：fixed roles 补评论、
-  rebase 框改写陈述句，合并前当场重查。
+- CI 状态回源 / watcher 与依赖合并 #156/#157 原文 → `archives/2026-12-22-progress-trim.md`。
 
 ## 第二批合并、钩子与 CPU 纪律（2026-12-18 UTC）
 - 原文 → `archives/2026-12-20-progress-trim-4.md`（#158–#162 合并、#160 门禁清单修正、#161 钩子单一

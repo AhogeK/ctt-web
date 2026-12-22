@@ -98,7 +98,9 @@
   - **Deploy SSH egress pin (2026-12-18 incident)** — the build host's SSH egress IP to `dogyun-hk` changed
     `183.152.142.171` → `115.209.175.7`, so the first 0.80.10 publish failed until `from=` in
     `authorized_keys` was updated (key unchanged, backup `authorized_keys.bak-1797615632`; §3.8).
-    **Known fragility:** `from=` names one dynamic IP; fixed IP/CIDR/bastion not in place.
+    On 2026-12-22 the egress IP changed again (`115.209.175.7` → `183.152.139.229`); `from=` was
+    widened to the two observed `/16` pools `183.152.0.0/16,115.209.0.0/16` (§3.8).
+    **Known fragility:** a third pool still rejects; no fixed IP/CIDR beyond those /16s or bastion yet.
   - Playwright bumps need `pnpm exec playwright install chromium`; 1.66.1 bumps Chromium rev 1259→1260
     (reinstall needed), full e2e 224 passed.
 

@@ -32,10 +32,10 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2026-12-20** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.14-bbf14d403a7c` (commit `bbf14d4…`, entry `/assets/index-Dy4gik2n.js`, indexSha256
-`a411e49d…b054943d`, createdAt 2026-12-20T09:11:22.214Z; twenty releases on disk, rollback
-predecessor `0.80.13-a83e863def9e`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+Release identity re-read **2026-12-22** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.15-daade341c471` (commit `daade34…`, entry `/assets/index-CInkCKlp.js`, indexSha256
+`6f946d45…97d76d8b`, createdAt 2026-12-22T01:31:37.908Z; twenty-one releases on disk, rollback
+predecessor `0.80.14-bbf14d403a7c`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
@@ -80,7 +80,9 @@ commit records 0.80.13; CI 50598183832, publish run 50599328713), then
 from develop PR #178 `34983b8`; CI 50601614111, publish run 50605857534; GitHub Release `v0.80.14`
 2026-12-20T09:11:55Z). The backend had already flipped production `termsVersion` to 1.1.0, so the
 front-end terms mirror shipped with that release and issue #177 is closable.
-`docs/operations.md`
+`0.80.15-daade341c471` followed on 2026-12-22 (PR #183; CI 50940409525, publish run 50944514594;
+GitHub Release `v0.80.15` 2026-12-22T01:32:06Z) after the second egress-IP change was fixed by
+widening `from=` to `183.152.0.0/16,115.209.0.0/16`. `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change. On 2026-12-22T01:27Z the build-host SSH egress IP changed again

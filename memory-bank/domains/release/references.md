@@ -28,13 +28,17 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.14-bbf14d403a7c` (master `bbf14d4`,
-  stage-delivery PR #179 delivering the terms 1.1.0 legal mirror from develop PR #178), entry
-  `/assets/index-Dy4gik2n.js`,
-  `indexSha256 a411e49ddca12b02103280f6c8761cca7aa12896219518c70c6076a3b054943d`, createdAt
-  2026-12-20T09:11:22.214Z; re-read 2026-12-20. Tag `v0.80.14` → `bbf14d4`; GitHub Release
-  `v0.80.14` (2026-12-20T09:11:55Z, not draft, not prerelease); automatic pipeline success:
-  master push CI run 50601614111 SUCCESS, tag publish run 50605857534 SUCCESS; production verified.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.15-daade341c471` (master `daade34`,
+  stage-delivery PR #183 delivering #181 `lint-staged` 17.7.0→17.7.1 and #182 `vue-tsc`
+  3.4.3→3.4.4), entry `/assets/index-CInkCKlp.js`,
+  `indexSha256 6f946d453b666e3d78c682d29b1626853ab2119078bb974e9d4f755497d76d8b`, createdAt
+  2026-12-22T01:31:37.908Z; re-read 2026-12-22. Tag `v0.80.15` → `daade34`; GitHub Release
+  `v0.80.15` (2026-12-22T01:32:06Z, not draft, not prerelease); first publish failed on the second
+  egress-IP change and succeeded after the `from=` CIDR fix: master push CI run 50940409525 SUCCESS,
+  tag publish run 50944514594 SUCCESS; production verified.
+- **Prior 0.80.14** — `0.80.14-bbf14d403a7c` (master `bbf14d4`, PR #179, terms 1.1.0 mirror),
+  entry `/assets/index-Dy4gik2n.js`, `indexSha256 a411e49d…b054943d`; 2026-12-20T09:11:22.214Z;
+  automatic pipeline success (CI 50601614111, publish run 50605857534), Release `v0.80.14` 09:11:55Z.
 - **Prior 0.80.13** — `0.80.13-a83e863def9e` (master `a83e863`, PR #176), entry
   `/assets/index-xRH_budv.js`, `indexSha256 08dd9252…86d032`; 2026-12-20T08:01:46.641Z; automatic
   pipeline success (CI 50598183832, publish run 50599328713), Release `v0.80.13` 08:02:20Z.
@@ -48,14 +52,15 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Twenty directories are real: `releases/0.80.14-bbf14d403a7c` (served),
-  `0.80.13-a83e863def9e` (rollback predecessor), `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`,
-  `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`,
-  `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`,
-  `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`,
-  `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback
-  targets, newest first); `0.80.6` and `0.80.8` were never deployed. The staging root `/srv/ctt-web`
-  retains the five newest (`--keep 5`); the access host keeps every transported one.
+- Twenty-one directories are real: `releases/0.80.15-daade341c471` (served),
+  `0.80.14-bbf14d403a7c` (rollback predecessor), `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`,
+  `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`,
+  `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
+  `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
+  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
+  `0.78.3-725cb9696062` (rollback targets, newest first); `0.80.6` and `0.80.8` were never deployed.
+  The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host keeps every
+  transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
   `/manifest.webmanifest` (`application/manifest+json`); a live check is `curl -sI` on both.
 - The same six-header set is repeated in each of the six locations that serve a response — `/`,
@@ -64,44 +69,8 @@
 
 ## Publish log
 
-- **0.79.x publishes** (0.79.0 → 0.79.3) — original entries →
-  `archives/2026-12-20-release-references-trim.md`.
-
-- **`0.80.0-f8c72b5f9eb8`** (2026-12-15) — PWA release; entry `/assets/index-C_khcvCd.js`,
-  `indexSha256 c2ba9d13…`; rollback target `0.79.3-4e2de7d00564`.
-- **`0.80.0-c2e1c7a7308b`** (2026-12-15T15:31:02Z) — docs/deps refresh sync from master PR #78
-  (`c2e1c7a`); entry `/assets/index-BPBPxx6E.js`, `indexSha256 33af9562…`. Seven releases on disk;
-  rollback predecessor `0.80.0-f8c72b5f9eb8`.
-- **`0.80.0-51fa4cfeece9`** (2026-12-16T10:47:05Z) — dependency upgrades only (#72 `@lucide/vue`
-  1.92.0, #85 `tw-animate-css` 1.5.0), master sync PR #104 (`51fa4cf`); entry
-  `/assets/index-B0lu7E9I.js`, `indexSha256 77c10ac1…`. Eight releases on disk; rollback
-  predecessor `0.80.0-c2e1c7a7308b`.
-- **`0.80.1-881ab6ce9afa`** (2026-12-16T11:20:38Z) — version bump to 0.80.1; a11y form labels
-  (#109), script guard and Sonar hardening (#107), repo hygiene (#108), release docs (#106), master
-  sync PR #110 (`881ab6c`); entry `/assets/index-6lFLg-xR.js`, `indexSha256 de7d297b…`. Nine
-  releases on disk; rollback predecessor `0.80.0-51fa4cfeece9`.
-- **`0.80.1-4cc1008d71f8`** (2026-12-16T12:28:25.069Z) — first publish from a master stage-delivery
-  PR (#117, `4cc1008`): dependency upgrades (#101–#103), Renovate release-age safeguards (#114/#116),
-  PR hygiene guard and workflow rules (#115); entry `/assets/index-BoqE8YfM.js`, `indexSha256
-  00a93138…7acec9`. Ten releases on disk; rollback predecessor `0.80.1-881ab6ce9afa` retained;
-  production verification PASS.
-- **`0.80.3-1bc191a2a982`** (2026-12-16T15:19:00.979Z) — stage-delivery PR #132 (`1bc191a`):
-  product changes through 0.80.3 (SonarCloud master-only workflow, resend-verification hCaptcha token,
-  API-key 2FA code, dashboard reduced motion and tooltip escaping, accessible password toggles,
-  docs refresh); entry `/assets/index-sCrT7EV5.js`, `indexSha256 5fd59875…7526a9`. Eleven releases on
-  disk; rollback predecessor `0.80.1-4cc1008d71f8`; production verification PASS.
-- **`0.80.4-6c9f1ccab679`** (2026-12-16T20:12:16.147Z) — stage-delivery PRs #134 and #137 (`6c9f1cc`):
-  external SonarCloud integration removed from the delivery pipeline; API-key RawKeyDialog icon
-  rendering and spacing fix with component tests; release runbook updates; version 0.80.4; entry
-  `/assets/index-9efPTTK6.js`, `indexSha256 4edeb518…57a478`. Twelve releases on disk; rollback
-  predecessor `0.80.3-1bc191a2a982`; production verification PASS. Annotated tag `v0.80.4` and GitHub
-  Release titled `v0.80.4` on the deployed commit `6c9f1cc`.
-- **`0.80.5-1de137848f84`** (2026-12-16T20:48:59.167Z) — stage-delivery PR #140 (`1de1378`)
-  delivering develop PR #139: DashboardFilters custom-range labels render with the shared `Label`
-  component and component tests; version 0.80.5; entry `/assets/index-DEQoIrak.js`, `indexSha256
-  c14e821d…61a6ea`. Thirteen releases on disk; rollback predecessor `0.80.4-6c9f1ccab679`; production
-  verification PASS. Annotated tag `v0.80.5` and GitHub Release titled `v0.80.5` on deployed commit
-  `1de1378`.
+- **0.79.x–0.80.5 publishes** (0.79.0 → 0.80.5) — original entries →
+  `archives/2026-12-22-release-references-trim.md`.
 - **`0.80.7-1c20684eb8f5`** (2026-12-17) — stage-delivery PR #144 (`1c20684`): retry-safe
   tag-triggered release pipeline; version 0.80.7; entry `/assets/index-CMEX0dZw.js`, `indexSha256
   cfb22be9…029013`. Fourteen releases on disk; rollback predecessor `0.80.5-1de137848f84`; first
@@ -153,6 +122,12 @@
   PASS; automatic pipeline: CI 50601614111 SUCCESS, tag publish run 50605857534 SUCCESS, Release
   `v0.80.14` 09:11:55Z. The backend had already flipped production `termsVersion` to 1.1.0, so the
   front-end terms mirror shipped with this release (issue #177 closable).
+- **`0.80.15-daade341c471`** (2026-12-22T01:31:37.908Z) — stage-delivery PR #183 (`daade34`)
+  delivering #181 `lint-staged` 17.7.0→17.7.1 and #182 `vue-tsc` 3.4.3→3.4.4 plus docs updates;
+  entry `/assets/index-CInkCKlp.js`, `indexSha256 6f946d45…97d76d8b`. Twenty-one releases on disk;
+  rollback predecessor `0.80.14-bbf14d403a7c`; production verification PASS; automatic pipeline after
+  the second egress-IP change was fixed with CIDR `from=`: CI 50940409525 SUCCESS, tag publish run
+  50944514594 SUCCESS, Release `v0.80.15` 2026-12-22T01:32:06Z (Latest).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -186,9 +161,9 @@
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
   `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f`, then `0.80.13-a83e863def9e`, then
-  `0.80.14-bbf14d403a7c` (docs `99ac462` records 0.80.5; `0fd29a2`
+  `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471` (docs `99ac462` records 0.80.5; `0fd29a2`
   records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
-  with stage-delivery PRs; current docs record 0.80.14; `08062b4` added the egress-IP recovery
+  with stage-delivery PRs; current docs record 0.80.15; `08062b4` added the egress-IP recovery
   runbook §3.8)
 
 ## Error reporting (Sentry)
