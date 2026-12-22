@@ -83,4 +83,8 @@ front-end terms mirror shipped with that release and issue #177 is closable.
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
-a config claim after an ops change.
+a config claim after an ops change. On 2026-12-22T01:27Z the build-host SSH egress IP changed again
+`183.152.142.171` → `115.209.175.7` → `183.152.139.229`; `authorized_keys` `from=` was widened to
+the two observed `/16` pools `183.152.0.0/16,115.209.0.0/16` (backup made, SSH and publish rerun
+verified), and `docs/release.md` §3.8 now recommends CIDR ranges plus the sshd `not from a permitted
+host ... host=` log line for diagnosis.

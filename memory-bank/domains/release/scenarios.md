@@ -91,4 +91,5 @@ inherited set. Re-add all six there, then verify that route alone before re-chec
 3. Back up `authorized_keys`, change only `from=` on the single `ctt-web-deploy` line (key and
    `restrict` unchanged), verify non-interactively, then re-run the same workflow/tag. Full procedure:
    `docs/release.md` §3.8.
-4. Known fragility: `from=` still pins one dynamic IP; the next egress change rejects the key again.
+4. Since 2026-12-22 `from=` uses `183.152.0.0/16,115.209.0.0/16` (both observed ISP pools); a move
+   to a third pool still rejects the key, so widen rather than re-pin a single IP.

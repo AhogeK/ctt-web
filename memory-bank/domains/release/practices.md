@@ -185,14 +185,14 @@ and the tests read the same module); the operator-facing contract is `docs/opera
 
 - `scripts/publish-access.sh` (and the Jenkins helper on `--network host`) connects from the build
   host's egress address to `ctt-deploy@206.237.13.41`; `/home/ctt-deploy/.ssh/authorized_keys` pins
-  `restrict,from=<IP>`.
-- On 2026-12-18 the egress IP changed `183.152.142.171` → `115.209.175.7`; the first 0.80.10 publish
-  failed with `Permission denied (publickey)` until `from=` was updated (key unchanged; backup
-  `authorized_keys.bak-1797615632`). Recovery procedure: `docs/release.md` §3.8 (`08062b4`).
-- The sshd log on `dogyun-hk` is authoritative for the address; an IP-echo service may take another
-  path (`ipify` returned 212.87.194.248, not the terminal fact).
-- **Open — fragility:** `from=` still names a single dynamic IP; the next change rejects the key
-  again. A fixed address, narrow CIDR or fixed-address bastion has not been set up.
+  `restrict,from=<IP or CIDR>`.
+- 2026-12-18 egress `183.152.142.171` → `115.209.175.7` failed 0.80.10 with `Permission denied
+  (publickey)` until `from=` changed (backup `authorized_keys.bak-1797615632`); §3.8 (`08062b4`).
+- 2026-12-22T01:27Z IP changed to `183.152.139.229`; `from=` widened to the two observed `/16`
+  pools `183.152.0.0/16,115.209.0.0/16` (backup made, SSH verified, publish rerun).
+- The sshd log on `dogyun-hk` is authoritative (`not from a permitted host ... host=<address>`); an
+  IP-echo service may differ (`ipify` returned 212.87.194.248, not the terminal fact).
+- **Open — fragility:** CIDR covers both observed `/16` pools; a third pool still rejects. No bastion yet.
 - **#162 merged 2026-12-19T22:04:47Z** (`e322c60`): `@lhci/cli` 0.18.0 makes the Lighthouse gate
   actually run lighthouse 13.9.0 (CI LHR: TBT max 79ms, LCP 1.48s, CLS 0.006, a11y 92). #166
   Playwright 1.66.1 (Chromium rev 1260, e2e 224 passed), #167 vue 3.5.48/vue-router 5.7.6 (landing
