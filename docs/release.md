@@ -125,9 +125,9 @@ stale lock by hand.
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
    on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
    entry for `206.237.13.41`, with the matching public key in `ctt-deploy`'s `authorized_keys`.
-   That line is restricted to the build host's egress address (`restrict,from="<build host
-   egress IP>" ssh-ed25519 ... ctt-web-deploy`); if the egress address changes, the key is rejected
-   until `from=` is updated (§3.8):
+   That line is restricted to the build host's egress address or CIDR range (`restrict,from="<build
+   host egress CIDR>" ssh-ed25519 ... ctt-web-deploy`); if the egress address moves outside the
+   range, the key is rejected until `from=` is updated (§3.8):
 
    ```sh
    ssh local-home-ubuntu 'install -d -m 0755 /srv/ctt-web && test -w /srv/ctt-web'
@@ -591,11 +591,16 @@ commit; record the tag and Release URL in §6 evidence.
 ### 3.8 Troubleshooting: SSH to `dogyun-hk` rejected after an egress IP change
 
 The deploy key in `/home/ctt-deploy/.ssh/authorized_keys` on `dogyun-hk` is pinned to a source
-address:
+address or CIDR range:
 
 ```text
-restrict,from="<build host egress IP>" ssh-ed25519 AAAA... ctt-web-deploy
+restrict,from="<build host egress CIDR>" ssh-ed25519 AAAA... ctt-web-deploy
 ```
+
+Prefer CIDR ranges covering the observed ISP pools over a single IP. The build host's home
+connection has been observed in two `/16` blocks: `183.152.0.0/16` (`183.152.142.171`,
+`183.152.139.229`) and `115.209.0.0/16` (`115.209.175.7`). Since 2026-12-22 the key uses
+`from="183.152.0.0/16,115.209.0.0/16"`, so a change within either pool no longer rejects the key.
 
 Jenkins (`ctt-web-prod`) runs on the build host, and the helper container uses `--network host`, so
 `scripts/publish-access.sh` connects from the build host's egress address. A home connection's
@@ -623,7 +628,9 @@ No GitHub Release is created.
    ```
 
    The rejected attempt logs the connecting address (e.g. `Connection from <address> port ...` /
-   `Did not receive identification` or a key-rejected line naming the source). Use that address.
+   `Did not receive identification` or `not from a permitted host ... host=<address>` for a
+   `from=` rejection). Use that address to decide whether it already falls inside an existing
+   CIDR; if not, widen to the covering ISP `/16` rather than pinning the single new IP.
 
    The default-route address is a useful cross-check only:
 
@@ -649,15 +656,17 @@ No GitHub Release is created.
    `Permission denied (publickey)` means the key was sent and refused by the server's
    `authorized_keys` constraints; compare the address from step 2 with the line below.
 
-4. On `dogyun-hk`, inspect the key line and compare its `from=` with the address from step 2:
+4. On `dogyun-hk`, inspect the key line and check whether the address from step 2 falls inside an
+   existing `from=` CIDR:
 
    ```sh
    ssh dogyun-hk 'grep -n ctt-web-deploy /home/ctt-deploy/.ssh/authorized_keys'
    ```
 
 **Recover.** Back up the file and change only the `from=` value on that line, keeping `restrict`,
-the public key and the `ctt-web-deploy` comment intact. Replace `<build host egress IP>` below with
-the authoritative address from step 2 before running:
+the public key and the `ctt-web-deploy` comment intact. Replace `<build host egress CIDR(s)>` below
+with the CIDR range(s) spanning the observed pools from step 2 (e.g.
+`183.152.0.0/16,115.209.0.0/16`) before running:
 
 ```sh
 ssh dogyun-hk 'bash -s' <<'EOF'
@@ -665,7 +674,7 @@ set -eu
 f=/home/ctt-deploy/.ssh/authorized_keys
 old=$(grep -c 'ctt-web-deploy' "$f")
 test "$old" -eq 1 || { echo "expected exactly one ctt-web-deploy line, found $old" >&2; exit 1; }
-new='<build host egress IP>'
+new='<build host egress CIDR(s)>'
 cp -a "$f" "$f.bak-$(date +%Y%m%d%H%M%S)"
 awk -v ip="$new" 'index($0,"ctt-web-deploy") { sub(/from="[^"]*"/, "from=\"" ip "\"") } { print }' "$f" > "$f.new"
 diff -u "$f" "$f.new" || true
@@ -705,9 +714,10 @@ reload it on production for this).
    - the tag points at that commit (`git ls-remote --tags origin "v<version>"`) and the GitHub
      Release `v<version>` exists (`gh release view "v<version>"`).
 
-**Prevention.** If the build host's egress address can be made stable, request a fixed address or
-use the ISP's stable allocation and keep `from=` updated to match. If a fixed address is not
-available, consider constraining `from=` to the narrowest stable CIDR, or moving `publish-access.sh`
+**Prevention.** Prefer `from=` CIDR ranges spanning the observed ISP pools (currently
+`183.152.0.0/16,115.209.0.0/16`) over a single IP, so normal DHCP changes within the pool do not
+reject the key. If the build host's egress address can be made stable, request a fixed address or
+use the ISP's stable allocation and narrow `from=` to match. Alternatively move `publish-access.sh`
 behind a fixed-address bastion/VPN/tunnel — each narrows or changes the security boundary, so record
 the decision and update the authorization deliberately. Never replace `from=` with an unrestricted
 key; keep the backup of the previous `authorized_keys` until the next successful publish.
