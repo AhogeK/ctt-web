@@ -389,11 +389,13 @@
 - **状态陈述必须当场回源（硬规则）**：关于 CI / PR / release / 队列的任何状态陈述，说话前必须重新查询
   （`gh run view <id> --json status,conclusion`、`gh pr view`、`gh pr checks`、`curl release.json`），
   不得复述旧工具输出；引用查询时间戳（UTC）与 run/PR id。
+- **禁止用 `gh run watch` / `--watch` 判断 CI 状态（硬规则）**：`--watch` 的输出不可靠，不能作为
+  「绿了/红了」的依据。等待 CI 一律用有界轮询：`gh run view <id> --json status,conclusion,headSha`
+  直到 `status == completed`，再看 `conclusion == success`；检查 `headSha` 是目标提交。
 - **master 阶段交付 PR 合并后**：立即取合并后的 master push run
-  （`gh run list --branch master --limit 1 --json databaseId,headSha,status,conclusion`），并对该 run id
-  起后台 watcher（`gh run watch <id> --exit-status` 或等价）后再交给发布 lane；不等待已合并 PR 的
-  PR-run checks。lane 只接收具体 run id / 事件，不接收「等 CI 绿」轮询；watcher 报完成后回源复查
-  一次并立即推进。
+  （`gh run list --branch master --limit 1 --json databaseId,headSha,status,conclusion`），
+  然后对有界轮询该 run id 后再交给发布 lane；不等待已合并 PR 的 PR-run checks；lane 只接收具体
+  run id，不接收「等 CI 绿」轮询；报完成后再当场回源复查一次并立即推进。
 - 用户报告的状态（如「CI 已通过」）立即回源核实并更正记录，不得用缓存输出争辩。
 - 性能/可访问性：首屏 chunk ≤200KB gzip；Lighthouse LCP <2.5s、CLS <0.1、INP <200ms、可访问性 ≥90；
   预算超限即红，报告随 PR 保存。
