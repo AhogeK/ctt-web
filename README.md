@@ -110,12 +110,12 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.80.15-daade341c471
+/var/www/ctt.ahogek.com/current -> releases/0.80.16-ad7bd801ec86
 ```
 
-Twenty-one releases are on disk — `0.80.15-daade341c471` (served), `0.80.14-bbf14d403a7c`,
-`0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`,
-`0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
+Twenty-two releases are on disk — `0.80.16-ad7bd801ec86` (served), `0.80.15-daade341c471`,
+`0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`,
+`0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
 `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
 `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2-0e33e4e042bf`,
 `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062`; the build-host staging root
