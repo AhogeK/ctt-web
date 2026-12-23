@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.15-daade341c471 live 2026-12-22) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.16-ad7bd801ec86 live 2026-12-23) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -98,23 +98,7 @@
   Vue Query 5.108.9 运行时依赖从此生效。
 - **文档**：记录 live release `0.80.12-9fff17017e7f`（README、operations、release、security）。
 
-## 生产切流 0.80.13-a83e863def9e（2026-12-20 UTC）
-- **0.80.13-a83e863def9e**：master `a83e863` 合并阶段交付 PR #176（`release/vscode-copy-stage`）；
-  交付 #173 `lighthouse` 13.9.1（lockfile-only，`91ec05e`）与 #175 VS Code 扩展文案（#174 关闭）；
-  版本 0.80.13；entry `/assets/index-xRH_budv.js`、indexSha256 `08dd9252…86d032`、createdAt
-  2026-12-20T08:01:46.641Z；访问主机十九版在盘、staging `--keep 5`；回滚目标 `0.80.12-9fff17017e7f`；
-  tag `v0.80.13` → `a83e863`；GitHub Release `v0.80.13`（08:02:20Z，非草稿/非预发布）；master push
-  CI `50598183832` SUCCESS、tag publish run `50599328713` SUCCESS；自动流水线全程无手工干预；生产验证 PASS。
-- **VS Code 扩展文案（#174/#175）**：Marketplace 列表名 "Code Time Tracker for VS Code"，pre-release
-  0.15.7，未上 Open VSX，依赖 JetBrains 插件共享 SQLite，需 VS Code ^1.137.0，macOS arm64 已验证，未签名。
-- **条款 1.1.0 镜像（#178，`34983b8`）**：ctt-server `0014abe0` 升 1.1.0（Editor Plugin 覆盖 JetBrains +
-  VS Code，第三方条款按提供方区分，AUTH_019 流程）；前端文案已合 develop，但生产后端仍 1.0.0 ⇒ 不得
-  随前端发布，issue #177 开启到后端生产 1.1.0；watcher 每 2 分钟轮询生产 `termsVersion`（后端翻转后才
-  发布前端文案，顺序见「生产切流 0.80.14」）。
-- **文档**：记录 live release `0.80.13-a83e863def9e`（README、operations、release、security）。
-- **依赖**：本轮仅 #173（#162/#163/#164/#166/#167/#169/#170 已在前次记录）；#173 只改 lockfile 把直接
-  devDependency `lighthouse` 解析到 13.9.1，Lighthouse 门禁仍跑 `@lhci/cli@0.18.0` 钉的 13.9.0。
-- **生产现状（当时）**：`config/public` 的 `termsVersion` 仍 `1.0.0`；条款 1.1.0 于 0.80.14 上线（见下节）。
+- 0.80.13 切流原文 → `archives/2026-12-23-progress-trim.md`。
 
 - 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
 
@@ -151,6 +135,16 @@
   `authorized_keys` `from=` 改为两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`（先备份、SSH 验证）
   后重跑 publish 成功，Release 自动创建。已知脆弱点：若出口移到第三池仍会被拒。
 - **文档**：记录 live release `0.80.15-daade341c471`（README、operations、release、security）。
+
+## 生产切流 0.80.16-ad7bd801ec86（2026-12-23 UTC）
+- **0.80.16-ad7bd801ec86**：master `ad7bd80` 合并阶段交付 PR #187（`release/stage-0816`），交付
+  #184 `vue-i18n` 11.5.2→11.5.3、#185 `@sentry/vue`/`@sentry/vite-plugin` 11.28.0→11.29.0、
+  #186 `@lucide/vue` 1.94.0→1.95.0 及文档更新；版本 0.80.16；entry `/assets/index-BX3fnAnA.js`、
+  indexSha256 `f08fdc90…8d06297`、createdAt 2026-12-23T11:32:54.585Z；访问主机二十二版在盘、
+  staging `--keep 5`；回滚目标 `0.80.15-daade341c471`；annotated tag `v0.80.16` → `ad7bd80`；
+  GitHub Release `v0.80.16`（Latest，非草稿/非预发布）；master push CI `51319164373` SUCCESS、
+  tag publish run `51321638418` SUCCESS；自动流水线全程成功。
+- **文档**：记录 live release `0.80.16-ad7bd801ec86`（README、operations、release、security）。
 
 ## 发布 tag/Release 与 release 分支策略（2026-12-17）
 - **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag

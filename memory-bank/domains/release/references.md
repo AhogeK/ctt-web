@@ -28,14 +28,18 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.15-daade341c471` (master `daade34`,
-  stage-delivery PR #183 delivering #181 `lint-staged` 17.7.0→17.7.1 and #182 `vue-tsc`
-  3.4.3→3.4.4), entry `/assets/index-CInkCKlp.js`,
-  `indexSha256 6f946d453b666e3d78c682d29b1626853ab2119078bb974e9d4f755497d76d8b`, createdAt
-  2026-12-22T01:31:37.908Z; re-read 2026-12-22. Tag `v0.80.15` → `daade34`; GitHub Release
-  `v0.80.15` (2026-12-22T01:32:06Z, not draft, not prerelease); first publish failed on the second
-  egress-IP change and succeeded after the `from=` CIDR fix: master push CI run 50940409525 SUCCESS,
-  tag publish run 50944514594 SUCCESS; production verified.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.16-ad7bd801ec86` (master `ad7bd80`,
+  stage-delivery PR #187 delivering #184 `vue-i18n` 11.5.2→11.5.3, #185 `@sentry/vue` and
+  `@sentry/vite-plugin` 11.28.0→11.29.0, #186 `@lucide/vue` 1.94.0→1.95.0, plus docs updates), entry
+  `/assets/index-BX3fnAnA.js`, `indexSha256
+  f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297`; createdAt
+  2026-12-23T11:32:54.585Z; re-read 2026-12-23. Tag `v0.80.16` → `ad7bd80`; GitHub Release
+  `v0.80.16` (Latest, not draft, not prerelease); master push CI run 51319164373 SUCCESS, tag
+  publish run 51321638418 SUCCESS; production verified.
+- **Prior 0.80.15** — `0.80.15-daade341c471` (master `daade34`, PR #183 delivering #181
+  `lint-staged` 17.7.0→17.7.1 and #182 `vue-tsc` 3.4.3→3.4.4), entry `/assets/index-CInkCKlp.js`,
+  `indexSha256 6f946d45…97d76d8b`; 2026-12-22T01:31:37.908Z; Release `v0.80.15` 01:32:06Z after
+  the egress CIDR fix (CI 50940409525, publish run 50944514594).
 - **Prior 0.80.14** — `0.80.14-bbf14d403a7c` (master `bbf14d4`, PR #179, terms 1.1.0 mirror),
   entry `/assets/index-Dy4gik2n.js`, `indexSha256 a411e49d…b054943d`; 2026-12-20T09:11:22.214Z;
   automatic pipeline success (CI 50601614111, publish run 50605857534), Release `v0.80.14` 09:11:55Z.
@@ -52,10 +56,10 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Twenty-one directories are real: `releases/0.80.15-daade341c471` (served),
-  `0.80.14-bbf14d403a7c` (rollback predecessor), `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`,
-  `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`,
-  `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
+- Twenty-two directories are real: `releases/0.80.16-ad7bd801ec86` (served),
+  `0.80.15-daade341c471` (rollback predecessor), `0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`,
+  `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`,
+  `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
   `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
   `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
   `0.78.3-725cb9696062` (rollback targets, newest first); `0.80.6` and `0.80.8` were never deployed.
@@ -128,6 +132,11 @@
   rollback predecessor `0.80.14-bbf14d403a7c`; production verification PASS; automatic pipeline after
   the second egress-IP change was fixed with CIDR `from=`: CI 50940409525 SUCCESS, tag publish run
   50944514594 SUCCESS, Release `v0.80.15` 2026-12-22T01:32:06Z (Latest).
+- **`0.80.16-ad7bd801ec86`** (2026-12-23T11:32:54.585Z) — stage-delivery PR #187 (`ad7bd80`)
+  delivering #184 `vue-i18n` 11.5.3, #185 `@sentry/*` 11.29.0, #186 `@lucide/vue` 1.95.0 plus docs;
+  entry `/assets/index-BX3fnAnA.js`, `indexSha256 f08fdc90…8d06297`. Twenty-two releases on disk;
+  rollback predecessor `0.80.15-daade341c471`; production verification PASS; automatic pipeline:
+  CI 51319164373 SUCCESS, tag publish run 51321638418 SUCCESS, Release `v0.80.16` (Latest).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -161,10 +170,10 @@
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
   `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f`, then `0.80.13-a83e863def9e`, then
-  `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471` (docs `99ac462` records 0.80.5; `0fd29a2`
-  records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1; `b8a26fe` aligns process docs
-  with stage-delivery PRs; current docs record 0.80.15; `08062b4` added the egress-IP recovery
-  runbook §3.8)
+  `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471`, then `0.80.16-ad7bd801ec86` (docs `99ac462`
+  records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
+  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.16; `08062b4`
+  added the egress-IP recovery runbook §3.8)
 
 ## Error reporting (Sentry)
 

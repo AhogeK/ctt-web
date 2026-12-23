@@ -1,3 +1,13 @@
+- **0.80.16 阶段交付 #187 · 生产 0.80.16-ad7bd801ec86（2026-12-23 UTC）**：master `ad7bd80` 合并阶段
+  交付 PR #187（`release/stage-0816`），交付 #184 `vue-i18n` 11.5.2→11.5.3、#185
+  `@sentry/vue`/`@sentry/vite-plugin` 11.28.0→11.29.0、#186 `@lucide/vue` 1.94.0→1.95.0 及文档更新；
+  版本 0.80.16；生产 `0.80.16-ad7bd801ec86`，commit
+  `ad7bd801ec86bf4d518153eab6d5882810d166df`，entry `/assets/index-BX3fnAnA.js`，indexSha256
+  `f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297`，createdAt
+  2026-12-23T11:32:54.585Z；访问主机二十二版在盘（staging `--keep 5`），回滚目标
+  `0.80.15-daade341c471`；annotated tag `v0.80.16` → `ad7bd80`；GitHub Release `v0.80.16`
+  （Latest，非草稿/非预发布）；master push CI `51319164373` SUCCESS、tag publish run `51321638418`
+  SUCCESS。
 - **0.80.15 阶段交付 #183 · 生产 0.80.15-daade341c471（2026-12-22 UTC）**：master `daade34` 合并阶段
   交付 PR #183（`release/stage-0815`），交付 #181 `lint-staged` 17.7.0→17.7.1 与 #182 `vue-tsc`
   3.4.3→3.4.4 及文档更新；版本 0.80.15；生产 `0.80.15-daade341c471`，commit
@@ -77,9 +87,9 @@
   触发问题）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
   Jenkins build #14 SUCCESS；生产验证 PASS。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2026-12-22 复核）**：生产 `0.80.15-daade341c471`（2026-12-22T01:31:37Z 发布，
-  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功，首发因出口 IP 变更失败后经
-  CIDR `from=` 修复重跑）；回滚目标 `0.80.14-bbf14d403a7c`；访问主机二十一版在盘（staging `--keep 5`）。
+- **生产与发布现状（2026-12-23 复核）**：生产 `0.80.16-ad7bd801ec86`（2026-12-23T11:32:54Z 发布，
+  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标
+  `0.80.15-daade341c471`；访问主机二十二版在盘（staging `--keep 5`）。
   Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动
   ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 为 `183.152.0.0/16,115.209.0.0/16`。
   生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177 可关闭。
