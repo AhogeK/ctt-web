@@ -189,8 +189,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0(vue@3.5.48(typescript@6.0.3))
       '@lucide/vue':
-        specifier: 1.94.0
-        version: 1.94.0(vue@3.5.48(typescript@6.0.3))
+        specifier: 1.95.0
+        version: 1.95.0(vue@3.5.48(typescript@6.0.3))
       '@sentry/vue':
         specifier: 11.29.0
         version: 11.29.0(vue@3.5.48(typescript@6.0.3))
@@ -1268,8 +1268,8 @@ packages:
     resolution: {integrity: sha512-ULFybW8p7UlTrihY7/sLKveJiVoSeyYPBqwn7JlwHyq2z/BJfm53MZXj5zNPsZHH6Rwbe4wFSdRXU507iRJPwg==}
     engines: {node: '>=22.19.0'}
 
-  '@lucide/vue@1.94.0':
-    resolution: {integrity: sha512-p5Zn9teNLyrZqF3hC5ZnynqXqOOmw+Ax5d1aZ8QgqvkU1tQ9sI+m2M3AQdz4q2JwGWnkY6sz1q0CpD2jsGIfZQ==}
+  '@lucide/vue@1.95.0':
+    resolution: {integrity: sha512-sfuNQ7sCxd0RwcViVRMHqV6iT+613b992gkb7bN5bGeUqwzjc5gSSZnkz7RXLY4PMe6Q8uxt1HJZKCsO6PlzWg==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -6677,7 +6677,7 @@ snapshots:
       - utf-8-validate
       - yauzl
 
-  '@lucide/vue@1.94.0(vue@3.5.48(typescript@6.0.3))':
+  '@lucide/vue@1.95.0(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
 
