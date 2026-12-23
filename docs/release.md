@@ -125,9 +125,9 @@ stale lock by hand.
    staging root must be writable by uid 1000 (the helper user), the access releases root must exist
    on the access host, and the dedicated key directory must hold the private key and a `known_hosts`
    entry for `206.237.13.41`, with the matching public key in `ctt-deploy`'s `authorized_keys`.
-   That line is restricted to the build host's egress address (`restrict,from="<build host
-   egress IP>" ssh-ed25519 ... ctt-web-deploy`); if the egress address changes, the key is rejected
-   until `from=` is updated (§3.8):
+   That line is restricted to the build host's egress address or CIDR range (`restrict,from="<build
+   host egress CIDR>" ssh-ed25519 ... ctt-web-deploy`); if the egress address moves outside the
+   range, the key is rejected until `from=` is updated (§3.8):
 
    ```sh
    ssh local-home-ubuntu 'install -d -m 0755 /srv/ctt-web && test -w /srv/ctt-web'
@@ -479,10 +479,10 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Nineteen releases followed the cutover: the first twelve were built from `origin/master` and
+Twenty releases followed the cutover: the first twelve were built from `origin/master` and
 transported with the manual clone-and-`tar` path (§3.3), and
-`0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12`/`0.80.13`/`0.80.14` used the tag-triggered pipeline
-(§3.1):
+`0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12`/`0.80.13`/`0.80.14`/`0.80.15` used the tag-triggered
+pipeline (§3.1):
 
 | Release                | `createdAt` (UTC)      | Carried                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -506,6 +506,7 @@ transported with the manual clone-and-`tar` path (§3.3), and
 | `0.80.12-9fff17017e7f` | `2026-12-19T23:48:21Z` | Stage-delivery PR #172 (`9fff170`) delivering #169 (`@tanstack/vue-query` 5.108.9, runtime dependency with query-core at the same version), #170 (vite-plus 1.11.1 / vite-plus-core 8.4.4001) and docs updates (0.80.11 release, Jenkins startup script hardening, pnpm pending-approval note); version 0.80.12. Published with no manual intervention (egress IP unchanged; Jenkins container `docker.sock` permissions and MTU did not need manual repair): master push CI run 50554221112 SUCCESS, tag-triggered publish run 50555585606 SUCCESS, Jenkins build #14 SUCCESS |
 | `0.80.13-a83e863def9e` | `2026-12-20T08:01:46Z` | Stage-delivery PR #176 (`a83e863`) delivering #173 (`lighthouse` 13.9.1 lockfile update) and #175 (VS Code extension copy update for #174); version 0.80.13. Published by the automatic pipeline (tag → Jenkins → deploy → verification → GitHub Release): master push CI run 50598183832 SUCCESS, tag-triggered publish run 50599328713 SUCCESS, GitHub Release `v0.80.13` published 2026-12-20T08:02:20Z |
 | `0.80.14-bbf14d403a7c` | `2026-12-20T09:11:22Z` | Stage-delivery PR #179 (`bbf14d4`) delivering the terms 1.1.0 legal mirror from develop PR #178 (`34983b8`, `ec4e4c8`); version 0.80.14. Published by the automatic pipeline (tag → Jenkins → deploy → verification → GitHub Release): master push CI run 50601614111 SUCCESS, tag-triggered publish run 50605857534 SUCCESS, GitHub Release `v0.80.14` published 2026-12-20T09:11:55Z |
+| `0.80.15-daade341c471` | `2026-12-22T01:31:37Z` | Stage-delivery PR #183 (`daade34`) delivering #181 (`lint-staged` 17.7.0→17.7.1) and #182 (`vue-tsc` 3.4.3→3.4.4), plus docs updates; version 0.80.15. First publish attempt failed when the build-host SSH egress IP changed to `183.152.139.229` (§3.8); after widening `authorized_keys` `from=` to `183.152.0.0/16,115.209.0.0/16` the rerun succeeded: master push CI run 50940409525 SUCCESS, tag-triggered publish run 50944514594 SUCCESS, GitHub Release `v0.80.15` published 2026-12-22T01:32:06Z |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
 > rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
@@ -534,7 +535,8 @@ is the rollback predecessor of `0.80.10-c433f0b9d4a1`; `0.80.10-c433f0b9d4a1` is
 predecessor of `0.80.11-8bc6da566c7b`; `0.80.11-8bc6da566c7b` is the rollback predecessor of
 `0.80.12-9fff17017e7f`; `0.80.12-9fff17017e7f` is the rollback predecessor of
 `0.80.13-a83e863def9e`; `0.80.13-a83e863def9e` is the rollback predecessor of
-`0.80.14-bbf14d403a7c` (`0.80.8` was never deployed). The seventh
+`0.80.14-bbf14d403a7c`; `0.80.14-bbf14d403a7c` is the rollback predecessor of
+`0.80.15-daade341c471` (`0.80.8` was never deployed). The seventh
 release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
@@ -549,8 +551,9 @@ release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `5bbb6c95…2b610d`; the eighteenth serves entry `/assets/index-DuHA4KIP.js` with
 `indexSha256` `5bd6b2f3…5308c4`; the nineteenth serves entry `/assets/index-xRH_budv.js` with
 `indexSha256` `08dd9252…86d032`; the twentieth serves entry `/assets/index-Dy4gik2n.js` with
-`indexSha256` `a411e49d…b054943d`. All twenty releases remain on disk as rollback targets; the
-current rollback target for `0.80.14-bbf14d403a7c` is `0.80.13-a83e863def9e`.
+`indexSha256` `a411e49d…b054943d`; the twenty-first serves entry `/assets/index-CInkCKlp.js` with
+`indexSha256` `6f946d45…97d76d8b`. All twenty-one releases remain on disk as rollback targets; the
+current rollback target for `0.80.15-daade341c471` is `0.80.14-bbf14d403a7c`.
 
 ### 3.7 Tag, GitHub Release and immutability
 
@@ -591,11 +594,16 @@ commit; record the tag and Release URL in §6 evidence.
 ### 3.8 Troubleshooting: SSH to `dogyun-hk` rejected after an egress IP change
 
 The deploy key in `/home/ctt-deploy/.ssh/authorized_keys` on `dogyun-hk` is pinned to a source
-address:
+address or CIDR range:
 
 ```text
-restrict,from="<build host egress IP>" ssh-ed25519 AAAA... ctt-web-deploy
+restrict,from="<build host egress CIDR>" ssh-ed25519 AAAA... ctt-web-deploy
 ```
+
+Prefer CIDR ranges covering the observed ISP pools over a single IP. The build host's home
+connection has been observed in two `/16` blocks: `183.152.0.0/16` (`183.152.142.171`,
+`183.152.139.229`) and `115.209.0.0/16` (`115.209.175.7`). Since 2026-12-22 the key uses
+`from="183.152.0.0/16,115.209.0.0/16"`, so a change within either pool no longer rejects the key.
 
 Jenkins (`ctt-web-prod`) runs on the build host, and the helper container uses `--network host`, so
 `scripts/publish-access.sh` connects from the build host's egress address. A home connection's
@@ -623,7 +631,9 @@ No GitHub Release is created.
    ```
 
    The rejected attempt logs the connecting address (e.g. `Connection from <address> port ...` /
-   `Did not receive identification` or a key-rejected line naming the source). Use that address.
+   `Did not receive identification` or `not from a permitted host ... host=<address>` for a
+   `from=` rejection). Use that address to decide whether it already falls inside an existing
+   CIDR; if not, widen to the covering ISP `/16` rather than pinning the single new IP.
 
    The default-route address is a useful cross-check only:
 
@@ -649,15 +659,17 @@ No GitHub Release is created.
    `Permission denied (publickey)` means the key was sent and refused by the server's
    `authorized_keys` constraints; compare the address from step 2 with the line below.
 
-4. On `dogyun-hk`, inspect the key line and compare its `from=` with the address from step 2:
+4. On `dogyun-hk`, inspect the key line and check whether the address from step 2 falls inside an
+   existing `from=` CIDR:
 
    ```sh
    ssh dogyun-hk 'grep -n ctt-web-deploy /home/ctt-deploy/.ssh/authorized_keys'
    ```
 
 **Recover.** Back up the file and change only the `from=` value on that line, keeping `restrict`,
-the public key and the `ctt-web-deploy` comment intact. Replace `<build host egress IP>` below with
-the authoritative address from step 2 before running:
+the public key and the `ctt-web-deploy` comment intact. Replace `<build host egress CIDR(s)>` below
+with the CIDR range(s) spanning the observed pools from step 2 (e.g.
+`183.152.0.0/16,115.209.0.0/16`) before running:
 
 ```sh
 ssh dogyun-hk 'bash -s' <<'EOF'
@@ -665,7 +677,7 @@ set -eu
 f=/home/ctt-deploy/.ssh/authorized_keys
 old=$(grep -c 'ctt-web-deploy' "$f")
 test "$old" -eq 1 || { echo "expected exactly one ctt-web-deploy line, found $old" >&2; exit 1; }
-new='<build host egress IP>'
+new='<build host egress CIDR(s)>'
 cp -a "$f" "$f.bak-$(date +%Y%m%d%H%M%S)"
 awk -v ip="$new" 'index($0,"ctt-web-deploy") { sub(/from="[^"]*"/, "from=\"" ip "\"") } { print }' "$f" > "$f.new"
 diff -u "$f" "$f.new" || true
@@ -705,9 +717,10 @@ reload it on production for this).
    - the tag points at that commit (`git ls-remote --tags origin "v<version>"`) and the GitHub
      Release `v<version>` exists (`gh release view "v<version>"`).
 
-**Prevention.** If the build host's egress address can be made stable, request a fixed address or
-use the ISP's stable allocation and keep `from=` updated to match. If a fixed address is not
-available, consider constraining `from=` to the narrowest stable CIDR, or moving `publish-access.sh`
+**Prevention.** Prefer `from=` CIDR ranges spanning the observed ISP pools (currently
+`183.152.0.0/16,115.209.0.0/16`) over a single IP, so normal DHCP changes within the pool do not
+reject the key. If the build host's egress address can be made stable, request a fixed address or
+use the ISP's stable allocation and narrow `from=` to match. Alternatively move `publish-access.sh`
 behind a fixed-address bastion/VPN/tunnel — each narrows or changes the security boundary, so record
 the decision and update the authorization deliberately. Never replace `from=` with an unrestricted
 key; keep the backup of the previous `authorized_keys` until the next successful publish.
@@ -819,12 +832,13 @@ tenth, `0.80.3-1bc191a2a982` the eleventh, `0.80.4-6c9f1ccab679` the twelfth,
 `0.80.5-1de137848f84` the thirteenth, `0.80.7-1c20684eb8f5` the fourteenth,
 `0.80.9-197cb0430310` the fifteenth, `0.80.10-c433f0b9d4a1` the sixteenth,
 `0.80.11-8bc6da566c7b` the seventeenth, `0.80.12-9fff17017e7f` the eighteenth,
-`0.80.13-a83e863def9e` the nineteenth, and `0.80.14-bbf14d403a7c` the twentieth — all twenty are on
-disk, so §4's rollback has nineteen targets and `0.80.13-a83e863def9e` is the last known good
-predecessor of `0.80.14-bbf14d403a7c` (`0.80.6` and `0.80.8` were never deployed).
+`0.80.13-a83e863def9e` the nineteenth, `0.80.14-bbf14d403a7c` the twentieth, and
+`0.80.15-daade341c471` the twenty-first — all twenty-one are on disk, so §4's rollback has twenty
+targets and `0.80.14-bbf14d403a7c` is the last known good predecessor of `0.80.15-daade341c471`
+(`0.80.6` and `0.80.8` were never deployed).
 The build-host staging root `/srv/ctt-web` retains the five newest
-(`0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`,
-`0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`) after `--keep 5`; the access host keeps every
+(`0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`,
+`0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`) after `--keep 5`; the access host keeps every
 transported directory.
 The automated helper runs `release.sh --keep 5`, so the staging root retains five releases after
 each automated publish; the access host still keeps every transported directory. Never delete the
