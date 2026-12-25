@@ -38,8 +38,7 @@ const RUN_OPTIONS = computed(() => buildRunOptions((key) => t(key)))
             target="_blank"
             rel="noopener noreferrer"
             class="rounded-sm font-emphasis text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >{{ channel.label }}</a
-          ><span v-if="index < SUPPORT_CHANNELS.length - 1" aria-hidden="true"> · </span>
+            >{{ channel.label }}</a><span v-if="index < SUPPORT_CHANNELS.length - 1" aria-hidden="true"> · </span>
         </template>
         . {{ t('landing.free.supportTail') }}
       </p>
