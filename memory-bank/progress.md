@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.16-ad7bd801ec86 live 2026-12-23) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.17-29344fbe1bf1 live 2026-12-25) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -135,6 +135,16 @@
   `authorized_keys` `from=` 改为两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`（先备份、SSH 验证）
   后重跑 publish 成功，Release 自动创建。已知脆弱点：若出口移到第三池仍会被拒。
 - **文档**：记录 live release `0.80.15-daade341c471`（README、operations、release、security）。
+
+## 生产切流 0.80.17-29344fbe1bf1（2026-12-25 UTC）
+- **0.80.17-29344fbe1bf1**：master `29344fb` 合并阶段交付 PR #190（`release/stage-0817`），交付
+  #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus 1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000
+  与 oxfmt 0.84.0 格式化，及文档更新；版本 0.80.17；entry `/assets/index-DheaAUsn.js`、
+  indexSha256 `c84883e3…3a3e412`、createdAt 2026-12-25T05:09:35.162Z；访问主机二十三版在盘、
+  staging `--keep 5`；回滚目标 `0.80.16-ad7bd801ec86`；annotated tag `v0.80.17` → `29344fb`；
+  GitHub Release `v0.80.17`（Latest，非草稿/非预发布，05:10:15Z）；master push CI `51727797591`
+  SUCCESS、tag publish run `51729404520` SUCCESS；自动流水线全程成功。
+- **文档**：记录 live release `0.80.17-29344fbe1bf1`（README、operations、release、security）。
 
 ## 生产切流 0.80.16-ad7bd801ec86（2026-12-23 UTC）
 - **0.80.16-ad7bd801ec86**：master `ad7bd80` 合并阶段交付 PR #187（`release/stage-0816`），交付

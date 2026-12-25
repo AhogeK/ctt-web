@@ -32,10 +32,10 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2026-12-23** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.16-ad7bd801ec86` (commit `ad7bd80…`, entry `/assets/index-BX3fnAnA.js`, indexSha256
-`f08fdc90…8d06297`, createdAt 2026-12-23T11:32:54.585Z; twenty-two releases on disk, rollback
-predecessor `0.80.15-daade341c471`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+Release identity re-read **2026-12-25** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.17-29344fbe1bf1` (commit `29344fb…`, entry `/assets/index-DheaAUsn.js`, indexSha256
+`c84883e3…3a3e412`, createdAt 2026-12-25T05:09:35.162Z; twenty-three releases on disk, rollback
+predecessor `0.80.16-ad7bd801ec86`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
@@ -84,7 +84,10 @@ front-end terms mirror shipped with that release and issue #177 is closable.
 GitHub Release `v0.80.15` 2026-12-22T01:32:06Z) after the second egress-IP change was fixed by
 widening `from=` to `183.152.0.0/16,115.209.0.0/16`. `0.80.16-ad7bd801ec86` followed on 2026-12-23
 (PR #187, delivering #184 `vue-i18n` 11.5.3, #185 `@sentry/*` 11.29.0, #186 `@lucide/vue` 1.95.0;
-CI 51319164373, publish run 51321638418; GitHub Release `v0.80.16` Latest). `docs/operations.md`
+CI 51319164373, publish run 51321638418; GitHub Release `v0.80.16` Latest), then
+`0.80.17-29344fbe1bf1` on 2026-12-25 (PR #190, delivering #188 `@lucide/vue` 1.95.0→1.96.0 and
+#189 vite-plus 1.12.0 / oxfmt 0.84.0; CI 51727797591, publish run 51729404520; GitHub Release
+`v0.80.17` Latest). `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change. On 2026-12-22T01:27Z the build-host SSH egress IP changed again

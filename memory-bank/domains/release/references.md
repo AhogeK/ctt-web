@@ -28,14 +28,18 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.16-ad7bd801ec86` (master `ad7bd80`,
-  stage-delivery PR #187 delivering #184 `vue-i18n` 11.5.2→11.5.3, #185 `@sentry/vue` and
-  `@sentry/vite-plugin` 11.28.0→11.29.0, #186 `@lucide/vue` 1.94.0→1.95.0, plus docs updates), entry
-  `/assets/index-BX3fnAnA.js`, `indexSha256
-  f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297`; createdAt
-  2026-12-23T11:32:54.585Z; re-read 2026-12-23. Tag `v0.80.16` → `ad7bd80`; GitHub Release
-  `v0.80.16` (Latest, not draft, not prerelease); master push CI run 51319164373 SUCCESS, tag
-  publish run 51321638418 SUCCESS; production verified.
+- `GET https://ctt.ahogek.com/release.json` — `0.80.17-29344fbe1bf1` (master `29344fb`,
+  stage-delivery PR #190 delivering #188 `@lucide/vue` 1.95.0→1.96.0, #189 vite-plus
+  1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 and oxfmt 0.84.0 formatting, plus docs updates),
+  entry `/assets/index-DheaAUsn.js`, `indexSha256
+  c84883e33641ef7a3d0fd7619b57efa9c84e12ff9b2a21468af8877f13a3e412`; createdAt
+  2026-12-25T05:09:35.162Z; re-read 2026-12-25. Tag `v0.80.17` → `29344fb`; GitHub Release
+  `v0.80.17` (Latest, not draft, not prerelease, 05:10:15Z); master push CI run 51727797591 SUCCESS,
+  tag publish run 51729404520 SUCCESS; production verified.
+- **Prior 0.80.16** — `0.80.16-ad7bd801ec86` (master `ad7bd80`, PR #187 delivering #184
+  `vue-i18n` 11.5.3, #185 `@sentry/*` 11.29.0, #186 `@lucide/vue` 1.95.0), entry
+  `/assets/index-BX3fnAnA.js`, `indexSha256 f08fdc90…8d06297`; 2026-12-23T11:32:54.585Z; Release
+  `v0.80.16` (CI 51319164373, publish run 51321638418).
 - **Prior 0.80.15** — `0.80.15-daade341c471` (master `daade34`, PR #183 delivering #181
   `lint-staged` 17.7.0→17.7.1 and #182 `vue-tsc` 3.4.3→3.4.4), entry `/assets/index-CInkCKlp.js`,
   `indexSha256 6f946d45…97d76d8b`; 2026-12-22T01:31:37.908Z; Release `v0.80.15` 01:32:06Z after
@@ -46,9 +50,6 @@
 - **Prior 0.80.13** — `0.80.13-a83e863def9e` (master `a83e863`, PR #176), entry
   `/assets/index-xRH_budv.js`, `indexSha256 08dd9252…86d032`; 2026-12-20T08:01:46.641Z; automatic
   pipeline success (CI 50598183832, publish run 50599328713), Release `v0.80.13` 08:02:20Z.
-- **Prior 0.80.12** — `0.80.12-9fff17017e7f` (master `9fff170`, PR #172), entry
-  `/assets/index-DuHA4KIP.js`, `indexSha256 5bd6b2f3…5308c4`; 2026-12-19T23:48:21.000Z; no manual
-  intervention (CI 50554221112, publish run 50555585606, Jenkins build #14 SUCCESS).
 - **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
   79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
   1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
@@ -56,13 +57,14 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Twenty-two directories are real: `releases/0.80.16-ad7bd801ec86` (served),
-  `0.80.15-daade341c471` (rollback predecessor), `0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`,
-  `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`,
-  `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`,
-  `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`, `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`,
-  `0.79.3-4e2de7d00564`, `0.79.2`, `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and
-  `0.78.3-725cb9696062` (rollback targets, newest first); `0.80.6` and `0.80.8` were never deployed.
+- Twenty-three directories are real: `releases/0.80.17-29344fbe1bf1` (served),
+  `0.80.16-ad7bd801ec86` (rollback predecessor), `0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`,
+  `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`,
+  `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
+  `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
+  `0.80.0-c2e1c7a7308b`, `0.80.0-f8c72b5f9eb8`, `0.79.3-4e2de7d00564`, `0.79.2`,
+  `0.79.1-27bab0f216ea`, `0.79.0-b44a0cba1bdd` and `0.78.3-725cb9696062` (rollback targets, newest
+  first); `0.80.6` and `0.80.8` were never deployed.
   The staging root `/srv/ctt-web` retains the five newest (`--keep 5`); the access host keeps every
   transported one.
 - Since `0.80.0` the origin also serves `/sw.js` (Workbox worker, `Cache-Control: no-cache`) and
@@ -137,6 +139,11 @@
   entry `/assets/index-BX3fnAnA.js`, `indexSha256 f08fdc90…8d06297`. Twenty-two releases on disk;
   rollback predecessor `0.80.15-daade341c471`; production verification PASS; automatic pipeline:
   CI 51319164373 SUCCESS, tag publish run 51321638418 SUCCESS, Release `v0.80.16` (Latest).
+- **`0.80.17-29344fbe1bf1`** (2026-12-25T05:09:35.162Z) — stage-delivery PR #190 (`29344fb`)
+  delivering #188 `@lucide/vue` 1.96.0 and #189 vite-plus 1.12.0 / oxfmt 0.84.0 formatting plus docs;
+  entry `/assets/index-DheaAUsn.js`, `indexSha256 c84883e3…3a3e412`. Twenty-three releases on disk;
+  rollback predecessor `0.80.16-ad7bd801ec86`; production verification PASS; automatic pipeline:
+  CI 51727797591 SUCCESS, tag publish run 51729404520 SUCCESS, Release `v0.80.17` (Latest).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -170,9 +177,10 @@
   `0.80.3-1bc191a2a982`, then `0.80.4-6c9f1ccab679`, then `0.80.5-1de137848f84`, then
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
   `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f`, then `0.80.13-a83e863def9e`, then
-  `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471`, then `0.80.16-ad7bd801ec86` (docs `99ac462`
+  `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471`, then `0.80.16-ad7bd801ec86`, then
+  `0.80.17-29344fbe1bf1` (docs `99ac462`
   records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
-  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.16; `08062b4`
+  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.17; `08062b4`
   added the egress-IP recovery runbook §3.8)
 
 ## Error reporting (Sentry)

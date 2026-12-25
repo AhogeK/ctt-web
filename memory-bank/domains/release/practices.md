@@ -146,8 +146,8 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
 - **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
   PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
-  path now, not an accident. Production serves `0.80.16-ad7bd801ec86` (published 2026-12-23; tag
-  `v0.80.16` → `ad7bd80`; CI 51319164373 and publish run 51321638418 both SUCCESS).
+  path now, not an accident. Production serves `0.80.17-29344fbe1bf1` (published 2026-12-25; tag
+  `v0.80.17` → `29344fb`; CI 51727797591 and publish run 51729404520 both SUCCESS).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
