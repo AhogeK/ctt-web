@@ -160,8 +160,7 @@ const cta = computed(() =>
                   target="_blank"
                   rel="noopener noreferrer"
                   class="rounded-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >{{ channel.label }}</a
-                ><span v-if="index < SUPPORT_CHANNELS.length - 1" aria-hidden="true"> · </span>
+                  >{{ channel.label }}</a><span v-if="index < SUPPORT_CHANNELS.length - 1" aria-hidden="true"> · </span>
               </template>
             </p>
           </div>
