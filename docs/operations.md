@@ -48,14 +48,14 @@ that is the bytes production actually serves. Check both.
 
 ```json
 {
-  "version": "0.80.16",
-  "commit": "ad7bd801ec86bf4d518153eab6d5882810d166df",
-  "shortCommit": "ad7bd801ec86",
-  "ref": "v0.80.16",
-  "release": "0.80.16-ad7bd801ec86",
-  "createdAt": "2026-12-23T11:32:54.585Z",
-  "entry": "/assets/index-BX3fnAnA.js",
-  "indexSha256": "f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297"
+  "version": "0.80.17",
+  "commit": "29344fbe1bf12affa5ce34d7d13bdb768d72883d",
+  "shortCommit": "29344fbe1bf1",
+  "ref": "v0.80.17",
+  "release": "0.80.17-29344fbe1bf1",
+  "createdAt": "2026-12-25T05:09:35.162Z",
+  "entry": "/assets/index-DheaAUsn.js",
+  "indexSha256": "c84883e33641ef7a3d0fd7619b57efa9c84e12ff9b2a21468af8877f13a3e412"
 }
 ```
 
@@ -132,8 +132,8 @@ node -e 'const { readFileSync } = require("node:fs"); const { createHash } = req
 curl -fsS "${BASE:-https://ctt.ahogek.com}/" | shasum -a 256
 ```
 
-Both lines must print `f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297` for the
-live `0.80.16-ad7bd801ec86` release; the served value must also equal `indexSha256` in `release.json`.
+Both lines must print `c84883e33641ef7a3d0fd7619b57efa9c84e12ff9b2a21468af8877f13a3e412` for the
+live `0.80.17-29344fbe1bf1` release; the served value must also equal `indexSha256` in `release.json`.
 
 `VITE_OPERATOR_CONTACT` is read at build time and changes strings in the bundle, so a deployment
 that sets it will not match a build made without it. `VITE_API_BASE_URL` is fixed by
