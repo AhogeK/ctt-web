@@ -6,8 +6,9 @@
   Tokens 页 `ctt-web source maps` 显示 "Created 13 days ago / Last access: never used" 印证。
   DSN 有效故错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
   已补设 GitHub secrets `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实
-  org `ahogek` / slug `javascript-vue`）；**下次 master push 才生效**，验收看 CI 日志不再打印 skip
-  行且 token 的 Last access 变为最近。Sentry 后台 "Trial Ends in 1 Day" ⇒ 商业版试用到期自动转
+  org `ahogek` / slug `javascript-vue`）；**已在 0.80.18 master push CI run 52125499753 验证生效**：
+  Build 打印 `SENTRY_UPLOAD_SOURCE_MAPS: true` 与 `[sentry-vite-plugin] Info: Successfully uploaded
+  source maps to Sentry`（PR run 与非 Build 步骤仍按预期 skip）。Sentry 后台 "Trial Ends in 1 Day" ⇒ 商业版试用到期自动转
   **Developer Plan（免费、1 active user、事件保留 30 天）**，无绑卡、不扣费、超限只丢事件；
   不点 "Upgrade Now"/"Keep your Business Plan"、不填付款信息。详见 `domains/release/references.md`
   §Error reporting (Sentry)。
@@ -44,9 +45,18 @@
 - **@tanstack/vue-query 5.108.10 变更路径不可达（#194）**：两个 patch changeset（`queriesObserver.ts` /
   `useQueries.ts`），`.d.ts` 零变化；本仓库无 `useQueries` / `setQueries` / `combine` 调用 ⇒ 变更路径
   不可达。
-- **0.80.18 阶段交付：进行中/未完成（2026-12-27）**：develop 已把版本升到 0.80.18（`bb4c68f`），但
-  master 阶段交付 PR 尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做；
-  生产仍服务 `0.80.17-29344fbe1bf1`，master 仍在 `29344fb`。**按未完成记，不得当已发布。**
+- **0.80.18 阶段交付 #197 · 生产 0.80.18-d18f9809307b（2026-12-27T15:18:53Z 复核）**：master
+  `d18f980` 合并阶段交付 PR #197（`release/stage-delivery-0818`），带入 #191 `vue-i18n` 11.6.0 +
+  `vue-router` 5.7.7、#192 `pnpm` 12.31.0、#193 `reka-ui` 2.13.0、#194 `@tanstack/vue-query`
+  5.108.10、#195 `vue-tsc` 3.4.5、#196 `reka-ui` 2.13.1 及文档；#193 评审的「master 阶段交付 PR
+  全量 e2e + Lighthouse 绿才可合并」条件由 CI `52123292111` 满足。生产 `0.80.18-d18f9809307b`，
+  commit `d18f9809307b5ce6fbd4e8c09c80a0964245ec49`，entry `/assets/index-B6rQjm9D.js`，indexSha256
+  `1f681b91f8acca9f88e0f8c783c5ae43da878aed9b41c54f2fd327fc5c476cc7`，createdAt
+  2026-12-27T15:13:34.758Z；访问主机二十四版在盘（staging `--keep 5`），回滚目标
+  `0.80.17-29344fbe1bf1` 在访问主机与构建主机均完好；annotated tag `v0.80.18`（tag object `d2eb8dc5`）
+  → `d18f980`；GitHub Release `v0.80.18` 非草稿/非预发布（publishedAt 2026-12-27T15:14:20Z）；
+  master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap 上传成功）、publish run
+  `52127260119` SUCCESS（Jenkins #21）；open PR/issue = 0，master 产品树 0 agent 路径。
 - **0.80.17 阶段交付 #190 · 生产 0.80.17-29344fbe1bf1（2026-12-25 UTC）**：master `29344fb` 合并阶段
   交付 PR #190（`release/stage-0817`），交付 #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus
   1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 及 oxfmt 0.84.0 格式化，加文档更新；版本 0.80.17；
@@ -75,19 +85,8 @@
   2026-12-22T01:31:37.908Z；访问主机二十一版在盘（staging `--keep 5`），回滚目标 `0.80.14-bbf14d403a7c`；
   annotated tag `v0.80.15` → `daade34`；GitHub Release `v0.80.15`（01:32:06Z，Latest，非草稿/非预发布）；
   master push CI `50940409525` SUCCESS、tag publish run `50944514594` SUCCESS。
-- **第二次出口 IP 事故 · CIDR 放宽（2026-12-22T01:27Z）**：build host SSH 出口 IP
-  `115.209.175.7` → `183.152.139.229`，而 `authorized_keys` `from=` 仍钉单 IP，0.80.15 首次发布
-  SSH `Permission denied (publickey)`；将 `from=` 放宽为两个观测 `/16` 池
-  `183.152.0.0/16,115.209.0.0/16`（备份 `authorized_keys`、SSH 验证）后重跑 publish 成功并自动建
-  Release。已知脆弱点：出口若移到第三个 `/16` 仍会被拒；尚无堡垒机。
-- **Renovate #181/#182 合并（2026-12-22 UTC）**：develop 合入 #181 `lint-staged` 17.7.0→17.7.1
-  （merge `869bbb5`，`package.json` + `pnpm-lock.yaml`）与 #182 `vue-tsc` 3.4.3→3.4.4
-  （merge `f7bafc7`，仅 `pnpm-lock.yaml`）；两者均已过 24h `minimumReleaseAge`（2026-12-20 发布）。
-  实现 lane 本地门禁全绿（frozen install / peers / type-check / lint / format:check / i18n / unit /
-  build），评审通过；TypeScript 仍精确 6.0.3，`pnpm-workspace.yaml` 未动。合并前先把本地未推送的
-  文档提交 `78d093e`（`docs/release.md` §3.6 计数修正）推到 `origin/develop`；develop head `f7bafc7`。
-  Renovate PR 合并前须把 body 的 `- [ ] <!-- rebase-check -->` 改写为陈述句、由实现 lane 评论补
-  fixed roles 行并附 evidence 评论（已连犯三次，见 `domains/ai-workflow/practices.md`）。
+- 第二次出口 IP 事故与 CIDR 放宽、Renovate #181/#182 合并原文 →
+  `archives/2026-12-27-activeContext-trim-2.md`（当前真值见 `domains/release/references.md`）。
 - **0.80.14 阶段交付 #179 · 生产 0.80.14-bbf14d403a7c（2026-12-20 UTC）**：master `bbf14d4` 合并阶段
   交付 PR #179（`release/terms-110-stage`，2026-12-20T08:24:44Z 合并），交付 develop PR #178 的条款
   1.1.0 法律镜像（merge `34983b8`，提交 `ec4e4c8`）；版本 0.80.14；生产 `0.80.14-bbf14d403a7c`，
@@ -127,19 +126,16 @@
 - 0.80.13/0.80.12/0.80.9 发布轮次、0.80.6–0.80.8 MTU 事故、#146–#155 结果原文 →
   `archives/2026-12-27-activeContext-trim.md`（当前真值见 `domains/release/references.md`）。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2026-12-25 复核）**：生产 `0.80.17-29344fbe1bf1`（2026-12-25T05:09:35Z 发布，
-  自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标
-  `0.80.16-ad7bd801ec86`；访问主机二十三版在盘（staging `--keep 5`）。
+- **生产与发布现状（2026-12-27T15:18:53Z 复核）**：生产 `0.80.18-d18f9809307b`
+  （2026-12-27T15:13:34.758Z 发布，自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；
+  回滚目标 `0.80.17-29344fbe1bf1`（访问主机与构建主机均完好）；访问主机二十四版在盘（staging `--keep 5`）。
+  验收：首页 sha = indexSha256；entry 200 immutable；六安全头齐全；`/sw.js` 与
+  `/manifest.webmanifest` 200 no-cache；SPA 兜底 200；未知 asset 404；
+  `/ctt-server/api/v1/config/public` 200（`termsVersion: "1.1.0"`）。
   Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动
   ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 为 `183.152.0.0/16,115.209.0.0/16`。
-  生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177 可关闭。
-- **CI 状态回源与合并后 watcher 规则（2026-12-17）**：主 agent 在 CI 已过后仍据旧工具输出反复报告
-  「CI still pending / waiting」，用户截图指出后才更正。AGENTS §5 与 `docs/dev-handbook.md` §4.10 新增：
-  CI/PR/release/队列状态必须说话前当场重查并引用 UTC 时间戳与 run/PR id；合并 master 阶段交付 PR 后
-  立即取 master push run id 并起后台 watcher 再交发布 lane（不等已合并 PR 的 PR-run checks）；lane
-  只接收 run id/事件，不接收「等 CI 绿」轮询；用户报告状态立即回源核实并更正记录。
-  `domains/ai-workflow/practices.md`、`principles.md` P1、`meta.md` 同步；公共 `~/.omp/agent/AGENTS.md`
-  §6 加通用规则。
+- CI 状态回源与合并后 watcher 规则原文 → `archives/2026-12-27-activeContext-trim-2.md`
+  （现行规则见 AGENTS §5 与 `domains/ai-workflow/`）。
 - 0.80.5/0.80.4/0.80.3/0.80.1 发布、tag 规则、Leaderboard、PR hygiene、#101–#103 原文 →
   `archives/2026-12-20-activeContext-trim.md`。
 - **SonarCloud 剩余分诊 · 文档漂移修复（2026-12-16）**：29 OPEN（28 a11y label/tabindex

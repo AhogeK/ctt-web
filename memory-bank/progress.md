@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.17 live 2026-12-25 · 0.80.18 阶段交付进行中) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.18 live 2026-12-27) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -54,19 +54,8 @@
 
 - 0.80.0/0.80.1 早期切流原文 → `archives/2026-12-19-progress-trim.md`。
 
-## 生产切流 0.80.1-4cc1008d71f8（2026-12-16）
-- **0.80.1-4cc1008d71f8**：master `4cc1008` 合并 PR #117（阶段交付：依赖升级、Renovate release-age
-  防护、PR hygiene guard）；entry `/assets/index-BoqE8YfM.js`、`indexSha256 00a93138…7acec9`、createdAt
-  2026-12-16T12:28:25.069Z；十版在盘，回滚前驱 `0.80.1-881ab6ce9afa` 保留；生产验证 PASS。
-- **文档**：`b8a26fe` 对齐阶段交付流程；`bb77de6` 记录 live release `0.80.1-4cc1008d71f8`。
-- **PR hygiene guard / Renovate（#114–#116）**：#114 描述性 PR 标题 + assignee AhogeK +
-  `minimumReleaseAge: "1 day"` + `internalChecksFilter: "strict"`；#115 `.github/workflows/pr-hygiene.yml`
-  仅 master 阶段交付 PR + dispatch，`scripts/check-pr-hygiene.mjs` 校验标题/四段正文/无未勾项/assignee/
-  fixed roles，并落 AGENTS/dev-handbook 规则（固定 implementer/reviewer、worker 身份不跨角色、不开
-  docs/memory-only PR、develop 增量 vs master 阶段交付 PR、release-age 精确 allow-list、系统时钟、
-  owner sweep）；#116 加精确 `minimumReleaseAgeExclude` allow-list。
-- **SonarCloud 剩余**：29 OPEN（28 a11y label/tabindex 主要 false positive + 1 `jssecurity:S8705`）；
-  新代码重复率 0.0%。
+- 0.80.1-4cc1008d71f8 切流、PR hygiene guard / Renovate #114–#116 原文 →
+  `archives/2026-12-27-progress-trim-2.md`。
 
 - 0.80.3 切流原文 → `archives/2026-12-20-progress-trim.md`。
 
@@ -127,6 +116,18 @@
   后重跑 publish 成功，Release 自动创建。已知脆弱点：若出口移到第三池仍会被拒。
 - **文档**：记录 live release `0.80.15-daade341c471`（README、operations、release、security）。
 
+## 生产切流 0.80.18-d18f9809307b（2026-12-27 UTC）
+- **0.80.18-d18f9809307b**：master `d18f980` 合并阶段交付 PR #197（`release/stage-delivery-0818`），
+  带入 #191 `vue-i18n` 11.6.0 + `vue-router` 5.7.7、#192 `pnpm` 12.31.0、#193 `reka-ui` 2.13.0、
+  #194 `@tanstack/vue-query` 5.108.10、#195 `vue-tsc` 3.4.5、#196 `reka-ui` 2.13.1 及文档；#193
+  评审条件由 CI `52123292111`（全量 e2e + Lighthouse 绿）满足。版本 0.80.18；entry
+  `/assets/index-B6rQjm9D.js`、indexSha256 `1f681b91…76cc7`、createdAt 2026-12-27T15:13:34.758Z；
+  访问主机二十四版在盘、staging `--keep 5`；回滚目标 `0.80.17-29344fbe1bf1`（访问主机与构建主机均完好）；
+  annotated tag `v0.80.18`（tag object `d2eb8dc5`）→ `d18f980`；GitHub Release `v0.80.18` 非草稿/非预发布
+  （publishedAt 2026-12-27T15:14:20Z）；master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap
+  上传成功）、publish run `52127260119` SUCCESS（Jenkins #21）；生产验证 PASS。
+- **文档**：记录 live release `0.80.18-d18f9809307b`（README、operations、release、security）。
+
 ## 生产切流 0.80.17-29344fbe1bf1（2026-12-25 UTC）
 - **0.80.17-29344fbe1bf1**：master `29344fb` 合并阶段交付 PR #190（`release/stage-0817`），交付
   #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus 1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000
@@ -176,9 +177,8 @@
   #194 `@tanstack/vue-query` 5.108.10（`7afbc22`）；#195 `vue-tsc` 3.4.5（`35b7225`）；#196 `reka-ui`
   2.13.1（`fdb41ec`）。TypeScript 保持精确 6.0.3（TS7 红线未解除，见 `techContext.md`）；同轮文档跟进
   `5f0e789`（pnpm 版本引用同步 12.31.0）、记忆 `a86ac3e`。
-- **0.80.18 阶段交付：进行中/未完成** — develop 版本已升到 0.80.18（`bb4c68f`）；master 阶段交付 PR
-  尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做；生产仍是
-  `0.80.17-29344fbe1bf1`（master `29344fb`）。
+- **0.80.18 阶段交付已完成上线** — 见上节 `0.80.18-d18f9809307b`（PR #197 / CI 52125499753 /
+  publish run 52127260119 / Release `v0.80.18`）。
 
 ## 工具链
 - 早期 `vp update -L` 三轮与 #101–#103 原文 → `archives/2026-12-27-progress-trim.md`。
@@ -188,9 +188,9 @@
   `VITE_SENTRY_DSN`；`vite.config.ts:43-51,274-283` 三者齐备才上传 sourcemap，故每次 master push
   静默跳过（CI 打印 `[observability] Sentry source map upload is skipped (...)`），token
   "Last access: never used"。错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
-- **修复**：已补 `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实）。
-  **待验证**：下一次 master push 的 CI 日志不再打印 skip 行、token Last access 变为最近；
-  当前尚未发生修复后的 master push。
+- **修复并已验证生效**：已补 `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实）；
+  0.80.18 master push CI run `52125499753` 的 Build 打印 `SENTRY_UPLOAD_SOURCE_MAPS: true` 与
+  `[sentry-vite-plugin] Info: Successfully uploaded source maps to Sentry`（PR run 与非 Build 步骤仍 skip）。
 - **试用到期**：Sentry 显示 "Trial Ends in 1 Day"，商业版试用自动转免费 Developer Plan
   （1 active user、事件保留 30 天），无绑卡、不扣费、超限只丢弃事件；不点升级按钮、不填付款信息。
 - 完整依据与行号 → `domains/release/references.md` §Error reporting (Sentry)。

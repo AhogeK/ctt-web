@@ -93,7 +93,7 @@ this way inside two minutes.
 - The SDK is opt-in: `VITE_SENTRY_DSN` is read at build time; with no DSN there is no SDK chunk and no
   request. Release identity is `<package version>+<short sha>`; source maps upload only on a master push
   with all three upload secrets (`SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT`); a missing one
-  silently skips upload; see `references.md` §Error reporting. PR builds always skip.
+  silently skips upload; see `references.md`. Verified on 0.80.18 (CI 52125499753). PR builds skip.
 - **The document CSP has two owners.** The ingest origin must be in `connect-src` in **both** the
   `index.html` meta tag and every one of the six vhost locations. Fixing only the header leaves the meta
   tag blocking the request: the SDK captures the error and the browser drops the envelope silently.
@@ -144,10 +144,9 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   workflow creates the GitHub Release automatically. Since #148 the release job sets `GH_REPO` (no
   checkout) and checks `gh release view "$TAG"` first so reruns leave an existing Release unchanged.
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
-- **The whole chain is proven end to end.** `v0.80.9` ran tag → Jenkins deploy → production verification
-  PASS → automatic GitHub Release (publish run 50134254185 success) with no manual step; it is the normal
-  path now, not an accident. Production serves `0.80.17-29344fbe1bf1` (published 2026-12-25; tag
-  `v0.80.17` → `29344fb`; CI 51727797591 and publish run 51729404520 both SUCCESS).
+- **The whole chain is proven end to end.** Production serves `0.80.18-d18f9809307b` (published
+  2026-12-27; tag `v0.80.18` → `d18f980`; CI 52125499753 and publish run 52127260119 both SUCCESS;
+  Sentry source map upload verified in the Build step); `v0.80.9` proved it first (publish run 50134254185).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived

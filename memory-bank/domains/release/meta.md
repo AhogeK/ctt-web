@@ -32,10 +32,15 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2026-12-25** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.17-29344fbe1bf1` (commit `29344fb…`, entry `/assets/index-DheaAUsn.js`, indexSha256
-`c84883e3…3a3e412`, createdAt 2026-12-25T05:09:35.162Z; twenty-three releases on disk, rollback
-predecessor `0.80.16-ad7bd801ec86`; staging `/srv/ctt-web` retains five newest). The 2026-12-19
+Release identity re-read **2026-12-27T15:18:53Z** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.18-d18f9809307b` (commit `d18f9809307b5ce6fbd4e8c09c80a0964245ec49`, entry
+`/assets/index-B6rQjm9D.js`, indexSha256
+`1f681b91f8acca9f88e0f8c783c5ae43da878aed9b41c54f2fd327fc5c476cc7`, createdAt
+2026-12-27T15:13:34.758Z; twenty-four releases on disk, rollback predecessor `0.80.17-29344fbe1bf1`
+intact on access and build hosts; staging `/srv/ctt-web` retains five newest). Acceptance on
+2026-12-27T15:18:53Z: served `/` sha equals `indexSha256`, entry 200 immutable, six security headers,
+`/sw.js` and `/manifest.webmanifest` 200 no-cache, SPA fallback 200, unknown asset 404, API
+`/ctt-server/api/v1/config/public` 200 with `termsVersion: "1.1.0"`. The 2026-12-19
 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
 `/manifest.webmanifest` answer 200 with `Cache-Control: no-cache` and the manifest type
@@ -47,9 +52,10 @@ observation (last seen `active` with a controller on 0.80.9; not re-probed in th
 were added in the 2026-12-15 vhost edit. The vhost lives on the host, not in this repo — re-read it
 there (R24) before trusting a config claim after an ops change.
 
-0.80.18 阶段交付在 **2026-12-27 处于进行中/未完成**状态：develop 版本已升到 0.80.18（`bb4c68f`），master
-阶段交付 PR 未开（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做 ⇒ 上面的 live 值
-仍是当前生产真值。
+0.80.18 阶段交付 **已完成并上线（2026-12-27）**：master `d18f980` 合并 PR #197（带入 #191–#196），
+annotated tag `v0.80.18`（`d2eb8dc5`）→ `d18f980`，GitHub Release `v0.80.18` 非草稿/非预发布
+（2026-12-27T15:14:20Z）；master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap 上传成功），
+publish run `52127260119` SUCCESS（Jenkins #21）；#193 评审的绿跑条件由 CI `52123292111` 满足。
 
 ## Doc currency
 
@@ -91,7 +97,9 @@ widening `from=` to `183.152.0.0/16,115.209.0.0/16`. `0.80.16-ad7bd801ec86` foll
 CI 51319164373, publish run 51321638418; GitHub Release `v0.80.16` Latest), then
 `0.80.17-29344fbe1bf1` on 2026-12-25 (PR #190, delivering #188 `@lucide/vue` 1.95.0→1.96.0 and
 #189 vite-plus 1.12.0 / oxfmt 0.84.0; CI 51727797591, publish run 51729404520; GitHub Release
-`v0.80.17` Latest). `docs/operations.md`
+`v0.80.17` Latest), then `0.80.18-d18f9809307b` on 2026-12-27 (PR #197, delivering #191–#196;
+CI 52125499753 with the first verified Sentry source map upload, publish run 52127260119 / Jenkins #21;
+GitHub Release `v0.80.18`, #193 condition met by CI 52123292111). `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting
 a config claim after an ops change. On 2026-12-22T01:27Z the build-host SSH egress IP changed again

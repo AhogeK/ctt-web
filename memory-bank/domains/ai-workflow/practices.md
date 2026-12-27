@@ -195,6 +195,6 @@ the result. Sample the render in the same `tab.run` cell that triggered a transi
 - **同批 Renovate PR 会互相冲突** ✗：它们都改 `pnpm-lock.yaml` ⇒ 必须**顺序**处理，每个都先合入最新
   develop；合并后 develop 又前进，后续 PR 还要再合一次 develop 并**重跑门禁** —— 本批 #193/#195/#196
   各发生一次。
-- **依赖进 develop 之前就要有 master 侧的绿跑条件**（#193 评审给出的可复用模板）：**master 阶段交付 PR
-  必须在含该依赖的树上跑出绿的 `ci.yml`（含全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得
-  进入 develop。** 后续任何影响运行时行为面的大范围依赖升级都按此办。
+- **依赖进 develop 之前就要有 master 侧的绿跑条件**（#193 评审模板）：**master 阶段交付 PR 必须在含该
+  依赖的树上跑出绿的 `ci.yml`（含全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得进入 develop。**
+  本批由 CI `52123292111` 全绿满足，PR #197 交付 0.80.18 上线（CI 52125499753 / publish 52127260119）。

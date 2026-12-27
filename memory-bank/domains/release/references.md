@@ -28,17 +28,21 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.17-29344fbe1bf1` (master `29344fb`,
-  stage-delivery PR #190 delivering #188 `@lucide/vue` 1.95.0→1.96.0, #189 vite-plus
-  1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 and oxfmt 0.84.0 formatting, plus docs updates),
-  entry `/assets/index-DheaAUsn.js`, `indexSha256
-  c84883e33641ef7a3d0fd7619b57efa9c84e12ff9b2a21468af8877f13a3e412`; createdAt
-  2026-12-25T05:09:35.162Z; re-read 2026-12-25. Tag `v0.80.17` → `29344fb`; GitHub Release
-  `v0.80.17` (Latest, not draft, not prerelease, 05:10:15Z); master push CI run 51727797591 SUCCESS,
-  tag publish run 51729404520 SUCCESS; production verified.
-- **Next: 0.80.18 — 阶段交付进行中/未完成（2026-12-27）**：develop 已把版本升到 0.80.18（`bb4c68f`），
-  但 master 阶段交付 PR 尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做
-  ⇒ 生产仍是 `0.80.17-29344fbe1bf1`，master 仍是 `29344fb`。**按未完成记，不得当已发布。**
+- `GET https://ctt.ahogek.com/release.json` — `0.80.18-d18f9809307b` (master `d18f980`,
+  stage-delivery PR #197 delivering #191 `vue-i18n` 11.6.0 + `vue-router` 5.7.7, #192 `pnpm` 12.31.0,
+  #193 `reka-ui` 2.13.0, #194 `@tanstack/vue-query` 5.108.10, #195 `vue-tsc` 3.4.5,
+  #196 `reka-ui` 2.13.1, plus docs updates), commit
+  `d18f9809307b5ce6fbd4e8c09c80a0964245ec49`, entry `/assets/index-B6rQjm9D.js`, `indexSha256
+  1f681b91f8acca9f88e0f8c783c5ae43da878aed9b41c54f2fd327fc5c476cc7`; createdAt
+  2026-12-27T15:13:34.758Z; re-read 2026-12-27T15:18:53Z. Annotated tag `v0.80.18` (tag object
+  `d2eb8dc5`) → `d18f980`; GitHub Release `v0.80.18` (not draft, not prerelease, published
+  2026-12-27T15:14:20Z); master push CI run 52125499753 SUCCESS (first verified Sentry source map
+  upload), tag publish run 52127260119 SUCCESS (Jenkins #21); production verified. #193 review
+  condition (green master full e2e + Lighthouse) met by CI 52123292111.
+- **Prior 0.80.17** — `0.80.17-29344fbe1bf1` (master `29344fb`, PR #190 delivering #188
+  `@lucide/vue` 1.96.0, #189 vite-plus 1.12.0 / oxfmt 0.84.0 formatting), entry
+  `/assets/index-DheaAUsn.js`, `indexSha256 c84883e3…3a3e412`; 2026-12-25T05:09:35.162Z; Release
+  `v0.80.17` (CI 51727797591, publish run 51729404520); intact rollback predecessor on both hosts.
 - **Prior 0.80.16** — `0.80.16-ad7bd801ec86` (master `ad7bd80`, PR #187 delivering #184
   `vue-i18n` 11.5.3, #185 `@sentry/*` 11.29.0, #186 `@lucide/vue` 1.95.0), entry
   `/assets/index-BX3fnAnA.js`, `indexSha256 f08fdc90…8d06297`; 2026-12-23T11:32:54.585Z; Release
@@ -60,8 +64,8 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Twenty-three directories are real: `releases/0.80.17-29344fbe1bf1` (served),
-  `0.80.16-ad7bd801ec86` (rollback predecessor), `0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`,
+- Twenty-four directories are real: `releases/0.80.18-d18f9809307b` (served),
+  `0.80.17-29344fbe1bf1` (rollback predecessor), `0.80.16-ad7bd801ec86`, `0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`,
   `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`,
   `0.80.9-197cb0430310`, `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`,
   `0.80.3-1bc191a2a982`, `0.80.1-4cc1008d71f8`, `0.80.1-881ab6ce9afa`, `0.80.0-51fa4cfeece9`,
@@ -119,6 +123,14 @@
   entry `/assets/index-DheaAUsn.js`, `indexSha256 c84883e3…3a3e412`. Twenty-three releases on disk;
   rollback predecessor `0.80.16-ad7bd801ec86`; production verification PASS; automatic pipeline:
   CI 51727797591 SUCCESS, tag publish run 51729404520 SUCCESS, Release `v0.80.17` (Latest).
+- **`0.80.18-d18f9809307b`** (2026-12-27T15:13:34.758Z) — stage-delivery PR #197 (`d18f980`)
+  delivering #191 `vue-i18n` 11.6.0 + `vue-router` 5.7.7, #192 `pnpm` 12.31.0, #193 `reka-ui`
+  2.13.0, #194 `@tanstack/vue-query` 5.108.10, #195 `vue-tsc` 3.4.5, #196 `reka-ui` 2.13.1 plus
+  docs; entry `/assets/index-B6rQjm9D.js`, `indexSha256 1f681b91…76cc7`. Twenty-four releases on
+  disk; rollback predecessor `0.80.17-29344fbe1bf1` (intact on both hosts); production verification
+  PASS; annotated tag `v0.80.18` (`d2eb8dc5`) → `d18f980`; automatic pipeline: CI 52125499753
+  SUCCESS (first verified Sentry source map upload), tag publish run 52127260119 SUCCESS
+  (Jenkins #21), Release `v0.80.18` (not draft/prerelease, 2026-12-27T15:14:20Z).
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
 - **First tagged release** — annotated tag `v0.80.3` on `1bc191a` (the deployed
@@ -153,9 +165,9 @@
   `0.80.7-1c20684eb8f5`, then `0.80.9-197cb0430310`, then `0.80.10-c433f0b9d4a1`, then
   `0.80.11-8bc6da566c7b`, then `0.80.12-9fff17017e7f`, then `0.80.13-a83e863def9e`, then
   `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471`, then `0.80.16-ad7bd801ec86`, then
-  `0.80.17-29344fbe1bf1` (docs `99ac462`
+  `0.80.17-29344fbe1bf1`, then `0.80.18-d18f9809307b` (docs `99ac462`
   records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3; `bb77de6` records 0.80.1;
-  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.17; `08062b4`
+  `b8a26fe` aligns process docs with stage-delivery PRs; current docs record 0.80.18; `08062b4`
   added the egress-IP recovery runbook §3.8)
 
 ## Error reporting (Sentry)
@@ -175,9 +187,11 @@
   silently skipped source map upload. Sentry Organization Tokens showed `ctt-web source maps`
   "Created 13 days ago / Last access: never used". The DSN was valid, so error events arrived, but
   stack traces were minified with no source line mapping.
-- **Fix:** added GitHub secrets `SENTRY_ORG=ahogek`, `SENTRY_PROJECT=javascript-vue`.
-  **Unverified until next master push:** CI build logs must stop printing the skip line and the
-  token's Last access must become recent; no master push has happened since the fix.
+- **Fix verified on 0.80.18 master push (CI run 52125499753):** added GitHub secrets
+  `SENTRY_ORG=ahogek`, `SENTRY_PROJECT=javascript-vue`. The Build step printed
+  `SENTRY_UPLOAD_SOURCE_MAPS: true` and `[sentry-vite-plugin] Info: Successfully uploaded source
+  maps to Sentry`, with no skip line in that step; PR runs and the Lint/Format/Unit steps still skip
+  (expected — they do not load the upload secrets). P7.6 gap closed.
 - **Trial status (2026-12-27):** Sentry showed "Trial Ends in 1 Day". The Business trial auto-switches
   to **Developer Plan** (free, 1 active user, 30-day event retention): no card, no charge, overage
   drops events. Do **not** click "Upgrade Now" / "Keep your Business Plan" or enter payment info
