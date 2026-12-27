@@ -19,7 +19,7 @@
 | i18n          | Vue I18n                               | 11.5.2       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
-| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.30.1      |
+| Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.31.0      |
 | Design System | DESIGN.md                              | Linear-style |
 
 ## Dev Toolchain (Vite+ Unified)
@@ -54,12 +54,12 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-22, PR #101–#103/#117/#156–#170/#181–#182): vue 3.5.48, vue-router **5.7.6 exact** (5.5.0+ reload
+- Snapshot (2026-12-22/27, PR #101–#103/#117/#156–#170/#181–#182): vue 3.5.48, vue-router **5.7.6 exact** (5.5.0+ reload
   restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n 11.5.2, vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.11.1 (core 8.4.4001, vitest 5.1.2), @lucide/vue **1.94.0**, jest-dom 8.0.0,
   jsdom 31.3.0, typescript 6.0.3 exact, vue-tsc 3.4.4 (@volar/* 2.4.34),
   @tanstack/vue-query 5.108.9 (package range ^5.108.7; query-core same), eslint-plugin-oxlint ~1.98.0,
-  playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.30.1,
+  playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.31.0 (#192),
   `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.28.0,
   `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
   **shipped in 0.80.12**: #169 vue-query 5.108.9 (`745fd0c`) and #170 vite-plus 1.11.1 (`4a4ccd9`)
