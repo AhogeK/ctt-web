@@ -46,20 +46,11 @@
 ## SonarQube Cloud 接入（2026-12-16 · P7.9 收口）
 - 原文 → `archives/2026-12-18-progress-trim.md`。
 
-## 依赖收口 #70/#83 · master 同步 #86/#84（2026-12-16）
-- 原文 → `archives/2026-12-18-progress-trim.md`。
-
-## vue-router 解钉 5.7.1 · issue #77 关闭（2026-12-16）
+## 2026-12-16 收口（依赖 #70/#83、master #86/#84、vue-router #77）
 - 原文 → `archives/2026-12-18-progress-trim.md`。
 
 ## 依赖合并 #72/#85 · 依赖更新 #101–#103（2026-12-16）
-- **PR #72（`d1da021`）**：`@lucide/vue` 1.91.0 → 1.92.0；**PR #85（`cd8ff39`）**：`tw-animate-css` 1.4.0 → 1.5.0；
-  均 squash 合入 develop（10:26Z），门禁绿。
-- **PR #101（`094cb6f`）**：`vue-i18n` 11.5.0 → 11.5.2、`vue-tsc` 3.4.1 → 3.4.2。
-- **PR #102（`9a15171`）**：`vite-plus` 1.10.0 → 1.11.0（`vite-plus-core` 8.4.4000、`tsrs` 7.1.0-rc.5）。
-- **PR #103（`c16d086`）**：`@lucide/vue` 1.92.0 → 1.93.0。三者 12:05–12:10Z 合入 develop。
-- **外部 AGENTS.md 重构获多审阅者独立审查通过**（仓库外 `~/.omp/agent/AGENTS.md`）；
-  ctt-web 的 `AGENTS.md` 未因此改动。
+- 原文 → `archives/2026-12-27-progress-trim.md`。
 
 - 0.80.0/0.80.1 早期切流原文 → `archives/2026-12-19-progress-trim.md`。
 
@@ -190,10 +181,19 @@
   `0.80.17-29344fbe1bf1`（master `29344fb`）。
 
 ## 工具链
-- [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·
-  新 peers 警告 = `@opentelemetry/api`（上游声明滞后）⇒ workspace 有界规则 · 未改版本号 · 详见 techContext · `53fd376`。
-- [x] **依赖更新 #101–#103**：vue-i18n 11.5.2、vue-tsc 3.4.2、vite-plus 1.11.0（vitest 5.1.2）、
-  @lucide/vue 1.93.0；均已合入 develop 并随 0.80.1-4cc1008d71f8 发布。
+- 早期 `vp update -L` 三轮与 #101–#103 原文 → `archives/2026-12-27-progress-trim.md`。
+
+## Sentry sourcemap 上传缺口与试用到期（2026-12-27T14:39Z）
+- **缺口**：`SENTRY_ORG`/`SENTRY_PROJECT` 从未设为 GitHub secrets，只有 `SENTRY_AUTH_TOKEN` 与变量
+  `VITE_SENTRY_DSN`；`vite.config.ts:43-51,274-283` 三者齐备才上传 sourcemap，故每次 master push
+  静默跳过（CI 打印 `[observability] Sentry source map upload is skipped (...)`），token
+  "Last access: never used"。错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
+- **修复**：已补 `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实）。
+  **待验证**：下一次 master push 的 CI 日志不再打印 skip 行、token Last access 变为最近；
+  当前尚未发生修复后的 master push。
+- **试用到期**：Sentry 显示 "Trial Ends in 1 Day"，商业版试用自动转免费 Developer Plan
+  （1 active user、事件保留 30 天），无绑卡、不扣费、超限只丢弃事件；不点升级按钮、不填付款信息。
+- 完整依据与行号 → `domains/release/references.md` §Error reporting (Sentry)。
 
 ## Backlog
 - [ ] **统计页手机端（10-11 · v0.55.29 · 待评估）**：列表/过滤栏/时长✓；热力图 ⇒ 条带（锚今天/整年）；周时段/柱/时段 ⇒ 减负（条/线/2×2）；悬停片/点选 ⇒ 不出/可恢复；桌面零变化；验证 ✓。

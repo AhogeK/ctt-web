@@ -17,9 +17,8 @@ path still streams the directory with `tar` over two `ssh` connections from a wo
 ## 2. nginx vhost
 
 - File — `/etc/nginx/conf.d/ctt-server.conf`; `root` points at `/var/www/ctt.ahogek.com/current`.
-- `open_file_cache` is unset in the vhost, so nginx's default `off` applies. With `on`, nginx can keep
-  a cached open handle to the old release directory after the symlink moves; the default is what makes
-  rollback a flip (P4) — do not add the directive.
+- `open_file_cache` is unset in the vhost (nginx default `off`). With `on`, nginx can keep an open handle
+  to the old release directory after the symlink moves; default `off` makes rollback a flip (P4) — do not add.
 - Six security headers across **six locations**: `/`, `/assets/`, the SPA fallback and the error
   pages. Read §3 before touching one.
 - Since `0.80.0` two exact locations — `= /sw.js` and `= /manifest.webmanifest` — carry
@@ -92,8 +91,9 @@ this way inside two minutes.
 ## 7. Error reporting (Sentry)
 
 - The SDK is opt-in: `VITE_SENTRY_DSN` is read at build time; with no DSN there is no SDK chunk and no
-  request. Release identity is `<package version>+<short sha>`; source maps upload only on a `push` to
-  master when `SENTRY_AUTH_TOKEN` is present, so PR builds skip.
+  request. Release identity is `<package version>+<short sha>`; source maps upload only on a master push
+  with all three upload secrets (`SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT`); a missing one
+  silently skips upload; see `references.md` §Error reporting. PR builds always skip.
 - **The document CSP has two owners.** The ingest origin must be in `connect-src` in **both** the
   `index.html` meta tag and every one of the six vhost locations. Fixing only the header leaves the meta
   tag blocking the request: the SDK captures the error and the browser drops the envelope silently.

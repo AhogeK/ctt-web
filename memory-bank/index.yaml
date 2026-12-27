@@ -74,6 +74,8 @@ files:
   - memory-bank/archives/2026-12-27-activeContext-trim.md
   - memory-bank/archives/2026-12-27-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-12-27-ai-workflow-references-trim.md
+  - memory-bank/archives/2026-12-27-progress-trim.md
+  - memory-bank/archives/2026-12-27-release-references-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -307,6 +309,8 @@ entries:
       - '切流演练证据（时间戳、瞬时 TLS 失败）'
       - 'Sentry 捕获到了但项目里没有事件（ingest origin 要改哪两处 CSP）'
       - '错误事件的 release 身份怎么来、source map 谁上传'
+      - 'SENTRY_ORG/SENTRY_PROJECT 缺失为何让 sourcemap 每次 master push 静默跳过、怎么补设与验收'
+      - 'Sentry 商业版试用到期会自动转哪个免费计划、会不会扣费'
       - 'PWA 发了以后怎么回滚，为什么回滚到旧版对已安装的浏览器无效'
       - 'kill switch（VITE_PWA_SELF_DESTROY）怎么发、发布后核对什么'
       - 'sw.js / manifest.webmanifest 的 Cache-Control 与 MIME 由谁下发'

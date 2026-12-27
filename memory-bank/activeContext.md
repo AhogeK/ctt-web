@@ -1,3 +1,17 @@
+- **Sentry sourcemap 上传静默跳过缺口与修复（2026-12-27T14:39Z）**：`ci.yml:38,97-99` 向 Vite 传
+  `SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT`，`vite.config.ts:43-51,274-283` 要求三者齐备且
+  为 master push 才构造 `sentryVitePlugin`；仓库此前只有 secret `SENTRY_AUTH_TOKEN` 与变量
+  `VITE_SENTRY_DSN`，**`SENTRY_ORG`/`SENTRY_PROJECT` 从未设置** ⇒ 每次 master push 都打印
+  `[observability] Sentry source map upload is skipped (...)` 并静默跳过上传；Sentry Organization
+  Tokens 页 `ctt-web source maps` 显示 "Created 13 days ago / Last access: never used" 印证。
+  DSN 有效故错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
+  已补设 GitHub secrets `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实
+  org `ahogek` / slug `javascript-vue`）；**下次 master push 才生效**，验收看 CI 日志不再打印 skip
+  行且 token 的 Last access 变为最近。Sentry 后台 "Trial Ends in 1 Day" ⇒ 商业版试用到期自动转
+  **Developer Plan（免费、1 active user、事件保留 30 天）**，无绑卡、不扣费、超限只丢事件；
+  不点 "Upgrade Now"/"Keep your Business Plan"、不填付款信息。详见 `domains/release/references.md`
+  §Error reporting (Sentry)。
+
 - **依赖批次 #191–#196 六笔全合 develop（2026-12-27 UTC）**：每笔都先经独立评审 APPROVE 再合并。
   #191 `vue-i18n` 11.5.3→11.6.0 与 `vue-router` 5.7.6→5.7.7（merge `10b854b`）；#192 `pnpm`
   12.30.1→12.31.0（merge `f65f962`，提交 `b3e5098`，`package.json` 的 `packageManager`）；#193 `reka-ui`
