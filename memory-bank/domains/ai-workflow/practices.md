@@ -68,35 +68,23 @@ the result. Sample the render in the same `tab.run` cell that triggered a transi
 
 ## Test accounts: reuse a prefix, never invent one
 
-`.sisyphus/.test-account-<prefix>` is the account registry. **Pick an existing prefix** — a new one
-registers a real server account that needs seeding, and there is no delete-account endpoint.
-
-- `langtail` — canonical: 33 languages (a sub-0.1% tail), 13 projects. `lang` — 10 languages.
-- `repro` — error/edge repro seeding; `tdd` — local unit-test work.
-- `proj` — stray, created in error, empty (key purged): safe to reuse, do not add more.
-
-Seeding writes need a SYNC-scoped API key on that account (`POST /v1/auth/api-keys`, body
-`{"scopes":["READ","SYNC"],"expiresAt":null}` → `data.rawKey`); devices need a UUID `deviceId`
-(`COMMON_001` otherwise). Purge when done: `DELETE /auth/api-keys/{id}` then `.../{id}/delete`.
-
-> **lint 规则启用两步探针** → `archives/2026-12-18-ai-workflow-practices-trim-2.md` ✓
+- 注册表是 `.sisyphus/.test-account-<prefix>`：**只复用已有前缀**（`langtail`/`lang`/`repro`/`tdd`/
+  `proj`）—— 新前缀会注册真实服务端账号，而没有删除账号的端点；播种写操作要用 SYNC 作用域 key，
+  设备要 UUID `deviceId`（否则 `COMMON_001`），收尾按 `DELETE /auth/api-keys/{id}` + `.../{id}/delete`
+  清干净。原文 → `archives/2026-12-27-ai-workflow-practices-trim.md`。
 
 ## Proving a CSS change is broken: the SFC style sub-request
-
-`<style src>` 的样式表有两个 URL，**PostCSS 只跑第二个**；探针见
-[`../../archives/2026-12-18-ai-workflow-practices-trim.md`](../../archives/2026-12-18-ai-workflow-practices-trim.md)。
+`<style src>` 的样式表有两个 URL，**PostCSS 只跑第二个**；探针见 `archives/2026-12-18-ai-workflow-practices-trim.md`。
 
 **汇报必须以总结块收尾**（2026-09-21 用户反馈 ✗ "最后你的输出没啥总结就一句 git 未动"）：长汇报**结尾**不许只剩一行状态 ✗ —— 要用能独立读懂的总结块（做了什么 ✓ 证据 ✓ 还欠什么 ✓ 等谁决定
 ✓）；用户常常只看到最后一段 ✓。
 - 长操作不静默阻塞与嵌套探针原文 → `archives/2026-12-16-ai-workflow-practices-trim.md`。
 ## Memory upkeep mechanics
 
-- Update **immediately** in the same round as the change (R2) — deferred updates are how the timeline
-  falls behind reality.
-- Before adding an entry, read the target file; extend the matching topic instead of appending — one
-  canonical location per fact (P6); elsewhere, link.
-- Archive to `memory-bank/archives/YYYY-MM-DD-<name>-archive.md` and leave a pointer line behind — under
-  `memory-bank/` (not `docs/` — R25); archives are the one artifact exempt from the 200-line limit.
+- 改完**同轮**更新记忆（R2）—— 延后更新就是时间线掉队的原因。
+- 写之前先读目标文件，**扩展既有条目**而不是追加第二份（P6）；别处只留链接。
+- 归档到 `memory-bank/archives/YYYY-MM-DD-<name>-archive.md`（不是 `docs/` —— R25）并留一行指针；归档是
+  唯一豁免 200 行上限的产物。
 
 ## Independent judgement (R31)
 
@@ -192,9 +180,21 @@ Seeding writes need a SYNC-scoped API key on that account (`POST /v1/auth/api-ke
   from system clock with UTC/local + remaining hours; sweeps dispatch unowned/stale work immediately.
 - **缺 fixed roles 评论** ✗：Renovate 跳过 body/roles 校验，固定角色只能由 owner lane **在评论里**补
   （`Fixed roles (process record): implementer: X · reviewer: Y`）。
-- **rebase 框不能勾** ✗：勾成 `[x] <!-- rebase-check -->` 会被 Renovate 读成 **rebase 请求**并重写分支；
-  正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让 `<!-- rebase-check -->` 标记不出现。
-- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来（#158 出现过，被 Main 改回陈述句后
-  未再变）⇒ 合并前那一刻重跑 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`。
-- **Renovate 合并三件事（2026-12-18/20/22 三次复发）**：body 的 `- [ ] <!-- rebase-check -->` 改写为
-  陈述句（勿勾）、fixed roles 行由实现 lane 评论补、evidence 评论必附。
+- **rebase 框不能勾** ✗：勾成 `[x] <!-- rebase-check -->` 会被 Renovate 读成 **rebase 请求**并重写分支，
+  **把已经合入 develop 的内容丢掉**；正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让
+  `<!-- rebase-check -->` 标记不出现。
+- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来（#158 出现过；2026-12-27 的
+  #194/#195/#196 又各出现一次）⇒ 合并前那一刻重跑
+  `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`（= 0）。
+- **Renovate 合并三件事（2026-12-18/20/22/27 多次复发）**：body 的 `- [ ] <!-- rebase-check -->` 改写为
+  陈述句（勿勾）、fixed roles 行由实现 lane 评论补、evidence 评论必附（fixed roles 行 + 门禁实测输出 +
+  head SHA）；评审者不接受只看 PR 正文。
+
+## 同批多 PR 与 master 交付条件（2026-12-27 ✗✓）
+
+- **同批 Renovate PR 会互相冲突** ✗：它们都改 `pnpm-lock.yaml` ⇒ 必须**顺序**处理，每个都先合入最新
+  develop；合并后 develop 又前进，后续 PR 还要再合一次 develop 并**重跑门禁** —— 本批 #193/#195/#196
+  各发生一次。
+- **依赖进 develop 之前就要有 master 侧的绿跑条件**（#193 评审给出的可复用模板）：**master 阶段交付 PR
+  必须在含该依赖的树上跑出绿的 `ci.yml`（含全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得
+  进入 develop。** 后续任何影响运行时行为面的大范围依赖升级都按此办。

@@ -7,16 +7,16 @@
 | Build         | Vite+ (unified toolchain via `vp` CLI) | latest       |
 | Framework     | Vue 3 + TypeScript Strict              | 3.5.48       |
 | TypeScript    | TypeScript 6.0.3                       | 6.0.3 (exact)|
-| Routing       | Vue Router                             | 5.7.6 (exact)|
+| Routing       | Vue Router                             | 5.7.7 (exact)|
 | Server State  | TanStack Query                         | ^5           |
 | Global State  | Pinia                                  | ^3           |
-| UI            | Radix Vue (reka-ui) + shadcn-vue       | latest       |
+| UI            | Radix Vue (reka-ui) + shadcn-vue       | 2.13.1       |
 | Styles        | Tailwind CSS + @tailwindcss/vite       | ^4           |
 | Charts        | Apache ECharts + vue-echarts           | ^6 / ^8      |
 | HTTP          | ofetch                                 | ^1           |
 | Validation    | Vee-Validate + Zod                     | ^4 / ^4.3.6  |
 | Icons         | @iconify/vue (migrated from lucide-vue-next v0.10.5) | ^5 |
-| i18n          | Vue I18n                               | 11.5.2       |
+| i18n          | Vue I18n                               | 11.6.0       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
 | Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.31.0      |
@@ -45,7 +45,7 @@
 - **`pnpm check:i18n`** — scans app source for Chinese literals, compares the en/zh catalogue key sets and
   rejects hard-coded `en-US` date formatting (`scripts/check-i18n.mjs`); run it after every migration batch.
 > **Resolved 2026-09/10 lockfile drift and pnpm-version wording** moved →
-> [`../../archives/2026-12-18-techContext-trim-3.md`](../../archives/2026-12-18-techContext-trim-3.md) ✓
+> [`archives/2026-12-18-techContext-trim-3.md`](archives/2026-12-18-techContext-trim-3.md) ✓
 
 - **`pnpm-workspace.yaml` is the settings file** — not `.npmrc`; `allowBuilds` holds build-script decisions
   (`msw`, `simple-git-hooks`, `vue-demi`). `verifyDepsBeforeRun: warn` stops implicit installs (the only path that
@@ -54,16 +54,16 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-22/27, PR #101–#103/#117/#156–#170/#181–#182): vue 3.5.48, vue-router **5.7.6 exact** (5.5.0+ reload
-  restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n 11.5.2, vue-echarts 8.4.0,
-  vue-sonner 2.1.0, vite-plus 1.11.1 (core 8.4.4001, vitest 5.1.2), @lucide/vue **1.94.0**, jest-dom 8.0.0,
-  jsdom 31.3.0, typescript 6.0.3 exact, vue-tsc 3.4.4 (@volar/* 2.4.34),
-  @tanstack/vue-query 5.108.9 (package range ^5.108.7; query-core same), eslint-plugin-oxlint ~1.98.0,
+- Snapshot (2026-12-27, PR #101–#103/#117/#156–#170/#181–#182/#191–#196): vue 3.5.48, vue-router
+  **5.7.7 exact** (5.5.0+ reload restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n
+  11.6.0, vue-echarts 8.4.0, vue-sonner 2.1.0, vite-plus 1.12.0 (core 8.4.5000, vitest 5.1.2),
+  @lucide/vue **1.96.0**, reka-ui **2.13.1**, jest-dom 8.0.0, jsdom 31.3.0, typescript 6.0.3 exact,
+  vue-tsc 3.4.5 (@volar/typescript 2.5.0-alpha.3 + @vue/language-core 3.4.5),
+  @tanstack/vue-query 5.108.10 (package range ^5.108.7; query-core 同版), eslint-plugin-oxlint ~1.98.0,
   playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.31.0 (#192),
-  `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.28.0,
+  `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.29.0,
   `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
-  **shipped in 0.80.12**: #169 vue-query 5.108.9 (`745fd0c`) and #170 vite-plus 1.11.1 (`4a4ccd9`)
-  merged develop after 0.80.11, then reached master via stage-delivery PR #172 (`9fff170`).
+  **shipped in 0.80.12**: #169 vue-query 5.108.9 (`745fd0c`) + #170 vite-plus 1.11.1 (`4a4ccd9`) → PR #172。
   **pnpm pending approval (2026-12-19)**: `vue-router` 5.7.6's tarball ships `skills/`, so pnpm 12.11+
   lists it with `qrcode.vue` under "Packages awaiting approval" — exit 0, lockfile unchanged, no CI
   impact; keep it, do **not** run `pnpm approve` (edits tracked `pnpm-workspace.yaml` + symlinks).
@@ -84,6 +84,11 @@
       (and vue-tsc resolving tsc), then re-run the full gate. Keep 6.0.3 until then.
     - 2026-12-18 复核：PR #159 合入 `vue-tsc` 3.4.3 / `@volar/*` 2.4.34，但 `@volar/typescript` 与
       `@volar/language-service` 的 peer 仍是 `typescript: <7` ⇒ **TS7 前置未满足**，TS 保持精确 6.0.3。
+    - 2026-12-27 复核（#195 合入 `vue-tsc` 3.4.5）：`vue-tsc@3.4.5` 的 peer 仍是 `typescript >=5.0.0`
+      （**不能据此判断兼容**）；它依赖的 `@volar/typescript@2.5.0-alpha.3` peer 为 `typescript: <7`，
+      `@volar/typescript@latest`（2.4.36）也仍限制 `<7` ⇒ **TS7 前置仍未满足**，保持精确 6.0.3。
+    - 2026-12-27：`@voidzero-dev/vite-plus-core` 的**可选** peer `@volar/typescript ~2.4.0` 脱落的
+      ERESOLVE 警告**良性**（pnpm 不为未满足的可选 peer 报错；实测解析到 2.5.0-alpha.3 + 语言 core 3.4.5）。
   - **vitest + @vitest/coverage-v8 follow vite-plus's hard pin** — the number changes with the
     toolchain, the rule does not: **5.0.5 is the matching pairing** (`-L` alone gets it right).
     Re-check this pin from `node_modules/vite-plus/package.json` after every toolchain bump;
@@ -95,12 +100,9 @@
   - **Four Renovate bumps merged 2026-12-18** — #156 `@lucide/vue` 1.94.0 (icon surface unchanged),
     #157 `lighthouse` 13.9.0 (gate now 13.9.0 via #162), #158 `@tanstack/vue-query` 5.108.8, #159
     `vue-tsc` 3.4.3 (`@volar/*` 2.4.34, TS7 peer still unmet); #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0.
-  - **Deploy SSH egress pin (2026-12-18 incident)** — the build host's SSH egress IP to `dogyun-hk` changed
-    `183.152.142.171` → `115.209.175.7`, so the first 0.80.10 publish failed until `from=` in
-    `authorized_keys` was updated (key unchanged, backup `authorized_keys.bak-1797615632`; §3.8).
-    On 2026-12-22 the egress IP changed again (`115.209.175.7` → `183.152.139.229`); `from=` was
-    widened to the two observed `/16` pools `183.152.0.0/16,115.209.0.0/16` (§3.8).
-    **Known fragility:** a third pool still rejects; no fixed IP/CIDR beyond those /16s or bastion yet.
+  - **Deploy SSH egress pin（2026-12-18/12-22 两次）** — build host 出口 IP 两次变更，`from=` 已放宽到
+    两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`；第三个 `/16` 仍会失败，无堡垒机
+    （备份文件名、恢复命令见 `domains/release/practices.md` §11）。
   - Playwright bumps need `pnpm exec playwright install chromium`; 1.66.1 bumps Chromium rev 1259→1260
     (reinstall needed), full e2e 224 passed.
 
@@ -116,9 +118,7 @@
   (`49473f6`) reformatted 11 product files (pure formatting) and CI now runs `pnpm exec vp fmt --check .`
   (611 files); `vp check` first exited 0 (611 formatted, 585 linted — lint coverage 584→585, not weakened).
   PR #161 (`5acf3fd`) removed the dead `staged` block; only `simple-git-hooks` (`prepare`) →
-  `pnpm lint-staged` remains. `lint-staged` still gates `src/**` (no-explicit-any probe stayed red)
-  and lets agent-only commits pass; this clone has `core.hooksPath` unset, `.vite-hooks/` removed and
-  `vp.hooks.disabled=true` in `.git/config`; `vp staged` now exits 1 with no config.
+  `pnpm lint-staged` remains（gates `src/**`，放行 agent-only 提交）；`vp staged` now exits 1 with no config.
 - **The E2E suite runs against the production build, locally and in CI** (2026-10-27 · v0.68.1).
   The dev server translates modules on demand, so a local run queued every spec behind the same
   bottleneck: a full run took **153s** and the heavy heatmap spec timed out under that load

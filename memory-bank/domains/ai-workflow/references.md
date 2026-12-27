@@ -83,17 +83,9 @@ skips body/roles). Local `--pr <N>`/`--sweep`; master = stage-delivery (never "s
 
 ## Headless Chrome (verification)
 
-Launch pattern used throughout this project:
-
-```bash
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --remote-debugging-port=<port> --user-data-dir=/tmp/<profile> \
-  --no-first-run --no-default-browser-check --headless=new about:blank
-```
-
-- Record the PID; on teardown match the command line against `<profile>`, then stop it.
-- Each profile directory is scratch — delete it after use.
-- Theme switching requires CDP media emulation (see `dashboard-visualization/practices.md`).
+- 启动命令、记录 PID、按 profile 名匹配后停进程、profile 用完即删 → 原文
+  `archives/2026-12-27-ai-workflow-references-trim.md` ✓（主题切换用 CDP media emulation，见
+  `dashboard-visualization/practices.md`）。
 
 ## Domain inventory (current)
 
@@ -126,27 +118,9 @@ absent there, so the patch conflicts on its context (observed 2026-09-19).
 
 ## Driving the browser on this machine: the infobar facts (2026-09-24)
 
-- "CDP attach causes `Chrome is being controlled by automated test software`" — **Wrong** ✗ — attaching an external
-  debugger does not show that bar. It appears **only** when Chrome is **launched with `--enable-automation`**
-  (Chromium source), and ChromeDriver can force that flag back even with `excludeSwitches` configured.
-- "`"<tool>" started debugging this browser`" — A **different** bar ✗ — different wording, different trigger (an
-  extension/debugger session on that tab). Do not conflate the two.
-- Reliable policy — **Tools must not launch their own Chrome**; only connect to an instance the user started
-  themselves (external debugger). That is the only reliable way to never see the bar.
-- Closing it without CDP — macOS GUI scripting works and needs no debug session: `osascript` → `System Events` →
-  walk `windows` → `groups` → find the static text containing `automated test software` → click the button whose
-  description is `Close`. Requires Accessibility permission for the host (verified granted on this machine
-  2026-09-24; the call returned `not found`, i.e. no live bar).
-- Discriminator when someone reports "the bar is still there" — Ask them to **click the ×**: if it disappears it is
-  a live infobar ✓; if nothing happens or it scales with an image, they are looking at a **screenshot** ✗ — no
-  process work needed.
-- Never do — Kill or relaunch the user's **daily** Chrome PID to "clear" the bar — its launch args have no
-  automation flag, so it is the wrong target ✗.
-
-**Two mistakes that cost this session** ✗: (a) inventing a "tab-attached infobar" explanation for a bar whose
-wording is the `--enable-automation` one; (b) treating a **window title** as evidence — the title read was the
-**conversation page** that was discussing the bar, not the bar itself. Accessibility/window text is page content:
-it can be about the bug rather than being the bug.
+- **不要自己起 Chrome**，只连接用户自己启动的实例（外部调试器）—— 那是唯一不会出现自动化横幅的办法。
+- 两条横幅文案不是同一件事（`--enable-automation` vs 扩展/调试器会话）；窗口标题与无障碍文本都是**页面
+  内容**，不能当证据。判别与恢复细节原文 → `archives/2026-12-27-ai-workflow-references-trim.md` ✓
 
 ## Playwright, in this shell
 
@@ -189,6 +163,32 @@ that had been read through `sed 's/^/  /'` (the two added spaces were read as fi
 that end it: derive the anchors from the file itself (`t.index('<section class="…')`, then slice to the
 tag's own `>`), and rebuild after **every** template edit — a missing `grid` class or a class attribute
 pasted outside its quotes compiles silently until the build runs.
+
+## 依赖升级取证（2026-12-27 批次 #191–#196）
+
+| PR   | 依赖                  | 版本         | merge      | 备注                        |
+| ---- | --------------------- | ------------ | ---------- | --------------------------- |
+| #191 | `vue-i18n`/`vue-router` | 11.6.0/5.7.7 | `10b854b` | vue-router 移除 8 个运行时依赖 |
+| #192 | `pnpm`                | 12.31.0      | `f65f962`  | `package.json` 的 `packageManager` |
+| #193 | `reka-ui`             | 2.13.0       | `85fd018`  | 带 5 条 behaviour changes    |
+| #194 | `@tanstack/vue-query` | 5.108.10     | `7afbc22`  | 运行时依赖，变更路径不可达    |
+| #195 | `vue-tsc`             | 3.4.5        | `35b7225`  | TS7 前置仍未满足            |
+| #196 | `reka-ui`             | 2.13.1       | `fdb41ec`  | 纯 patch，未修 2.13.0 的行为变化 |
+
+- **reka-ui 2.13.0 的 5 条 "Behaviour changes to know about"**：NumberField/Field 集成、Combobox 不再对 AT
+  隐藏页面、Escape 改 `preventDefault()`、DateField/DatePicker 保留不可能的日期、Menubar 的
+  `update:modelValue` 为 `string`。本仓库只 import Dialog / Popover / Select / Tooltip / DropdownMenu /
+  AlertDialog / Checkbox / Label / Primitive / Separator ⇒ NumberField、Combobox、DateField/DatePicker、
+  Menubar 在 `src/` 中 **0 命中**；Escape 那条与 `src/features/settings/components/use-dismissal-guard.ts`
+  （`@escape-key-down` 的 `preventDismissal`）比对后语义不变（`DismissableLayer.js` 2.13.0→2.13.1 字节相同）。
+- **reka-ui 2.13.1 是纯 patch**（11 个 bug fix、无 behaviour changes 段；2.13.0→2.13.1 共 12 commits），
+  **没有修** 2.13.0 那 5 条行为变化 ⇒ #193 的风险面未降低；唯一触及本仓库的上游提交 `06204bff6`
+  （#3677 return focus without scrolling）只影响 popover 与 dropdown-menu。
+- **vue-router 5.7.7 移除的 8 个运行时依赖**：mlly、scule、chokidar、local-pkg、magic-string、
+  unplugin-utils、ast-walker-scope、@vue-macros/common ⇒ 锁文件变短是正常结果（#191 的锁文件 diff
+  `grep -c '^-'` = 259 行，含 diff 头；实际删除 258、新增 30），评审逐条溯源确认 0 悬空引用。
+- **@tanstack/vue-query 5.108.10**：两个 patch changeset（`queriesObserver.ts` / `useQueries.ts`），
+  `.d.ts` 零变化；本仓库无 `useQueries` / `setQueries` / `combine` 调用 ⇒ 变更路径不可达。
 
 ## Vue Test Utils mounts must be unmounted between tests
 

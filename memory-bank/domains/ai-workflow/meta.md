@@ -68,6 +68,12 @@ evidence, resource ownership, read-only boundaries.
   time, cheap evidence for Lighthouse-gate review); PR #161 (`5acf3fd`) deleted the dead `staged` policy so
   only `simple-git-hooks` → `pnpm lint-staged` remains (local clone: `core.hooksPath` unset,
   `.vite-hooks/` removed, `vp.hooks.disabled=true`). Renovate rewrites repeatedly restore the rebase box.
+- 2026-12-27 additions — 本批 #191–#196 六笔依赖升级的评审取证与流程教训：`practices.md` 收
+  同批多 PR 顺序处理、合并前重查 rebase 框、证据评论必备（fixed roles + 门禁输出 + head SHA）、
+  #193 给出的「master 阶段交付 PR 绿跑才可合并、否则依赖不得进 develop」条件模板；`references.md`
+  收 reka-ui 2.13.0/2.13.1 行为面与 0 命中组件、vue-router 5.7.7 移除的 8 个运行时依赖、
+  vue-query 5.108.10 变更路径不可达；TS7 红线新证据（`@volar/typescript` 2.5.0-alpha.3 peer 仍 `<7`）
+  在 `techContext.md`。
 
 This is the one domain whose "source" is not a product artifact but the working process itself, so
 its baseline moves whenever the rules in `AGENTS.md` move.

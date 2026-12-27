@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.17-29344fbe1bf1 live 2026-12-25) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.17 live 2026-12-25 · 0.80.18 阶段交付进行中) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -156,20 +156,12 @@
   tag publish run `51321638418` SUCCESS；自动流水线全程成功。
 - **文档**：记录 live release `0.80.16-ad7bd801ec86`（README、operations、release、security）。
 
-## 发布 tag/Release 与 release 分支策略（2026-12-17）
-- **规则**：生产验收通过后在产出已部署产物的确切 master commit 上打 annotated tag
-  `v<package.json version>` 并推送，再建同名 GitHub Release（含 release notes）；tag/Release 不可变；
-  tag 不得指向后续仅 CI/文档的 master commit。
-- **分支**：`master` 是稳定发布线；单活跃线不建长期 `release/<major>.<minor>`；仅并行维护旧版本线
-  （hotfix/backport）时建发布分支并在该分支打 tag。落点：`docs/release.md` §2 item 7 / §3.7、AGENTS §6、
-  `domains/release/`；首个 tag 为 `v0.80.3`（`1bc191a`）。
-
-## Leaderboard 领域沉淀（issue #119 · 2026-12-16）
-- **决定**：创建 `memory-bank/domains/leaderboard/` 独立领域，承接排行榜页面策略、单位/格式化、GROWTH 语义、
-  零分排除、占位加载、语言榜、分页/跳转、路由与 E2E 夹具知识；`backend-contract` 只保留端点指针。
-- **基线**：前端 `ctt-web` v0.80.1（vue-router 5.7.1）、后端 `ctt-server` v0.125.10（2026-12-16 回源）。
-- **已更新**：`memory-bank/index.yaml`、`domains/README.md`、`backend-contract/{meta,references}.md`、
-  `activeContext.md`、`progress.md`；未改源码/文档。
+## 发布 tag/Release、release 分支策略与 Leaderboard 领域（2026-12-16/17）
+- tag/Release 规则（annotated tag 打在产出已部署产物的确切 master commit 上、不可变、不得指向仅 CI/文档的
+  commit）与 release 分支策略 → `domains/release/practices.md` §9、`docs/release.md` §2 item 7 / §3.7；
+  首个 tag 为 `v0.80.3`（`1bc191a`）。
+- Leaderboard 独立领域（issue #119）的决定与基线（ctt-web v0.80.1 / ctt-server v0.125.10）→
+  `domains/leaderboard/meta.md`；`backend-contract` 只保留端点指针。
 
 - CI 状态回源 / watcher 与依赖合并 #156/#157 原文 → `archives/2026-12-22-progress-trim.md`。
 
@@ -186,6 +178,16 @@
 - 合并前已把本地未推的文档提交 `78d093e`（`docs/release.md` §3.6 计数修正）推到 `origin/develop`。
 - Renovate PR 合并前三件事（body rebase 框改写陈述句 / fixed roles 由实现 lane 评论补 / evidence 评论）
   已连犯三次（2026-12-18、12-20、12-22），落 `domains/ai-workflow/practices.md`。
+
+## 依赖批次 #191–#196 与 0.80.18 阶段交付（2026-12-27 UTC）
+- **六笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
+  `vue-router` 5.7.7（`10b854b`）；#192 `pnpm` 12.31.0（`f65f962`）；#193 `reka-ui` 2.13.0（`85fd018`）；
+  #194 `@tanstack/vue-query` 5.108.10（`7afbc22`）；#195 `vue-tsc` 3.4.5（`35b7225`）；#196 `reka-ui`
+  2.13.1（`fdb41ec`）。TypeScript 保持精确 6.0.3（TS7 红线未解除，见 `techContext.md`）；同轮文档跟进
+  `5f0e789`（pnpm 版本引用同步 12.31.0）、记忆 `a86ac3e`。
+- **0.80.18 阶段交付：进行中/未完成** — develop 版本已升到 0.80.18（`bb4c68f`）；master 阶段交付 PR
+  尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做；生产仍是
+  `0.80.17-29344fbe1bf1`（master `29344fb`）。
 
 ## 工具链
 - [x] **依赖更新（三轮）** `vp update -L`：TS7 每轮回退 6.0.3；vite-plus 1.3.0→1.4.0（vitest pin 仍 5.0.5）·

@@ -47,6 +47,10 @@ observation (last seen `active` with a controller on 0.80.9; not re-probed in th
 were added in the 2026-12-15 vhost edit. The vhost lives on the host, not in this repo — re-read it
 there (R24) before trusting a config claim after an ops change.
 
+0.80.18 阶段交付在 **2026-12-27 处于进行中/未完成**状态：develop 版本已升到 0.80.18（`bb4c68f`），master
+阶段交付 PR 未开（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做 ⇒ 上面的 live 值
+仍是当前生产真值。
+
 ## Doc currency
 
 `docs/release.md`, `docs/operations.md`, `docs/security.md` and `README.md` were corrected for the

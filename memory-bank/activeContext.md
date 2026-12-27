@@ -1,6 +1,38 @@
-- **Renovate #192 pnpm 12.30.1→12.31.0（2026-12-27 UTC）**：develop 合入 PR #192（merge `f65f962`，提交
-  `b3e5098`），`package.json` 的 `packageManager` 由 `pnpm@12.30.1` 升到 `pnpm@12.31.0`；同轮文档提交把
-  README、CONTRIBUTING、Jenkins Dockerfile、release docs 的 pnpm 版本引用同步到 12.31.0。
+- **依赖批次 #191–#196 六笔全合 develop（2026-12-27 UTC）**：每笔都先经独立评审 APPROVE 再合并。
+  #191 `vue-i18n` 11.5.3→11.6.0 与 `vue-router` 5.7.6→5.7.7（merge `10b854b`）；#192 `pnpm`
+  12.30.1→12.31.0（merge `f65f962`，提交 `b3e5098`，`package.json` 的 `packageManager`）；#193 `reka-ui`
+  2.12.0→2.13.0（merge `85fd018`）；#194 `@tanstack/vue-query` 5.108.9→5.108.10（merge `7afbc22`，
+  运行时依赖）；#195 `vue-tsc` 3.4.4→3.4.5（merge `35b7225`）；#196 `reka-ui` 2.13.0→2.13.1（merge
+  `fdb41ec`）。同轮文档跟进 `5f0e789`（pnpm 版本引用 12.30.1→12.31.0：README.md:68、
+  CONTRIBUTING.md:20、deploy/jenkins/Dockerfile:7、docs/release.md:86,214）与记忆提交 `a86ac3e`。
+- **TS7 红线仍成立（2026-12-27 新证据）**：`vue-tsc@3.4.5` 的 `peerDependencies.typescript` 仍是
+  `>=5.0.0`（据此判断兼容是错的）；它依赖的 `@volar/typescript@2.5.0-alpha.3` peer 为
+  `typescript: <7`，`@volar/typescript@latest`（2.4.36）也仍限制 `<7` ⇒ **TS7 继续禁用**，TypeScript
+  保持精确 6.0.3。评审另确认 `@voidzero-dev/vite-plus-core` 的可选 peer `@volar/typescript ~2.4.0`
+  脱落的 ERESOLVE 警告是**良性**的：pnpm 不为未满足的可选 peer 报错，且实测解析到
+  2.5.0-alpha.3 + `@vue/language-core` 3.4.5，功能不丢。
+- **reka-ui 2.13.0 / 2.13.1 行为面（2026-12-27 评审实测）**：2.13.0 相对 2.12.0 有 5 条
+  "Behaviour changes to know about"：NumberField/Field 集成、Combobox 不再对 AT 隐藏页面、Escape 改为
+  `preventDefault()`、DateField/DatePicker 保留不可能的日期、Menubar 的 `update:modelValue` 类型为
+  `string`。本仓库只 import Dialog / Popover / Select / Tooltip / DropdownMenu / AlertDialog /
+  Checkbox / Label / Primitive / Separator —— 前 4 条涉及的组件（NumberField、Combobox、
+  DateField/DatePicker 家族、Menubar）在 `src/` 中 **0 命中**；Escape 那条经 `DismissableLayer` diff 与
+  `src/features/settings/components/use-dismissal-guard.ts`（`@escape-key-down` 的 `preventDismissal`）
+  比对后确认语义不变（`DismissableLayer.js` 2.13.0→2.13.1 字节相同）。2.13.1 是**纯 patch**
+  （11 个 bug fix、无 Behaviour changes 段；2.13.0→2.13.1 共 12 commits），**未修复** 2.13.0 那 5 条
+  行为变化 ⇒ #193 的风险面未降低。唯一触及本仓库的上游提交是 `06204bff6`（#3677 "return focus
+  without scrolling the page on close"），只影响 popover 与 dropdown-menu（Dialog/AlertDialog/Select/
+  Tooltip 构建产物字节相同；本仓库 sheet 基于 Dialog）。
+- **vue-router 5.7.7 移除 8 个运行时依赖（#191）**：mlly、scule、chokidar、local-pkg、magic-string、
+  unplugin-utils、ast-walker-scope、@vue-macros/common 都不再被 vue-router 依赖 ⇒ 锁文件变短属正常，
+  不是异常删依赖；本轮锁文件少 259 行（`git diff 10b854b^1 10b854b -- pnpm-lock.yaml | grep -c '^-'`
+  = 259，含 diff 头一行；实际删除 258 行、新增 30 行），评审已逐条溯源并确认 0 悬空引用。
+- **@tanstack/vue-query 5.108.10 变更路径不可达（#194）**：两个 patch changeset（`queriesObserver.ts` /
+  `useQueries.ts`），`.d.ts` 零变化；本仓库无 `useQueries` / `setQueries` / `combine` 调用 ⇒ 变更路径
+  不可达。
+- **0.80.18 阶段交付：进行中/未完成（2026-12-27）**：develop 已把版本升到 0.80.18（`bb4c68f`），但
+  master 阶段交付 PR 尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做；
+  生产仍服务 `0.80.17-29344fbe1bf1`，master 仍在 `29344fb`。**按未完成记，不得当已发布。**
 - **0.80.17 阶段交付 #190 · 生产 0.80.17-29344fbe1bf1（2026-12-25 UTC）**：master `29344fb` 合并阶段
   交付 PR #190（`release/stage-0817`），交付 #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus
   1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 及 oxfmt 0.84.0 格式化，加文档更新；版本 0.80.17；
@@ -56,16 +88,6 @@
   `index.html` 的 module entry = `/assets/index-Dy4gik2n.js`，该资源 200 `application/javascript`；
   `/` 返回 200 且带全六个安全头（含 `frame-ancestors 'none'`）；`/ctt-server/api/v1/config/public`
   返回 `termsVersion=1.1.0` ⇒ 前后端条款版本已对齐。
-- **0.80.13 阶段交付 #176 · 生产 0.80.13-a83e863def9e（2026-12-20 UTC）**：master `a83e863` 合并阶段
-  交付 PR #176（`release/vscode-copy-stage`），交付 #173（`lighthouse` 13.9.1 lockfile 更新）与 #175
-  （VS Code 扩展文案，issue #174 关闭）；版本 0.80.13；生产 `0.80.13-a83e863def9e`，commit
-  `a83e863def9e6880ba6abaa28ba403b8e86df3f8`，entry `/assets/index-xRH_budv.js`，indexSha256
-  `08dd92522023b36513c242261e0a1c9ac352bd33218729fc31157bd82486d032`，createdAt
-  2026-12-20T08:01:46.641Z；访问主机十九版在盘（staging `--keep 5`），回滚目标
-  `0.80.12-9fff17017e7f`；annotated tag `v0.80.13` → `a83e863`；GitHub Release `v0.80.13`
-  （08:02:20Z，非草稿/非预发布）；自动流水线 tag → Jenkins → 部署 → 验证 → Release 全程成功：
-  master push CI `50598183832` SUCCESS、tag publish run `50599328713` SUCCESS；生产验证 PASS
-  （`release.json`、`index.html` sha256、entry 200 均核对）。
 - **Renovate #173 lighthouse 13.9.1（2026-12-20）**：PR #173（`0172acb` 合并，提交 `91ec05e`）只改
   `pnpm-lock.yaml`，把直接 devDependency `lighthouse` 由 13.9.0 解析到 13.9.1（`^13.8.0` 未变）；
   Lighthouse 门禁仍跑 `@lhci/cli@0.18.0` 精确钉的 13.9.0。0.80.12 前已记录的依赖合并：#162
@@ -88,17 +110,8 @@
   所以前端只能跟随后端：后台 watcher 每 2 分钟轮询生产 `config/public` 的 `termsVersion`，确认生产
   返回 `1.1.0` 之后才允许条款 1.1.0 文案随前端发布（PR #178 → PR #179 → 0.80.14）。顺序反了会出现
   「前端文案已是 1.1.0、后端仍认 1.0.0」的错配：注册被拒 `USER_008`、旧会话被 403 `AUTH_019`。
-- **0.80.12 阶段交付 #172 · 生产 0.80.12-9fff17017e7f（2026-12-19 UTC）**：master `9fff170` 合并阶段
-  交付 PR #172（`release/stage-delivery-0812`，23:32:27Z 合并），交付 #169（`@tanstack/vue-query`
-  5.108.9，运行时依赖，query-core 同版）、#170（vite-plus 1.11.1 / vite-plus-core 8.4.4001）与文档
-  更新（0.80.11 发布、Jenkins 启动脚本加固、pnpm pending-approval 说明）；版本 0.80.12；生产
-  `0.80.12-9fff17017e7f`，commit `9fff17017e7f44a53d6f19008a953eb0ce8cccb0`，entry
-  `/assets/index-DuHA4KIP.js`，indexSha256 `5bd6b2f3f5fad1aeab8079d6f92716ad1dda505ef3b32856c13044fbc75308c4`，
-  createdAt 2026-12-19T23:48:21.000Z；访问主机十八版在盘（staging `--keep 5`），回滚目标
-  `0.80.11-8bc6da566c7b`；annotated tag `v0.80.12` → `9fff170`；GitHub Release `v0.80.12`
-  （23:49:05Z，非草稿/非预发布）；**全程无手工干预**（出口 IP 未变、Jenkins 容器权限与 MTU 均未
-  触发问题）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
-  Jenkins build #14 SUCCESS；生产验证 PASS。
+- 0.80.13/0.80.12/0.80.9 发布轮次、0.80.6–0.80.8 MTU 事故、#146–#155 结果原文 →
+  `archives/2026-12-27-activeContext-trim.md`（当前真值见 `domains/release/references.md`）。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
 - **生产与发布现状（2026-12-25 复核）**：生产 `0.80.17-29344fbe1bf1`（2026-12-25T05:09:35Z 发布，
   自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；回滚目标
@@ -106,31 +119,6 @@
   Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动
   ACL/MTU，见 `docs/release.md` §2 item 3）；SSH `from=` 为 `183.152.0.0/16,115.209.0.0/16`。
   生产 `config/public` 的 `termsVersion` 已是 `1.1.0`（2026-12-20 09:13Z 核对），issue #177 可关闭。
-- **0.80.9 阶段交付 #155 · 生产 0.80.9-197cb0430310（2026-12-17）**：master `197cb04` 合并阶段交付
-  PR #155（交付 PR #154），将 0.80.8 产品树（#146/#151 日期选择器本地化、#145/#148 发布
-  GitHub Release 修复、#147/#149 首访语言回归测试）、#150 vue 生态补丁升级与 Jenkins
-  `--network host` MTU 修复一起发布；版本 0.80.9；生产 `0.80.9-197cb0430310`，commit
-  `197cb04303102502a0b259df5f9ff32efe307c29`，entry `/assets/index-DLvfceph.js`，
-  indexSha256 `96ab4858…438407`，createdAt 2026-12-17T19:08:59.338Z；访问主机 15 版在盘，
-  staging `--keep 5`，回滚目标 `0.80.7-1c20684eb8f5`；tag `v0.80.9` 首次全自动完成部署与
-  GitHub Release（publish run 50134254185 success）；生产验证 PASS。
-- **0.80.6/0.80.7/0.80.8 发布流水线与 MTU 事故（2026-12-16/17）**：`v0.80.6`（`3efa456`）tag 触发
-  首版流水线暴露重试/URL 缺陷，0.80.7（`1c20684`）修重试安全并首次成功部署
-  `0.80.7-1c20684eb8f5`（entry `/assets/index-CMEX0dZw.js`、indexSha256
-  `cfb22be9…029013`），但 release job 无 git checkout 造成 `gh release create` 失败（#145），
-  0.80.7 Release 手工补建；#148 给 publish.yml 加 `GH_REPO` 与 `gh release view` 幂等检查。
-  `v0.80.8`（`c21e78b`）因 MTU 失配在 Jenkins helper image build 失败（#153），未部署；
-  修复 #154 给 Jenkinsfile `docker build`/`docker run` 加 `--network host`。
-  **MTU 根因**：宿主 NIC `enp3s0` MTU 1400 vs `docker0` 1500，Jenkins 容器 git fetch/apt
-  timeout；临时把容器 eth0 降到 1400：
-  `sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400`
-  （容器重启后失效，必须重跑），宿主机级别永久修复仍待做。
-- **#146/#147/#150/#151/#152/#153/#154/#155 结果（2026-12-17）**：#146 自定义日期范围改用
-  `LocalizedDatePicker` 本地化（月/星期/日期格式/键盘/焦点/固定宽度，#151）随 #152 交付
-  master（0.80.8 未部署，实际随 0.80.9 上线）；#147 审计无产品缺陷，由 #149 补单测与
-  Playwright 首访语言回归（zh-TW/zh-Hans/en/空 languages/存储优先/首帧无英文闪烁）；#150
-  升级 vue-router 5.7.2、pinia 4.1.1、@pinia/testing 2.0.3；#153 由 #154 修复，#155 把
-  0.80.9 交付 master；docs/release.md 记录 Jenkins 容器 eth0 MTU 重启后需重设。
 - **CI 状态回源与合并后 watcher 规则（2026-12-17）**：主 agent 在 CI 已过后仍据旧工具输出反复报告
   「CI still pending / waiting」，用户截图指出后才更正。AGENTS §5 与 `docs/dev-handbook.md` §4.10 新增：
   CI/PR/release/队列状态必须说话前当场重查并引用 UTC 时间戳与 run/PR id；合并 master 阶段交付 PR 后

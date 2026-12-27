@@ -36,6 +36,9 @@
   2026-12-25T05:09:35.162Z; re-read 2026-12-25. Tag `v0.80.17` → `29344fb`; GitHub Release
   `v0.80.17` (Latest, not draft, not prerelease, 05:10:15Z); master push CI run 51727797591 SUCCESS,
   tag publish run 51729404520 SUCCESS; production verified.
+- **Next: 0.80.18 — 阶段交付进行中/未完成（2026-12-27）**：develop 已把版本升到 0.80.18（`bb4c68f`），
+  但 master 阶段交付 PR 尚未开出（PR 号未定）、`v0.80.18` tag 未打、Jenkins 自动部署未跑、生产验证未做
+  ⇒ 生产仍是 `0.80.17-29344fbe1bf1`，master 仍是 `29344fb`。**按未完成记，不得当已发布。**
 - **Prior 0.80.16** — `0.80.16-ad7bd801ec86` (master `ad7bd80`, PR #187 delivering #184
   `vue-i18n` 11.5.3, #185 `@sentry/*` 11.29.0, #186 `@lucide/vue` 1.95.0), entry
   `/assets/index-BX3fnAnA.js`, `indexSha256 f08fdc90…8d06297`; 2026-12-23T11:32:54.585Z; Release
