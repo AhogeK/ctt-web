@@ -1,3 +1,6 @@
+- **Renovate #192 pnpm 12.30.1→12.31.0（2026-12-27 UTC）**：develop 合入 PR #192（merge `f65f962`，提交
+  `b3e5098`），`package.json` 的 `packageManager` 由 `pnpm@12.30.1` 升到 `pnpm@12.31.0`；同轮文档提交把
+  README、CONTRIBUTING、Jenkins Dockerfile、release docs 的 pnpm 版本引用同步到 12.31.0。
 - **0.80.17 阶段交付 #190 · 生产 0.80.17-29344fbe1bf1（2026-12-25 UTC）**：master `29344fb` 合并阶段
   交付 PR #190（`release/stage-0817`），交付 #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus
   1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 及 oxfmt 0.84.0 格式化，加文档更新；版本 0.80.17；
