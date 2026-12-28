@@ -1,10 +1,26 @@
+- **vue-i18n 11.7.0 升级判定（PR #198，merge `bd9e245`，2026-12-28）**：上游 CHANGELOG（tag `v11.7.0`，
+  2026-12-27T04:41:06Z；tag commit `a66e48d`）= **1 feature（#3076 BigInt 支持 `n`/`$n`/`i18n-n`）
+  + 12 bug fixes、零 breaking**；唯一行为变化是 `escapeParameter` 清洗器（上游 #3072：消息里的 `<form>`
+  变文本、去掉 `<html>`/`<body>` 属性），本仓库不适用 ——
+  `src/i18n/index.ts:45-62` 的 `createI18n` 未开启该选项（运行时探针实测
+  `composer.escapeParameter = false`）、`escapeParameter` 在 `src/` 0 命中、`v-html` 在 `src/` 0 命中、
+  `legacy: false`（`src/i18n/index.ts:46`）故 legacy 组件修复（上游 #3041）不适用。
+  发布年龄 30.26h（> 24h `minimumReleaseAge` 门）；独立评审 APPROVE 后合并。
+
+- **0.80.19 阶段交付进行中（2026-12-28 · PR 待开）**：develop = `bd9e245`（#198），其上为版本号 bump
+  `52408d0`（`chore(release): bump version to 0.80.19`）；master 侧阶段交付 PR 尚未开。
+  **前置条件（#193 评审附）**：master 阶段交付 PR 的 CI 必须在**含 reka-ui 2.13.1 的树上**跑出绿的
+  `ci.yml`（全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得进 master。0.80.18 由 CI
+  `52123292111` 满足过同一条件。
+
 - **Sentry sourcemap 上传静默跳过缺口与修复（2026-12-27T14:39Z）**：`ci.yml:38,97-99` 向 Vite 传
   `SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT`，`vite.config.ts:43-51,274-283` 要求三者齐备且
   为 master push 才构造 `sentryVitePlugin`；仓库此前只有 secret `SENTRY_AUTH_TOKEN` 与变量
   `VITE_SENTRY_DSN`，**`SENTRY_ORG`/`SENTRY_PROJECT` 从未设置** ⇒ 每次 master push 都打印
   `[observability] Sentry source map upload is skipped (...)` 并静默跳过上传；Sentry Organization
   Tokens 页 `ctt-web source maps` 显示 "Created 13 days ago / Last access: never used" 印证。
-  DSN 有效故错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
+  DSN 有效故错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。**排查方法论**：token 的
+  "Last access: never used" 是「上传是否真的发生」的旁证 —— 流水线可以「成功地什么都不做」而保持绿。
   已补设 GitHub secrets `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实
   org `ahogek` / slug `javascript-vue`）；**已在 0.80.18 master push CI run 52125499753 验证生效**：
   Build 打印 `SENTRY_UPLOAD_SOURCE_MAPS: true` 与 `[sentry-vite-plugin] Info: Successfully uploaded
@@ -13,13 +29,15 @@
   不点 "Upgrade Now"/"Keep your Business Plan"、不填付款信息。详见 `domains/release/references.md`
   §Error reporting (Sentry)。
 
-- **依赖批次 #191–#196 六笔全合 develop（2026-12-27 UTC）**：每笔都先经独立评审 APPROVE 再合并。
+- **依赖批次 #191–#198 八笔全合 develop（2026-12-27/28 UTC）**：每笔都先经独立评审 APPROVE 再合并。
   #191 `vue-i18n` 11.5.3→11.6.0 与 `vue-router` 5.7.6→5.7.7（merge `10b854b`）；#192 `pnpm`
   12.30.1→12.31.0（merge `f65f962`，提交 `b3e5098`，`package.json` 的 `packageManager`）；#193 `reka-ui`
   2.12.0→2.13.0（merge `85fd018`）；#194 `@tanstack/vue-query` 5.108.9→5.108.10（merge `7afbc22`，
   运行时依赖）；#195 `vue-tsc` 3.4.4→3.4.5（merge `35b7225`）；#196 `reka-ui` 2.13.0→2.13.1（merge
-  `fdb41ec`）。同轮文档跟进 `5f0e789`（pnpm 版本引用 12.30.1→12.31.0：README.md:68、
-  CONTRIBUTING.md:20、deploy/jenkins/Dockerfile:7、docs/release.md:86,214）与记忆提交 `a86ac3e`。
+  `fdb41ec`）；**#198 `vue-i18n` 11.6.0→11.7.0（merge `bd9e245`）**。同轮文档跟进 `5f0e789`（pnpm 版本引用
+  12.30.1→12.31.0：README.md:68、CONTRIBUTING.md:20、deploy/jenkins/Dockerfile:7、docs/release.md:86,214
+  —— **历史发布记录里的旧版本号保留**：`docs/release.md:503` 的 0.80.10 条目仍写 `pnpm 12.30.1 (#163)`，
+  那是该次发布实际用的版本，属事实记录）与记忆提交 `a86ac3e`。
 - **TS7 红线仍成立（2026-12-27 新证据）**：`vue-tsc@3.4.5` 的 `peerDependencies.typescript` 仍是
   `>=5.0.0`（据此判断兼容是错的）；它依赖的 `@volar/typescript@2.5.0-alpha.3` peer 为
   `typescript: <7`，`@volar/typescript@latest`（2.4.36）也仍限制 `<7` ⇒ **TS7 继续禁用**，TypeScript
@@ -57,34 +75,8 @@
   → `d18f980`；GitHub Release `v0.80.18` 非草稿/非预发布（publishedAt 2026-12-27T15:14:20Z）；
   master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap 上传成功）、publish run
   `52127260119` SUCCESS（Jenkins #21）；open PR/issue = 0，master 产品树 0 agent 路径。
-- **0.80.17 阶段交付 #190 · 生产 0.80.17-29344fbe1bf1（2026-12-25 UTC）**：master `29344fb` 合并阶段
-  交付 PR #190（`release/stage-0817`），交付 #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus
-  1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000 及 oxfmt 0.84.0 格式化，加文档更新；版本 0.80.17；
-  生产 `0.80.17-29344fbe1bf1`，commit `29344fbe1bf12affa5ce34d7d13bdb768d72883d`，entry
-  `/assets/index-DheaAUsn.js`，indexSha256
-  `c84883e33641ef7a3d0fd7619b57efa9c84e12ff9b2a21468af8877f13a3e412`，createdAt
-  2026-12-25T05:09:35.162Z；访问主机二十三版在盘（staging `--keep 5`），回滚目标
-  `0.80.16-ad7bd801ec86`；annotated tag `v0.80.17` → `29344fb`；GitHub Release `v0.80.17`
-  （Latest，非草稿/非预发布，05:10:15Z）；master push CI `51727797591` SUCCESS、tag publish run
-  `51729404520` SUCCESS。
-- **0.80.16 阶段交付 #187 · 生产 0.80.16-ad7bd801ec86（2026-12-23 UTC）**：master `ad7bd80` 合并阶段
-  交付 PR #187（`release/stage-0816`），交付 #184 `vue-i18n` 11.5.2→11.5.3、#185
-  `@sentry/vue`/`@sentry/vite-plugin` 11.28.0→11.29.0、#186 `@lucide/vue` 1.94.0→1.95.0 及文档更新；
-  版本 0.80.16；生产 `0.80.16-ad7bd801ec86`，commit
-  `ad7bd801ec86bf4d518153eab6d5882810d166df`，entry `/assets/index-BX3fnAnA.js`，indexSha256
-  `f08fdc9016fef869d631504162b09c25e9789e1d098e0fa04490ae2808d06297`，createdAt
-  2026-12-23T11:32:54.585Z；访问主机二十二版在盘（staging `--keep 5`），回滚目标
-  `0.80.15-daade341c471`；annotated tag `v0.80.16` → `ad7bd80`；GitHub Release `v0.80.16`
-  （Latest，非草稿/非预发布）；master push CI `51319164373` SUCCESS、tag publish run `51321638418`
-  SUCCESS。
-- **0.80.15 阶段交付 #183 · 生产 0.80.15-daade341c471（2026-12-22 UTC）**：master `daade34` 合并阶段
-  交付 PR #183（`release/stage-0815`），交付 #181 `lint-staged` 17.7.0→17.7.1 与 #182 `vue-tsc`
-  3.4.3→3.4.4 及文档更新；版本 0.80.15；生产 `0.80.15-daade341c471`，commit
-  `daade341c4715bf5c858cd6455e1071a1d6bab7a`，entry `/assets/index-CInkCKlp.js`，indexSha256
-  `6f946d453b666e3d78c682d29b1626853ab2119078bb974e9d4f755497d76d8b`，createdAt
-  2026-12-22T01:31:37.908Z；访问主机二十一版在盘（staging `--keep 5`），回滚目标 `0.80.14-bbf14d403a7c`；
-  annotated tag `v0.80.15` → `daade34`；GitHub Release `v0.80.15`（01:32:06Z，Latest，非草稿/非预发布）；
-  master push CI `50940409525` SUCCESS、tag publish run `50944514594` SUCCESS。
+- 0.80.15/0.80.16/0.80.17 阶段交付原文 → `archives/2026-12-28-activeContext-trim.md`（真值见
+  `progress.md` 与 `domains/release/references.md`）。
 - 第二次出口 IP 事故与 CIDR 放宽、Renovate #181/#182 合并原文 →
   `archives/2026-12-27-activeContext-trim-2.md`（当前真值见 `domains/release/references.md`）。
 - **0.80.14 阶段交付 #179 · 生产 0.80.14-bbf14d403a7c（2026-12-20 UTC）**：master `bbf14d4` 合并阶段

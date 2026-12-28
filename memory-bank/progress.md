@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.18 live 2026-12-27) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.18 live 2026-12-27 · 0.80.19 交付中) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -64,19 +64,7 @@
 - 0.80.11 切流与事故原文 → `archives/2026-12-20-progress-trim-3.md`。
 
 ## 生产切流 0.80.12-9fff17017e7f（2026-12-19 UTC）
-- **0.80.12-9fff17017e7f**：master `9fff170` 合并阶段交付 PR #172（`release/stage-delivery-0812`，
-  2026-12-19T23:32:27Z 合并）；交付 #169 `@tanstack/vue-query` 5.108.9（`745fd0c`，运行时依赖，
-  query-core 同版）、#170 vite-plus 1.11.1 / vite-plus-core 8.4.4001（`4a4ccd9`）及文档更新（0.80.11
-  发布、Jenkins 启动脚本加固、pnpm pending-approval 说明）；版本 0.80.12；entry
-  `/assets/index-DuHA4KIP.js`、indexSha256 `5bd6b2f3…5308c4`、createdAt 2026-12-19T23:48:21.000Z；
-  访问主机十八版在盘、staging `--keep 5`；回滚目标 `0.80.11-8bc6da566c7b`；annotated tag `v0.80.12`
-  → `9fff170`；GitHub Release `v0.80.12`（23:49:05Z，非草稿/非预发布）；生产验证 PASS。
-- **全程无手工干预**：出口 IP 未变，Jenkins 容器 `docker.sock` 权限与 eth0 MTU 均未触发问题（启动
-  脚本加固已就位）；master push CI `50554221112` SUCCESS；tag publish run `50555585606` SUCCESS；
-  Jenkins build #14 SUCCESS。
-- **#169/#170 已上 master 并随 0.80.12 发布**：此前仅合 develop（22:49Z），PR #172 带入 master 并上线；
-  Vue Query 5.108.9 运行时依赖从此生效。
-- **文档**：记录 live release `0.80.12-9fff17017e7f`（README、operations、release、security）。
+- 原文 → `archives/2026-12-28-progress-trim.md`（真值见 `domains/release/references.md` §Publish log）。
 
 - 0.80.13 切流原文 → `archives/2026-12-23-progress-trim.md`。
 
@@ -169,14 +157,26 @@
   `pnpm-workspace.yaml` 未改。
 - 合并前已把本地未推的文档提交 `78d093e`（`docs/release.md` §3.6 计数修正）推到 `origin/develop`。
 - Renovate PR 合并前三件事（body rebase 框改写陈述句 / fixed roles 由实现 lane 评论补 / evidence 评论）
-  已连犯三次（2026-12-18、12-20、12-22），落 `domains/ai-workflow/practices.md`。
+  已多次复发（2026-12-18、12-20、12-22、12-27，2026-12-28 的 #198 又一次），落
+  `domains/ai-workflow/practices.md` §PR hygiene, stages and release age 的规则块。
 
-## 依赖批次 #191–#196 与 0.80.18 阶段交付（2026-12-27 UTC）
-- **六笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
+## 依赖批次 #191–#198 与 0.80.19 阶段交付（2026-12-28 UTC）
+- **八笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
   `vue-router` 5.7.7（`10b854b`）；#192 `pnpm` 12.31.0（`f65f962`）；#193 `reka-ui` 2.13.0（`85fd018`）；
   #194 `@tanstack/vue-query` 5.108.10（`7afbc22`）；#195 `vue-tsc` 3.4.5（`35b7225`）；#196 `reka-ui`
-  2.13.1（`fdb41ec`）。TypeScript 保持精确 6.0.3（TS7 红线未解除，见 `techContext.md`）；同轮文档跟进
-  `5f0e789`（pnpm 版本引用同步 12.31.0）、记忆 `a86ac3e`。
+  2.13.1（`fdb41ec`）；#198 `vue-i18n` 11.7.0（`bd9e245`）。TypeScript 保持精确 6.0.3（TS7 红线未解除，
+  见 `techContext.md`）；同轮文档跟进 `5f0e789`（pnpm 版本引用同步 12.31.0，**历史发布记录里的旧版本号
+  保留**）、记忆 `a86ac3e`。
+- **#198 `vue-i18n` 11.7.0 判定**：上游 CHANGELOG（tag `v11.7.0`，2026-12-27T04:41:06Z）= 1 feature +
+  12 bug fixes、**零 breaking**；唯一行为变化 `escapeParameter` 清洗器（上游 #3072）不适用 ——
+  `src/i18n/index.ts:45-62` 的 `createI18n` 未开启该选项（运行时探针 `composer.escapeParameter = false`）、
+  `escapeParameter` 在 `src/` 0 命中、`v-html` 0 命中、`legacy: false` 故 legacy 修复（#3041）不适用；
+  发布年龄 30.26h（> 24h `minimumReleaseAge` 门）。
+- **锁文件变短属正常**：`vue-router` 5.7.7 上游主动移除 8 个运行时依赖（mlly/scule/chokidar/local-pkg/
+  magic-string/unplugin-utils/ast-walker-scope/@vue-macros/common）⇒ #191 锁文件少 259 行（删 258/增 30）。
+- **0.80.19 阶段交付进行中（PR 待开）**：develop = `bd9e245`（#198）+ 版本 bump `52408d0`
+  （`chore(release): bump version to 0.80.19`）。**前置条件（#193 评审附）**：master 阶段交付 PR 的 CI 必须
+  在含 reka-ui 2.13.1 的树上绿（全量 e2e + Lighthouse）才可合并进 master。
 - **0.80.18 阶段交付已完成上线** — 见上节 `0.80.18-d18f9809307b`（PR #197 / CI 52125499753 /
   publish run 52127260119 / Release `v0.80.18`）。
 

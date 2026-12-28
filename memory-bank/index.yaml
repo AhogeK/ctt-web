@@ -1,5 +1,5 @@
 version: 1
-generated: 2026-12-27
+generated: 2026-12-28
 purpose: >
   AI 面向索引。先读本文件判断「该读哪个文件」，再只读命中项 ——
   不要为了找答案而遍历目录树，也不要凭上下文记忆猜自己写过什么。
@@ -78,6 +78,9 @@ files:
   - memory-bank/archives/2026-12-27-release-references-trim.md
   - memory-bank/archives/2026-12-27-activeContext-trim-2.md
   - memory-bank/archives/2026-12-27-progress-trim-2.md
+  - memory-bank/archives/2026-12-28-activeContext-trim.md
+  - memory-bank/archives/2026-12-28-ai-workflow-practices-trim.md
+  - memory-bank/archives/2026-12-28-progress-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -165,7 +168,7 @@ entries:
       - '现在做到哪了'
       - '最近一轮改了什么'
       - '本轮遗留了什么'
-      - '2026-12-27 六笔依赖升级合了哪些、0.80.18 是否已上线'
+      - '2026-12-28 八笔依赖升级（#191–#198）合了哪些、0.80.18 是否已上线、0.80.19 交付前置条件'
     read_when: '会话开始 · 判断当前状态'
     source_of_truth: '本文件自身（时间线层，只记最近）'
 
@@ -197,6 +200,7 @@ entries:
       - 'Playwright 1.66.1 / Chromium rev 1260、vue-router 5.7.6 / vue 3.5.48'
       - '第二批依赖合入了什么（vue-tsc 3.4.3）、TS7 前置为何仍未满足'
       - 'TS7 红线的新证据（vue-tsc 3.4.5 的 peer 仍 >=5.0.0，@volar/typescript 2.5.0-alpha.3 仍 <7）'
+      - 'vue-i18n 11.7.0（#198）零 breaking、唯一行为变化 escapeParameter 为何不适用'
       - 'vite-plus-core 可选 peer 脱落的 ERESOLVE 警告为何良性'
       - 'vp check 门禁恒红与提交钩子双配置怎么修的（AGENT_ONLY_PATHS / lint-staged）'
     read_when: '不确定工具链时'
@@ -243,6 +247,10 @@ entries:
       - 'CI/PR/release 状态怎么陈述，合并后盯哪个 run'
       - '门禁清单说谎怎么发现（145 个格式命中 = 134 AI 目录 + 11 产品文件）'
       - 'Renovate PR 的 fixed roles 评论与 rebase 框陷阱'
+      - 'Renovate PR 的固定流程规则（rebase 框改写陈述句 / 评审针对最终 head / body 被重置要重写）'
+      - '上游次版本升级的风险判定怎么做（CHANGELOG 行为变化 → 运行时探针 → grep 触及面）'
+      - '副作用是否真的发生：怎么找第三方旁证（token 的 Last access）'
+      - '文档里的版本号引用：当前版本改、历史发布记录里的旧版本号不改'
       - 'Renovate 反复恢复 rebase 框为什么合并前要当场 grep 重查'
       - '同批多个 Renovate PR 为什么必须顺序处理、合并后为什么要再合 develop 并重跑门禁'
       - '依赖 PR 的证据评论要带什么（fixed roles 行 + 门禁实测输出 + head SHA）'
@@ -323,6 +331,7 @@ entries:
       - 'Jenkins 容器 MTU 1400 与 docker.sock 组权限的遗留、重建丢失与恢复命令'
       - '0.80.17 是否已发布（PR #190 / CI 51727797591 / publish run 51729404520 / Release v0.80.17）'
       - '0.80.18 是否已上线（PR #197 / CI 52125499753 / publish run 52127260119 / Release v0.80.18）'
+      - '0.80.19 阶段交付的前置条件是什么（master PR 的 CI 必须绿）'
       - '条款 1.1.0 已上线（后端 0014abe0、前端 #178/#179、issue #177 可关闭、watcher 发布顺序）'
       - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'
       - '出口 IP 事故怎么恢复（2026-12-18/12-22 两次；from= 现为 183.152.0.0/16,115.209.0.0/16）'
