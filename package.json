@@ -1,6 +1,6 @@
 {
   "name": "ctt-web",
-  "version": "0.80.18",
+  "version": "0.80.19",
   "private": true,
   "type": "module",
   "scripts": {
