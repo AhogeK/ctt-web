@@ -51,27 +51,15 @@ that does not describe the installed tree — and pnpm answers by mutating that 
 Per-commit checking needs a worktree **with its own install**; one that borrows the main
 `node_modules` cannot resolve `vite-plus` and reports phantom TS errors.
 
-## Reading a rendered value instead of guessing it
+> **渲染取值原文**（声明式 CSS 不是证据、编辑工具损坏文件的排查步骤）→
+> `archives/2026-12-28-ai-workflow-practices-trim.md` ✓（探针与坑见 `references.md:130`）
+>
+> **浏览器会话语料**（会话启动方式、CDP 用法、profile 清理等 39 行）→
+> `archives/2026-09-30-ai-workflow-browser-sessions.md` ✓（R24 的 200 行上限）
 
-```js
-await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="x"]')).backgroundColor)
-```
-
-Declared CSS is not evidence of what a user sees — gradients, masks, opacity and stacking all change
-the result. Sample the render in the same `tab.run` cell that triggered a transient state.
-
-> **编辑工具损坏文件的排查步骤** → `archives/2026-12-18-ai-workflow-practices-trim-2.md` ✓
-
-> **浏览器会话语料**（会话启动方式、CDP 用法、profile 清理等 39 行）已归档 →
-  [`../../archives/2026-09-30-ai-workflow-browser-sessions.md`](../../archives/2026-09-30-ai-workflow-browser-sessio
-  ns.md) ✓（R24 的 200 行上限；要点仍散见于本文件与 `.omp/README.md` ✓）
-
-## Test accounts: reuse a prefix, never invent one
-
-- 注册表是 `.sisyphus/.test-account-<prefix>`：**只复用已有前缀**（`langtail`/`lang`/`repro`/`tdd`/
-  `proj`）—— 新前缀会注册真实服务端账号，而没有删除账号的端点；播种写操作要用 SYNC 作用域 key，
-  设备要 UUID `deviceId`（否则 `COMMON_001`），收尾按 `DELETE /auth/api-keys/{id}` + `.../{id}/delete`
-  清干净。原文 → `archives/2026-12-27-ai-workflow-practices-trim.md`。
+- **测试账号只复用前缀**：注册表 `.sisyphus/.test-account-<prefix>`，**只复用已有前缀**（`langtail`/
+  `lang`/`repro`/`tdd`/`proj`）—— 新前缀会注册没有删除端点的真实账号；原文 →
+  `archives/2026-12-27-ai-workflow-practices-trim.md`。
 
 ## Proving a CSS change is broken: the SFC style sub-request
 `<style src>` 的样式表有两个 URL，**PostCSS 只跑第二个**；探针见 `archives/2026-12-18-ai-workflow-practices-trim.md`。
@@ -138,27 +126,10 @@ the result. Sample the render in the same `tab.run` cell that triggered a transi
   proposed `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen
   install failed; it went back to 2.12.2 (#68). Confirmed by #70/#72 held until 24h; a dependency PR is
   safe only once `--frozen-lockfile` passes at its commit.
-## 门禁清单必须与 CI 实际执行一致（2026-12-18 ✗✓）
-
-- **清单说谎** ✗：AGENTS.md 原把 `vp check` 列为门禁，但它恒红 —— `vp check` 不带路径参数会扫全仓（含
-  `skills/`、`memory-bank/` 等永不入 master 的 AI 目录），而 CI 的 format 步只查 `src/`。在 PR #160 合并
-  前的 develop 树实测 2026-12-18（`pnpm exec vp fmt --check .`）：**145 个格式命中 = 134 个 AI 目录文件
-  + 11 个会进 master 的产品文件**（`README.md`、`docs/*` 5 个、`e2e/auth/oauth-terms-consent.spec.ts`、
-  `scripts/*` 3 个、`vitest.config.ts`）—— CI 的 format 步从来只查 `src/`，那 11 个产品文件无人管。
-- **清单与配置都已改成 CI 事实** ✓：AGENTS.md `126b21f` 列 CI 实际执行的七项（`vp lint .`、
-  `vp fmt --check <产品路径>`、`type-check`、`test:unit`、`build`、`test:e2e`、`check:i18n`）；`vp check`
-  **CI 不跑**（扫全仓；type 步的 tsrs type-aware lint 替代不了 `vue-tsc --build` 的 SFC 模板检查）。
-  PR #160（`49473f6`，16:40:50Z）把 CI format 扩到全产品树，`vite.config.ts` 从
-  `scripts/check-master-clean.mjs` 导入 `AGENT_ONLY_PATHS`（单一事实源，fmt/lint 共用）、重排 11 个文件
-  ⇒ `vp fmt --check .` 611 文件绿、`vp check` 首次 exit 0（lint 584→585 未削弱）。
-
-## 提交钩子：只有一条生效链路（2026-12-18 ✗✓）
-- 生效链只剩 `simple-git-hooks`（`prepare`）→ `.git/hooks/pre-commit` → `pnpm lint-staged`；
-  `src/**` 走 `vp fmt` + `vp lint --fix`，e2e/单测 spec 同理，commit-msg 走 commitlint。
-- 死配置 `vite.config.ts` 的 `staged: { '*': 'vp check --fix' }` 只被 `vp staged` 读取而无人调用；
-  PR #161（`5acf3fd`，16:57:09Z）删除后 `vp staged` exit 1（`No "staged" config found`）。
-- 本 clone 清理（非入库）：`core.hooksPath` 清为未设置、删 `.vite-hooks/`、`.git/config` 记
-  `vp.hooks.disabled=true`；lint-staged 对 `src/**` 仍拦（no-explicit-any red），AI 目录提交放行。
+> **门禁清单必须与 CI 实际执行一致（2026-12-18）原文**（清单说谎、改为 CI 事实七项、PR #160/#161）→
+> `archives/2026-12-28-ai-workflow-practices-trim.md` ✓（现行清单见 `AGENTS.md` §4.1）
+>
+> **提交钩子只有一条生效链路（2026-12-18）原文** → 同上归档 ✓
 
 ## CPU 纪律：重型本地门禁（2026-12-18 · `70feecb`）
 - `pnpm test:lighthouse`（4 profile×3 次含 puppeteer Chrome）、`unit`、`e2e`、`build`、`type-check`
@@ -180,15 +151,42 @@ the result. Sample the render in the same `tab.run` cell that triggered a transi
   from system clock with UTC/local + remaining hours; sweeps dispatch unowned/stale work immediately.
 - **缺 fixed roles 评论** ✗：Renovate 跳过 body/roles 校验，固定角色只能由 owner lane **在评论里**补
   （`Fixed roles (process record): implementer: X · reviewer: Y`）。
-- **rebase 框不能勾** ✗：勾成 `[x] <!-- rebase-check -->` 会被 Renovate 读成 **rebase 请求**并重写分支，
-  **把已经合入 develop 的内容丢掉**；正确做法是把该行**改写为陈述句**（说明为何无需 rebase），并让
-  `<!-- rebase-check -->` 标记不出现。
-- **合并前当场重查** ✓：Renovate 每次重写 body 都会把 rebase 框加回来（#158 出现过；2026-12-27 的
-  #194/#195/#196 又各出现一次）⇒ 合并前那一刻重跑
-  `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`（= 0）。
-- **Renovate 合并三件事（2026-12-18/20/22/27 多次复发）**：body 的 `- [ ] <!-- rebase-check -->` 改写为
-  陈述句（勿勾）、fixed roles 行由实现 lane 评论补、evidence 评论必附（fixed roles 行 + 门禁实测输出 +
-  head SHA）；评审者不接受只看 PR 正文。
+- **Renovate PR 的固定流程（2026-12-28 规则化；此前 2026-12-18/20/22/27/28 反复复发）** — 触发条件：任何
+  `renovate/*` 分支的依赖 PR 进入评审或合并流程。
+  ① **body 的 `<!-- rebase-check -->` 复选框必须改写为陈述句** ✗ 勾成 `[x]` 会被 Renovate 读成 **rebase
+  请求**并重写分支，**把已经合入 develop 的内容丢掉** ⇒ 把该行改写成陈述句（说明为何无需 rebase），并让
+  `<!-- rebase-check -->` 标记本身不出现在 body 里。
+  ② **评审必须针对最终 head 复核** ✗ Renovate 会自己 force-push 重写分支 ⇒ 评审结论只在**最终 head** 上
+  有效，force-push 之后必须重新核对（head SHA 会变），旧结论作废。
+  ③ **实现者的证据评论可能被 Renovate 重置 body 冲掉** ⇒ 证据（fixed roles 行 + 门禁实测输出 + head SHA）
+  写在**评论**里而不是只写在 body；body 被重置后要重新改写 rebase 框。
+  **合并前最后一件事**：当场重跑 `grep -cE '^[[:space:]]*[-*+][[:space:]]+\[[[:space:]]\]'`（= 0）——
+  Renovate 每次重写 body 都会把 rebase 框加回来（#158、#194/#195/#196、#198 各出现过）。
+
+## 上游次版本升级的风险判定（2026-12-28 · vue-i18n 11.7.0 练成）
+
+- **读 CHANGELOG 的 breaking / "Behavior change" 段**，不按版本号大小猜：11.7.0 = 1 feature + 12 bug
+  fixes、**零 breaking**，唯一行为变化是 `escapeParameter` 清洗器（上游 #3072）。
+- **把行为变化映射到本仓库**：该选项默认关闭 ⇒ 用**运行时探针取实际默认值**
+  （`composer.escapeParameter = false`），别只读源码；再 grep 量触及面（`src/` 0 命中）。
+- **模式前置**：`legacy: false` ⇒ 只修 legacy 组件的上游改动（#3041）不适用。
+- **发布年龄**：过 pnpm 12 的 `minimumReleaseAge` 24h 门（本例 30.26h）才允许进依赖 PR。
+
+## 副作用是否真的发生：找第三方旁证（2026-12-28 · Sentry sourcemap）
+
+- **流水线可以「成功地什么都不做」**：sourcemap 上传缺 `SENTRY_ORG`/`SENTRY_PROJECT` 时静默跳过（CI 绿、
+  无报错）⇒ 只看流水线结论会误判「已完成」。
+- **旁证**：Sentry token 的 "Last access: never used" ⇒ 上传从未发生；补齐三项 secret 后 master push run
+  `52125499753` 打印 `Successfully uploaded source maps to Sentry` 才算真的上传。
+- **规则**：任何「在外部系统产生副作用」的动作（上传、注册、发布、通知）都要找一个**第三方后台可见的
+  旁证**（访问记录、时间戳、条目数）与流水线日志互相印证；只有日志 ⇒ 结论不可信。
+
+## 文档里的版本号引用（2026-12-28）
+
+- **只改「当前版本」的引用**：pnpm 12.30.1→12.31.0 改了 README.md:68、CONTRIBUTING.md:20、
+  deploy/jenkins/Dockerfile:7、docs/release.md:86,214（提交 `5f0e789`）。
+- **历史发布记录里的旧版本号保留**：`docs/release.md:503` 的 0.80.10 条目仍写 `pnpm 12.30.1 (#163)` ——
+  那是该次发布实际用的版本，属事实记录；回改它就是把历史改假。
 
 ## 同批多 PR 与 master 交付条件（2026-12-27 ✗✓）
 

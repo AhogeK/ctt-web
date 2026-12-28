@@ -57,6 +57,12 @@ annotated tag `v0.80.18`（`d2eb8dc5`）→ `d18f980`，GitHub Release `v0.80.18
 （2026-12-27T15:14:20Z）；master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap 上传成功），
 publish run `52127260119` SUCCESS（Jenkins #21）；#193 评审的绿跑条件由 CI `52123292111` 满足。
 
+0.80.19 阶段交付 **进行中（2026-12-28，PR 待开）**：develop = `bd9e245`（#198 `vue-i18n` 11.7.0），
+其上为版本号 bump `52408d0`（`chore(release): bump version to 0.80.19`）；master 侧阶段交付 PR 尚未开。
+**前置条件（#193 评审附）**：master 阶段交付 PR 的 CI 必须在**含 reka-ui 2.13.1 的树上**跑出绿的
+`ci.yml`（全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得进 master —— 0.80.18 由 CI
+`52123292111` 满足过同一条件。
+
 ## Doc currency
 
 `docs/release.md`, `docs/operations.md`, `docs/security.md` and `README.md` were corrected for the
