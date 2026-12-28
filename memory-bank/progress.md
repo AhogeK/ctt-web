@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.18 live 2026-12-27 · 0.80.19 交付中) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.20 live 2026-12-28) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -70,25 +70,7 @@
 
 - 0.80.5/0.80.4 切流原文 → `archives/2026-12-19-progress-trim.md`、`2026-12-20-progress-trim.md`。
 
-## 生产切流 0.80.14-bbf14d403a7c（2026-12-20 UTC）
-- **0.80.14-bbf14d403a7c**：master `bbf14d4` 合并阶段交付 PR #179（`release/terms-110-stage`，
-  2026-12-20T08:24:44Z 合并），交付 develop PR #178 的条款 1.1.0 法律镜像（merge `34983b8`，提交
-  `ec4e4c8`）；版本 0.80.14；entry `/assets/index-Dy4gik2n.js`、indexSha256 `a411e49d…b054943d`、
-  createdAt 2026-12-20T09:11:22.214Z；访问主机二十版在盘、staging `--keep 5`；回滚目标
-  `0.80.13-a83e863def9e`；annotated tag `v0.80.14` → `bbf14d4`；GitHub Release `v0.80.14`
-  （09:11:55Z，非草稿/非预发布）；master push CI `50601614111` SUCCESS、tag publish run
-  `50605857534` SUCCESS；自动流水线全程无手工干预。
-- **生产独立复核（09:13Z）**：`release.json` 与 commit `bbf14d4…` 一致；线上 `/` 的 sha256 =
-  `a411e49d…b054943d`（等于 `indexSha256`）；entry `/assets/index-Dy4gik2n.js` 200
-  `application/javascript`；`/` 200 且带六个安全头；`config/public` `termsVersion=1.1.0`。
-- **条款 1.1.0 上线**：后端 ctt-server `0014abe0`（`ctt.terms.current-version: "1.1.0"`）先翻转生产，
-  前端随后由 PR #178（develop `34983b8`）→ PR #179（master `bbf14d4`）→ 0.80.14 发布 1.1.0 文案；
-  共享 "Editor Plugin" 覆盖 JetBrains 插件与 VS Code 扩展，第三方条款按提供方区分；旧会话走 403
-  `AUTH_019` → `/auth/terms/accept`（API key 豁免）；**无数据迁移**；issue #177 可关闭。
-- **发布顺序**：watcher 每 2 分钟轮询生产 `termsVersion`，确认后端翻转后才发布前端条款文案；反序会造成
-  「前端 1.1.0 / 后端 1.0.0」错配（注册 `USER_008`、旧会话 `AUTH_019`）。
-- **文档**：记录 live release `0.80.14-bbf14d403a7c`（README、operations、release、security），
-  operations 的 public-config 样例改为 `termsVersion` 1.1.0（生产真值）。
+- 0.80.14 切流原文 → `archives/2026-12-28-progress-trim-2.md`（真值见 `domains/release/references.md`）。
 
 ## 生产切流 0.80.15-daade341c471（2026-12-22 UTC）
 - **0.80.15-daade341c471**：master `daade34` 合并阶段交付 PR #183（`release/stage-0815`），交付
@@ -116,25 +98,35 @@
   上传成功）、publish run `52127260119` SUCCESS（Jenkins #21）；生产验证 PASS。
 - **文档**：记录 live release `0.80.18-d18f9809307b`（README、operations、release、security）。
 
-## 生产切流 0.80.17-29344fbe1bf1（2026-12-25 UTC）
-- **0.80.17-29344fbe1bf1**：master `29344fb` 合并阶段交付 PR #190（`release/stage-0817`），交付
-  #188 `@lucide/vue` 1.95.0→1.96.0、#189 vite-plus 1.11.1→1.12.0 / vite-plus-core 8.4.4001→8.4.5000
-  与 oxfmt 0.84.0 格式化，及文档更新；版本 0.80.17；entry `/assets/index-DheaAUsn.js`、
-  indexSha256 `c84883e3…3a3e412`、createdAt 2026-12-25T05:09:35.162Z；访问主机二十三版在盘、
-  staging `--keep 5`；回滚目标 `0.80.16-ad7bd801ec86`；annotated tag `v0.80.17` → `29344fb`；
-  GitHub Release `v0.80.17`（Latest，非草稿/非预发布，05:10:15Z）；master push CI `51727797591`
-  SUCCESS、tag publish run `51729404520` SUCCESS；自动流水线全程成功。
-- **文档**：记录 live release `0.80.17-29344fbe1bf1`（README、operations、release、security）。
+## 生产切流 0.80.19-539da5728111 与 0.80.20-a1aad4b3c524（2026-12-28 UTC）
+- **0.80.19-539da5728111**：master `539da57` 合并阶段交付 PR #200
+  （`539da572811136ade30a157bbb35fbfbc6d8ac86`），带入 #198 `vue-i18n` 11.7.0 与文档跟进；版本 0.80.19；
+  entry `/assets/index-DMbh7yGg.js`、indexSha256 `79b99739…4cff`、createdAt 2026-12-28T11:53:02Z；
+  annotated tag `v0.80.19`（tag object `4e5677a7`）→ `539da57`；master push CI `52286806546` SUCCESS
+  （13m19s）；tag publish run `52288967572` SUCCESS（2m54s，Jenkins build #22）；GitHub Release
+  `v0.80.19`（Latest，非草稿/非预发布，2026-12-28T11:53:40Z）。**#193 评审的绿跑前置条件由 CI
+  `52286806546` 满足**（master 阶段交付 PR 在含 reka-ui 2.13.1 的树上跑绿全量 e2e + Lighthouse）。
+- **0.80.20-a1aad4b3c524（当前线上版本）**：master `a1aad4b` 合并阶段交付 PR #201
+  （`a1aad4b3c524a40e05b7f773fc2e85a992f27605`），带入 #199 `@tanstack/vue-query` 5.108.11 与 0.80.19 的
+  发布记录（`4faecd2`）；版本 0.80.20；entry `/assets/index-CL1AzTo_.js`、indexSha256
+  `b9cc0585…e58f9`、createdAt 2026-12-28T12:31:45.676Z；annotated tag `v0.80.20`（tag object
+  `934ea71c`）→ `a1aad4b`；master push CI `52292753211` SUCCESS（12m46s）；tag publish run `52294941063`
+  SUCCESS（12:28:02Z→12:32:19Z，Jenkins build #23）；GitHub Release `v0.80.20`（非草稿/非预发布，
+  2026-12-28T12:32:17Z，notes 含 deployed commit / release id / indexSha256 / 六头结论）；访问主机现存
+  **26** 个 release 目录；回滚目标 `0.80.19-539da5728111` 完好；线上 `release.json` 复核 = version
+  0.80.20 / commit `a1aad4b3c524` / entry `/assets/index-CL1AzTo_.js`。
+- **阶段交付 PR #201 在 develop 侧的内容**：版本 bump `bb3f803`（仅 `package.json` 的 version 行）+
+  `4faecd2`（0.80.19 发布记录，仅 `docs/release.md`）+ `pnpm-lock.yaml`（vue-query 5.108.11）；评审
+  APPROVE（head `ec3d5a25`，638 文件与 develop 过滤后 blob 全等）。
+- **发布记录表由下一次阶段交付补**：0.80.20 这次交付补的是 0.80.19 那行 —— §3.6 发布表 + §4 回滚链 +
+  §5「盘上 release 数」（24→25）；**发布 lane 不得改 `docs/release.md`** —— 规则见
+  `domains/release/practices.md` §发布记录表的补齐节奏。
+- **流程复发史（发布 lane 的轮询交接）**：0.80.19 的发布 lane 在 master push CI 仍 `in_progress` 时起了
+  后台轮询就结束回合，没人继续推进 tag 与部署；由此定出规则 → `domains/ai-workflow/practices.md`
+  §CI 状态、合并后 watcher 与发布 lane 的轮询交接。
 
-## 生产切流 0.80.16-ad7bd801ec86（2026-12-23 UTC）
-- **0.80.16-ad7bd801ec86**：master `ad7bd80` 合并阶段交付 PR #187（`release/stage-0816`），交付
-  #184 `vue-i18n` 11.5.2→11.5.3、#185 `@sentry/vue`/`@sentry/vite-plugin` 11.28.0→11.29.0、
-  #186 `@lucide/vue` 1.94.0→1.95.0 及文档更新；版本 0.80.16；entry `/assets/index-BX3fnAnA.js`、
-  indexSha256 `f08fdc90…8d06297`、createdAt 2026-12-23T11:32:54.585Z；访问主机二十二版在盘、
-  staging `--keep 5`；回滚目标 `0.80.15-daade341c471`；annotated tag `v0.80.16` → `ad7bd80`；
-  GitHub Release `v0.80.16`（Latest，非草稿/非预发布）；master push CI `51319164373` SUCCESS、
-  tag publish run `51321638418` SUCCESS；自动流水线全程成功。
-- **文档**：记录 live release `0.80.16-ad7bd801ec86`（README、operations、release、security）。
+- 0.80.16 / 0.80.17 切流原文 → `archives/2026-12-28-progress-trim-2.md`（真值见
+  `domains/release/references.md` §Publish log）。
 
 ## 发布 tag/Release、release 分支策略与 Leaderboard 领域（2026-12-16/17）
 - tag/Release 规则（annotated tag 打在产出已部署产物的确切 master commit 上、不可变、不得指向仅 CI/文档的
@@ -160,13 +152,15 @@
   已多次复发（2026-12-18、12-20、12-22、12-27，2026-12-28 的 #198 又一次），落
   `domains/ai-workflow/practices.md` §PR hygiene, stages and release age 的规则块。
 
-## 依赖批次 #191–#198 与 0.80.19 阶段交付（2026-12-28 UTC）
-- **八笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
+## 依赖批次 #191–#199 与 0.80.19 / 0.80.20 阶段交付（2026-12-28 UTC）
+- **九笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
   `vue-router` 5.7.7（`10b854b`）；#192 `pnpm` 12.31.0（`f65f962`）；#193 `reka-ui` 2.13.0（`85fd018`）；
   #194 `@tanstack/vue-query` 5.108.10（`7afbc22`）；#195 `vue-tsc` 3.4.5（`35b7225`）；#196 `reka-ui`
-  2.13.1（`fdb41ec`）；#198 `vue-i18n` 11.7.0（`bd9e245`）。TypeScript 保持精确 6.0.3（TS7 红线未解除，
-  见 `techContext.md`）；同轮文档跟进 `5f0e789`（pnpm 版本引用同步 12.31.0，**历史发布记录里的旧版本号
-  保留**）、记忆 `a86ac3e`。
+  2.13.1（`fdb41ec`）；#198 `vue-i18n` 11.7.0（`bd9e245`）；**#199 `@tanstack/vue-query` 5.108.11
+  （`9887fb4`）**。TypeScript 保持精确 6.0.3（TS7 红线未解除，见 `techContext.md`）；同轮文档跟进
+  `5f0e789`（pnpm 版本引用同步 12.31.0，**历史发布记录里的旧版本号保留**）、记忆 `a86ac3e`。
+- **#199 `@tanstack/vue-query` 5.108.11 判定**：query-core 的三个 patch 修复经 `rg` 证明本仓库不可达
+  （本仓库无 `useQueries` / `setQueries` / `combine` 调用）；运行时依赖，随 0.80.20 上线。
 - **#198 `vue-i18n` 11.7.0 判定**：上游 CHANGELOG（tag `v11.7.0`，2026-12-27T04:41:06Z）= 1 feature +
   12 bug fixes、**零 breaking**；唯一行为变化 `escapeParameter` 清洗器（上游 #3072）不适用 ——
   `src/i18n/index.ts:45-62` 的 `createI18n` 未开启该选项（运行时探针 `composer.escapeParameter = false`）、
@@ -174,9 +168,9 @@
   发布年龄 30.26h（> 24h `minimumReleaseAge` 门）。
 - **锁文件变短属正常**：`vue-router` 5.7.7 上游主动移除 8 个运行时依赖（mlly/scule/chokidar/local-pkg/
   magic-string/unplugin-utils/ast-walker-scope/@vue-macros/common）⇒ #191 锁文件少 259 行（删 258/增 30）。
-- **0.80.19 阶段交付进行中（PR 待开）**：develop = `bd9e245`（#198）+ 版本 bump `52408d0`
-  （`chore(release): bump version to 0.80.19`）。**前置条件（#193 评审附）**：master 阶段交付 PR 的 CI 必须
-  在含 reka-ui 2.13.1 的树上绿（全量 e2e + Lighthouse）才可合并进 master。
+- **0.80.19 / 0.80.20 阶段交付均已完成上线** — 见上节 `0.80.19-539da5728111 与
+  0.80.20-a1aad4b3c524`（PR #200 / CI `52286806546` / publish run `52288967572` / Release `v0.80.19`；
+  PR #201 / CI `52292753211` / publish run `52294941063` / Release `v0.80.20`）。
 - **0.80.18 阶段交付已完成上线** — 见上节 `0.80.18-d18f9809307b`（PR #197 / CI 52125499753 /
   publish run 52127260119 / Release `v0.80.18`）。
 

@@ -52,9 +52,8 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
 `node_modules` cannot resolve `vite-plus` and reports phantom TS errors.
 
 > **渲染取值原文**（声明式 CSS 不是证据、编辑工具损坏文件的排查步骤）→
-> `archives/2026-12-28-ai-workflow-practices-trim.md` ✓（探针与坑见 `references.md:130`）
->
-> **浏览器会话语料**（会话启动方式、CDP 用法、profile 清理等 39 行）→
+> `archives/2026-12-28-ai-workflow-practices-trim.md` ✓（探针与坑见 `references.md:130`）；**浏览器会话
+> 语料**（会话启动方式、CDP 用法、profile 清理等 39 行）→
 > `archives/2026-09-30-ai-workflow-browser-sessions.md` ✓（R24 的 200 行上限）
 
 - **测试账号只复用前缀**：注册表 `.sisyphus/.test-account-<prefix>`，**只复用已有前缀**（`langtail`/
@@ -82,8 +81,7 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
   straight from trained judgement. A rule that demands evidence for every opinion turns judgement into
   paperwork (the first draft of R31 did exactly that and was corrected the same day).
 - Instances worth remembering: the header "chrome band" (executed, then rejected — the pushback belonged
-  *before* the edit) and the card-depth saga (five static cues tried before anyone asked whether "depth" here
-  meant surface shading at all).
+  *before* the edit) and the card-depth saga (five cues tried before anyone asked what "depth" meant).
 
 ## Resource hygiene
 
@@ -100,7 +98,7 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
 > **2026-10-02 测试/截图坑与 2026-09-30 提交三坑原文**已归档 →
 > [`../../archives/2026-12-17-ai-workflow-practices-trim.md`](../../archives/2026-12-17-ai-workflow-practices-trim.md) ✓
 
-## CI 状态与合并后 watcher（2026-12-17 ✗✓）
+## CI 状态、合并后 watcher 与发布 lane 的轮询交接（2026-12-17 ✗✓ · 2026-12-28 规则化）
 
 - **状态必须当场回源** ✗：把上一轮工具输出里「CI pending」复述给用户，而 run 早已绿 ✓——用户截图
   指出后才更正 ✓。CI/PR/release/队列状态说话前重查（`gh run view <id> --json status,conclusion`、
@@ -110,6 +108,11 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
   后台 `gh run watch <id> --exit-status` 再交发布 lane ✓。
 - **lane 给 run id/事件，不给「等 CI 绿」轮询** ✓；watcher 报完成后回源复查一次并立即推进 ✓。
 - 用户报告状态（如「CI 已通过」）→ 立即回源核实并更正记录，不用缓存输出争辩 ✓。
+- **发布类 lane 不得在后台轮询仍挂起时结束回合** ✗（2026-12-28 复发后规则化）。**触发条件**：master push CI
+  还在 `in_progress`、轮询任务已挂起而 lane 准备收尾。**正确做法**：要么留在任务里直到发布完成（tag →
+  publish workflow → 生产验证 → GitHub Release），要么在被迫让出时报告确切状态 + 轮询任务 id + 下一步
+  动作，由主 agent 交还。**为什么**：挂起的后台轮询不会自己把发布推进下去 —— 2026-12-28 的 0.80.19
+  发布 lane 正是这样丢掉了后半段发布链。
 
 ## Merge and dependency gates（2026-12-15 ✗✓）
 
@@ -126,18 +129,17 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
   proposed `eslint-plugin-playwright` 2.12.3 thirty-two minutes after publish and `develop`'s frozen
   install failed; it went back to 2.12.2 (#68). Confirmed by #70/#72 held until 24h; a dependency PR is
   safe only once `--frozen-lockfile` passes at its commit.
-> **门禁清单必须与 CI 实际执行一致（2026-12-18）原文**（清单说谎、改为 CI 事实七项、PR #160/#161）→
-> `archives/2026-12-28-ai-workflow-practices-trim.md` ✓（现行清单见 `AGENTS.md` §4.1）
->
-> **提交钩子只有一条生效链路（2026-12-18）原文** → 同上归档 ✓
+> **门禁清单必须与 CI 实际执行一致（2026-12-18）原文**（清单说谎、改为 CI 事实七项、PR #160/#161）与
+> **提交钩子只有一条生效链路（2026-12-18）原文** → `archives/2026-12-28-ai-workflow-practices-trim.md` ✓
+> （现行清单见 `AGENTS.md` §4.1）
 
 ## CPU 纪律：重型本地门禁（2026-12-18 · `70feecb`）
 - `pnpm test:lighthouse`（4 profile×3 次含 puppeteer Chrome）、`unit`、`e2e`、`build`、`type-check`
   属重型：本地用 `nice -n 10` 起步，同一时刻只跑一个、不并行重型 lane，残留进程立即停。
 - 评审 Lighthouse 门禁变更优先用便宜证据：`require.resolve`（从 `@lhci/cli` 的 package.json 解析
   lighthouse 版本）、npm tarball 对比、配置 diff、`pnpm peers check`；证据有缺口才本地重跑完整门禁。
-- 事件：用户投诉 CPU 长时间 100% —— 长期约 84% 是用户自己 Chrome 某 tab 的 renderer（非我们），
-  但我们的 Lighthouse 重跑也在吃多核；随后让评审停掉本地重跑。
+- 事件：用户投诉 CPU 长时间 100% —— 长期约 84% 来自用户自己 Chrome 的 renderer（非我们），但我们的
+  Lighthouse 重跑也在吃多核；随后让评审停掉本地重跑。
 
 ## PR hygiene, stages and release age（2026-12-16 · 2026-12-18 补）
 - Hygiene workflow runs only on master stage-delivery PRs + dispatch; develop PRs incremental/local gates;
@@ -184,15 +186,14 @@ Per-commit checking needs a worktree **with its own install**; one that borrows 
 ## 文档里的版本号引用（2026-12-28）
 
 - **只改「当前版本」的引用**：pnpm 12.30.1→12.31.0 改了 README.md:68、CONTRIBUTING.md:20、
-  deploy/jenkins/Dockerfile:7、docs/release.md:86,214（提交 `5f0e789`）。
+  deploy/jenkins/Dockerfile:7、docs/release.md:86,214（提交 `5f0e789`）—— 改的是活引用。
 - **历史发布记录里的旧版本号保留**：`docs/release.md:503` 的 0.80.10 条目仍写 `pnpm 12.30.1 (#163)` ——
-  那是该次发布实际用的版本，属事实记录；回改它就是把历史改假。
+  那是事实记录，回改它就是把历史改假（与 `release/practices.md` §12 同源）。
 
 ## 同批多 PR 与 master 交付条件（2026-12-27 ✗✓）
 
 - **同批 Renovate PR 会互相冲突** ✗：它们都改 `pnpm-lock.yaml` ⇒ 必须**顺序**处理，每个都先合入最新
-  develop；合并后 develop 又前进，后续 PR 还要再合一次 develop 并**重跑门禁** —— 本批 #193/#195/#196
-  各发生一次。
+  develop；合并后 develop 又前进，后续 PR 还要再合一次 develop 并**重跑门禁**（本批 #193/#195/#196 各一次）。
 - **依赖进 develop 之前就要有 master 侧的绿跑条件**（#193 评审模板）：**master 阶段交付 PR 必须在含该
   依赖的树上跑出绿的 `ci.yml`（含全量 e2e + Lighthouse）才可合并进 master，否则该依赖不得进入 develop。**
   本批由 CI `52123292111` 全绿满足，PR #197 交付 0.80.18 上线（CI 52125499753 / publish 52127260119）。

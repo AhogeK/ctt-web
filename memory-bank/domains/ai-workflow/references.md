@@ -87,13 +87,10 @@ skips body/roles). Local `--pr <N>`/`--sweep`; master = stage-delivery (never "s
   `archives/2026-12-27-ai-workflow-references-trim.md` ✓（主题切换用 CDP media emulation，见
   `dashboard-visualization/practices.md`）。
 
-## Domain inventory (current)
+## Domain inventory
 
-| Domain                                                    | Covers                                     |
-| --------------------------------------------------------- | ------------------------------------------ |
-| [`dashboard-visualization`](../dashboard-visualization/meta.md) | Charting, colour, layout, panel interaction |
-| [`backend-contract`](../backend-contract/meta.md)         | ctt-server consumption and semantics        |
-| [`ai-workflow`](./meta.md)                                | This domain — how the agent works here      |
+- The current map lives in `memory-bank/index.yaml` (`domains:` + `entries:`); the copy that used to sit
+  here listed only 3 of the 11 domains — read the index instead.
 
 ## Which files are AI content
 
@@ -164,7 +161,7 @@ that end it: derive the anchors from the file itself (`t.index('<section class="
 tag's own `>`), and rebuild after **every** template edit — a missing `grid` class or a class attribute
 pasted outside its quotes compiles silently until the build runs.
 
-## 依赖升级取证（2026-12-27 批次 #191–#196）
+## 依赖升级取证（批次 #191–#199）
 
 | PR   | 依赖                  | 版本         | merge      | 备注                        |
 | ---- | --------------------- | ------------ | ---------- | --------------------------- |
@@ -174,6 +171,8 @@ pasted outside its quotes compiles silently until the build runs.
 | #194 | `@tanstack/vue-query` | 5.108.10     | `7afbc22`  | 运行时依赖，变更路径不可达    |
 | #195 | `vue-tsc`             | 3.4.5        | `35b7225`  | TS7 前置仍未满足            |
 | #196 | `reka-ui`             | 2.13.1       | `fdb41ec`  | 纯 patch，未修 2.13.0 的行为变化 |
+| #198 | `vue-i18n`            | 11.7.0       | `bd9e245`  | 零 breaking，`escapeParameter` 不适用 |
+| #199 | `@tanstack/vue-query` | 5.108.11     | `9887fb4`  | 运行时依赖，三个 patch 修复不可达 |
 
 - **reka-ui 2.13.0 的 5 条 "Behaviour changes to know about"**：NumberField/Field 集成、Combobox 不再对 AT
   隐藏页面、Escape 改 `preventDefault()`、DateField/DatePicker 保留不可能的日期、Menubar 的
@@ -187,8 +186,9 @@ pasted outside its quotes compiles silently until the build runs.
 - **vue-router 5.7.7 移除的 8 个运行时依赖**：mlly、scule、chokidar、local-pkg、magic-string、
   unplugin-utils、ast-walker-scope、@vue-macros/common ⇒ 锁文件变短是正常结果（#191 的锁文件 diff
   `grep -c '^-'` = 259 行，含 diff 头；实际删除 258、新增 30），评审逐条溯源确认 0 悬空引用。
-- **@tanstack/vue-query 5.108.10**：两个 patch changeset（`queriesObserver.ts` / `useQueries.ts`），
-  `.d.ts` 零变化；本仓库无 `useQueries` / `setQueries` / `combine` 调用 ⇒ 变更路径不可达。
+- **@tanstack/vue-query**：5.108.10 是两个 patch changeset（`queriesObserver.ts` / `useQueries.ts`），
+  `.d.ts` 零变化；5.108.11（#199）的 query-core 三个 patch 修复同样不可达 —— 本仓库无 `useQueries` /
+  `setQueries` / `combine` 调用 ⇒ 变更路径不可达。
 
 ## Vue Test Utils mounts must be unmounted between tests
 

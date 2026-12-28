@@ -25,7 +25,7 @@ path still streams the directory with `tar` over two `ssh` connections from a wo
   `Cache-Control: no-cache` **and the same six headers**. The host's shared `mime.types` has no
   `webmanifest` entry; the manifest's type is fixed inside its location with
   `default_type application/manifest+json`, so the shared map stays untouched (§8).
-- Pre-cutover backup — `/etc/nginx/conf.d/ctt-server.conf.bak-1797175775`.
+- Pre-cutover backup path → `references.md` §Paths (access host).
 
 ## 3. `add_header` inheritance — the trap
 
@@ -81,19 +81,15 @@ this way inside two minutes.
 - **Chasing a lone `TLS unexpected eof`** — one handshake failed at 15:54Z during the drill and the
   immediate retries were clean. A single handshake error on a busy cutover is noise until it repeats.
 - **Assuming a staging root from the runbook** — the real one is `/srv/ctt-web`;
-  `/srv/ctt-web-staging` never existed on the build host. `docs/release.md` now names the real path
-  in every command, and the memory baseline records it once.
-- **Assuming a build-host checkout and an `ssh` route** — neither exists. `rsync`/`ssh` from the
-  build host to `dogyun-hk` cannot work; clone `origin/master` at the target commit (run
-  `check-master-clean.mjs` before building) and stream the release directory with `tar` from a
-  workstation that reaches both hosts.
+  `/srv/ctt-web-staging` never existed (`references.md` §Paths (build host)).
+- **Assuming a build-host checkout and an `ssh` route** — neither exists; clone the target commit
+  and stream the release directory with `tar` (`references.md` §Paths (build host)).
 
 ## 7. Error reporting (Sentry)
 
 - The SDK is opt-in: `VITE_SENTRY_DSN` is read at build time; with no DSN there is no SDK chunk and no
   request. Release identity is `<package version>+<short sha>`; source maps upload only on a master push
-  with all three upload secrets (`SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT`); a missing one
-  silently skips upload; see `references.md`. Verified on 0.80.18 (CI 52125499753). PR builds skip.
+  with all three upload secrets; a missing one silently skips upload (`references.md`).
 - **The document CSP has two owners.** The ingest origin must be in `connect-src` in **both** the
   `index.html` meta tag and every one of the six vhost locations. Fixing only the header leaves the meta
   tag blocking the request: the SDK captures the error and the browser drops the envelope silently.
@@ -144,9 +140,9 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   workflow creates the GitHub Release automatically. Since #148 the release job sets `GH_REPO` (no
   checkout) and checks `gh release view "$TAG"` first so reruns leave an existing Release unchanged.
   `v0.80.9` was the first automatic Release; `v0.80.7` was created manually as a stopgap for #145.
-- **The whole chain is proven end to end.** Production serves `0.80.18-d18f9809307b` (published
-  2026-12-27; tag `v0.80.18` → `d18f980`; CI 52125499753 and publish run 52127260119 both SUCCESS;
-  Sentry source map upload verified in the Build step); `v0.80.9` proved it first (publish run 50134254185).
+- **The whole chain is proven end to end.** Production serves `0.80.20-a1aad4b3c524` (published
+  2026-12-28; tag `v0.80.20` → `a1aad4b`; CI 52292753211 and publish run 52294941063 both SUCCESS);
+  `v0.80.9` proved it first (publish run 50134254185).
 - **Immutable:** never move, delete or reuse a published tag or GitHub Release; a wrong tag is fixed
   by publishing a new version with its own tag. Tag, Release and `release.json`'s `commit` agree.
 - **Branches:** `master` is the stable release branch. Do not create a long-lived
@@ -168,12 +164,9 @@ and the tests read the same module); the operator-facing contract is `docs/opera
   `sudo nsenter -t $(docker inspect -f '{{.State.Pid}}' jenkins-blueocean) -n ip link set dev eth0 mtu 1400`
 - `v0.80.8` failed in that helper image build (#153); fixed forward with `v0.80.9` (#154/#155).
   Never move/delete the failed tag; publish a new version instead.
-- **Rebuild also resets `docker.sock` access (0.80.11 incident, 2026-12-19).** At 05:23 CST the
-  Jenkins container was rebuilt by `docker_start.sh`, which did not pass `--group-add <host docker
-  gid>`; inside, jenkins uid 1000 got `permission denied` on `/var/run/docker.sock`, and `eth0` came
-  back at MTU 1500. Temporary recovery (no Docker/container restart): `setfacl -m g:1000:rw
-  /var/run/docker.sock` plus `nsenter -t <jenkins pid> -n ip link set dev eth0 mtu 1400`, then rerun
-  the failed publish run (build #13 SUCCESS).
+- **Rebuild also resets `docker.sock` access and the eth0 MTU (0.80.11 incident, 2026-12-19).** The
+  recovery commands and the incident transcript → `archives/2026-12-28-release-practices-trim.md`;
+  the startup script below now handles both on the next rebuild.
 - **Startup script hardened (2026-12-20).** `/home/ahogek/jenkins/docker_start.sh` (backup
   `.bak-20261220-070909`) adds dynamic `--group-add $(stat -c %g /var/run/docker.sock)` (gid 999)
   and an idempotent MTU-1400 helper (`docker run --rm --network container:jenkins-blueocean
@@ -192,8 +185,15 @@ and the tests read the same module); the operator-facing contract is `docs/opera
 - The sshd log on `dogyun-hk` is authoritative (`not from a permitted host ... host=<address>`); an
   IP-echo service may differ (`ipify` returned 212.87.194.248, not the terminal fact).
 - **Open — fragility:** CIDR covers both observed `/16` pools; a third pool still rejects. No bastion yet.
-- **#162 merged 2026-12-19T22:04:47Z** (`e322c60`): `@lhci/cli` 0.18.0 makes the Lighthouse gate
-  actually run lighthouse 13.9.0 (CI LHR: TBT max 79ms, LCP 1.48s, CLS 0.006, a11y 92). #166
-  Playwright 1.66.1 (Chromium rev 1260, e2e 224 passed), #167 vue 3.5.48/vue-router 5.7.6 (landing
-  e2e 40 passed). #169 vue-query 5.108.9 and #170 vite-plus 1.11.1 merged develop after 0.80.11,
-  then reached master via stage-delivery PR #172 and shipped in `0.80.12-9fff17017e7f`.
+- The 2026-12-19 dependency batch (#162 `@lhci/cli` 0.18.0 → Lighthouse gate really runs 13.9.0,
+  #166/#167/#169/#170) shipped in `0.80.12-9fff17017e7f` via stage-delivery PR #172 — versions and
+  evidence → `techContext.md`.
+
+## 12. 发布记录表的补齐节奏（哪一次 PR 改 `docs/release.md`）
+
+- **触发条件**：发布 lane 收尾之后 —— tag 已打、publish workflow 已跑完、生产已验证、Release 已建。
+- **正确做法**：`docs/release.md` §3.6 的发布表、§4 的回滚链、§5 的「盘上 release 数」**由下一次阶段交付
+  PR 补上一版的记录行** —— 0.80.20 这次交付（PR #201，提交 `4faecd2`）补的就是 0.80.19 那行，§5 计数
+  24→25。**发布 lane 自己不改这份文档**：发布 lane 与阶段交付 PR 是两个写集，混写会让同一次发布在两个
+  PR 里各记一半，也说不清「这一行记录是哪次交付补的」。
+- **为什么**：发布记录表按「一次发布一行、下一阶段交付补齐」的节奏维护，写集属于下一次阶段交付。

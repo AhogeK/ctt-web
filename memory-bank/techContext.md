@@ -54,13 +54,13 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-28, PR #101–#103/#117/#156–#170/#181–#182/#191–#198): vue 3.5.48, vue-router
+- Snapshot (2026-12-28, PR #101–#103/#117/#156–#170/#181–#182/#191–#199): vue 3.5.48, vue-router
   **5.7.7 exact** (5.5.0+ reload restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n
   **11.7.0** (#198；零 breaking，唯一行为变化 `escapeParameter` 默认关闭 ⇒ 不适用), vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.12.0 (core 8.4.5000, vitest 5.1.2),
   @lucide/vue **1.96.0**, reka-ui **2.13.1**, jest-dom 8.0.0, jsdom 31.3.0, typescript 6.0.3 exact,
   vue-tsc 3.4.5 (@volar/typescript 2.5.0-alpha.3 + @vue/language-core 3.4.5),
-  @tanstack/vue-query 5.108.10 (package range ^5.108.7; query-core 同版), eslint-plugin-oxlint ~1.98.0,
+  @tanstack/vue-query 5.108.11 (#199; package range ^5.108.7; query-core 同版), eslint-plugin-oxlint ~1.98.0,
   playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.31.0 (#192),
   `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.29.0,
   `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
