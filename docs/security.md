@@ -297,7 +297,7 @@ upload source maps is a secret and never enters the bundle.
 
 | Field                     | Why it is there                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `release`                 | `package.json` version plus the short commit (`0.80.17+29344fb`), so two builds of the same version stay distinguishable |
+| `release`                 | `package.json` version plus the short commit (`0.80.18+d18f980`), so two builds of the same version stay distinguishable |
 | `environment`             | The Vite mode (`production` on a release build)                                                                          |
 | Exception and stack trace | What failed, resolved back to the original source through uploaded source maps                                           |
 | Request URL               | Which page failed; URL query parameters are not collected at all                                                         |
@@ -403,3 +403,9 @@ the gate or the secrets the Vite config prints that upload is skipped and the bu
 local run never uploads, even when a token happens to be present in the shell. An upload failure is
 logged and does not fail the build, so a telemetry outage cannot block a release; the missing maps
 are visible in the log.
+
+**Verified on the 0.80.18 master push** (CI run 52125499753): after `SENTRY_ORG=ahogek` and
+`SENTRY_PROJECT=javascript-vue` were set, the Build step printed `SENTRY_UPLOAD_SOURCE_MAPS: true`
+and `[sentry-vite-plugin] Info: Successfully uploaded source maps to Sentry`, with no skip line in
+that step. Pull-request builds and the Lint/Format/Unit steps (which do not load the upload secrets)
+still skip, as intended.
