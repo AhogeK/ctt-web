@@ -1,5 +1,5 @@
 version: 1
-generated: 2026-12-28
+generated: 2026-12-29
 purpose: >
   AI 面向索引。先读本文件判断「该读哪个文件」，再只读命中项 ——
   不要为了找答案而遍历目录树，也不要凭上下文记忆猜自己写过什么。
@@ -85,6 +85,8 @@ files:
   - memory-bank/archives/2026-12-28-progress-trim-2.md
   - memory-bank/archives/2026-12-28-release-references-trim.md
   - memory-bank/archives/2026-12-28-release-practices-trim.md
+  - memory-bank/archives/2026-12-29-progress-trim.md
+  - memory-bank/archives/2026-12-29-techContext-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -172,9 +174,10 @@ entries:
       - '现在做到哪了'
       - '最近一轮改了什么'
       - '本轮遗留了什么'
-      - '2026-12-28 九笔依赖升级（#191–#199）合了哪些、0.80.19/0.80.20 是否已上线、当前线上版本是哪个'
+      - '2026-12-28 九笔依赖升级（#191–#199）合了哪些、0.80.19/0.80.20 是否已上线'
+      - '0.80.21 是否已上线（PR #204 / #202 / #203、CI 52513830060、publish 52516759668）、当前线上版本是哪个'
       - '发布 lane 的轮询交接规则（不得在后台轮询挂起时结束回合）'
-      - '发布记录表由下一次阶段交付补（发布 lane 不得改 docs/release.md）'
+      - '发布记录表由下一次阶段交付补（发布 lane 不得改 docs/release.md；0.80.21 由 docs-memory lane 补）'
     read_when: '会话开始 · 判断当前状态'
     source_of_truth: '本文件自身（时间线层，只记最近）'
 
@@ -183,7 +186,7 @@ entries:
     answers:
       - '哪些里程碑完成/未完成'
       - 'E2E 覆盖到哪了'
-      - '0.80.19 / 0.80.20 的阶段交付与上线记录（PR #200 / #201、CI、publish run、Release）'
+      - '0.80.19 / 0.80.20 / 0.80.21 的阶段交付与上线记录（PR #200 / #201 / #204、CI、publish run、Release）'
       - '发布 lane 的轮询交接复发史（2026-12-28）'
     read_when: '评估整体进度'
     source_of_truth: 'git log + 本文件'
@@ -211,6 +214,7 @@ entries:
       - 'vue-i18n 11.7.0（#198）零 breaking、唯一行为变化 escapeParameter 为何不适用'
       - 'vite-plus-core 可选 peer 脱落的 ERESOLVE 警告为何良性'
       - 'vp check 门禁恒红与提交钩子双配置怎么修的（AGENT_ONLY_PATHS / lint-staged）'
+      - 'vue-i18n 11.7.2（#202）上游三条行为变化与 @tanstack/vue-query 5.109.0（#203）仅类型重载为何安全'
     read_when: '不确定工具链时'
     source_of_truth: 'package.json / vite.config.ts'
 
@@ -342,7 +346,8 @@ entries:
       - '0.80.18 是否已上线（PR #197 / CI 52125499753 / publish run 52127260119 / Release v0.80.18）'
       - '0.80.19 阶段交付的前置条件是什么（master PR 的 CI 必须绿）'
       - '0.80.19 / 0.80.20 是否已上线（PR #200 / #201、CI 52286806546 / 52292753211、tag object）'
-      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5）'
+      - '0.80.21 是否已上线（PR #204 / #202 / #203、CI 52513830060、publish 52516759668 / Jenkins #24、Release v0.80.21）'
+      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5；0.80.21 由 docs-memory lane 独立补）'
       - '本仓「六个安全头」是哪六个（不含 Cross-Origin-Opener-Policy）'
       - '条款 1.1.0 已上线（后端 0014abe0、前端 #178/#179、issue #177 可关闭、watcher 发布顺序）'
       - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'

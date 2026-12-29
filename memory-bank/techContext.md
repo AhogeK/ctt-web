@@ -16,7 +16,7 @@
 | HTTP          | ofetch                                 | ^1           |
 | Validation    | Vee-Validate + Zod                     | ^4 / ^4.3.6  |
 | Icons         | @iconify/vue (migrated from lucide-vue-next v0.10.5) | ^5 |
-| i18n          | Vue I18n                               | 11.7.0       |
+| i18n          | Vue I18n                               | 11.7.2       |
 | Captcha       | @hcaptcha/vue3-hcaptcha (`hl` follows UI) | ^1        |
 | QR codes      | qrcode.vue (canvas, white plate, 4-module quiet zone); jsqr decodes it in E2E | ^3.11 / ^1.4 |
 | Package Mgr   | pnpm (standalone `~/Library/pnpm`)     | 12.31.0      |
@@ -54,14 +54,14 @@
   **Verified 2026-09-20**: any `package.json` change flips the workspace-state hash, so the next `pnpm run`/`exec`
   prints `Your node_modules are out of sync with your lockfile…` — drift reporting, not a broken install;
   `vp install` re-records state (`Lockfile is up to date · Already up to date`) and leaves the tree clean.
-- Snapshot (2026-12-28, PR #101–#103/#117/#156–#170/#181–#182/#191–#199): vue 3.5.48, vue-router
-  **5.7.7 exact** (5.5.0+ reload restores scroll; landing reveal e2e uses `loadFreshPage`), vue-i18n
-  **11.7.0** (#198；零 breaking，唯一行为变化 `escapeParameter` 默认关闭 ⇒ 不适用), vue-echarts 8.4.0,
+- Snapshot (2026-12-29, PR #101–#103/#117/#156–#170/#181–#182/#191–#199/#202/#203): vue 3.5.48,
+  vue-router **5.7.7 exact** (5.5.0+ reload restores scroll; landing reveal e2e uses `loadFreshPage`),
+  vue-i18n **11.7.2** (#202; 11.7.1/11.7.2 三条行为变化均不触及本仓库，见下), vue-echarts 8.4.0,
   vue-sonner 2.1.0, vite-plus 1.12.0 (core 8.4.5000, vitest 5.1.2),
   @lucide/vue **1.96.0**, reka-ui **2.13.1**, jest-dom 8.0.0, jsdom 31.3.0, typescript 6.0.3 exact,
   vue-tsc 3.4.5 (@volar/typescript 2.5.0-alpha.3 + @vue/language-core 3.4.5),
-  @tanstack/vue-query 5.108.11 (#199; package range ^5.108.7; query-core 同版), eslint-plugin-oxlint ~1.98.0,
-  playwright 1.66.1 (Chromium rev 1260; eslint-plugin-playwright 2.12.3), pnpm 12.31.0 (#192),
+  @tanstack/vue-query 5.109.0 (#203; 仅 `isMutating` 两个类型重载、无运行时变化),
+  eslint-plugin-oxlint ~1.98.0, playwright 1.66.1 (Chromium rev 1260), pnpm 12.31.0 (#192),
   `@lhci/cli` 0.18.0 (gate lighthouse 13.9.0), `@sentry/vue` + `@sentry/vite-plugin` 11.29.0,
   `minimumReleaseAge` 24h (Renovate #114 `1 day`+`strict`, #116 exact allow-list for #101–#103).
   **shipped in 0.80.12**: #169 vue-query 5.108.9 (`745fd0c`) + #170 vite-plus 1.11.1 (`4a4ccd9`) → PR #172。
@@ -98,12 +98,12 @@
     consumer is dev tooling and the full gate suite is green at the "unmet" version, add a **bounded**
     `pnpm-workspace.yaml` `peerDependencyRules.allowedVersions` entry; never rewrite an existing rule to
     dodge a new one. Precedents (zod, `@opentelemetry/api`) → `archives/2026-12-18-techContext-trim-2.md`.
-  - **Four Renovate bumps merged 2026-12-18** — #156 `@lucide/vue` 1.94.0 (icon surface unchanged),
-    #157 `lighthouse` 13.9.0 (gate now 13.9.0 via #162), #158 `@tanstack/vue-query` 5.108.8, #159
-    `vue-tsc` 3.4.3 (`@volar/*` 2.4.34, TS7 peer still unmet); #163 pnpm 12.30.1, #164 `@sentry/*` 11.28.0.
-  - **Deploy SSH egress pin（2026-12-18/12-22 两次）** — build host 出口 IP 两次变更，`from=` 已放宽到
-    两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`；第三个 `/16` 仍会失败，无堡垒机
-    （备份文件名、恢复命令见 `domains/release/practices.md` §11）。
+  - **#202/#203 依赖核实（2026-12-28/29，随 0.80.21 上线）**：#202 `vue-i18n` 11.7.2 三条行为变化
+    （#3082 生产错误文案加文档链接、#3087 `petite-vue-i18n` 类型收窄、#3084 `pluralDefault` 小数计数
+    返回整数索引）均不触及本仓库；#203 `@tanstack/vue-query` 5.109.0 仅重排 `isMutating` 两个类型重载
+    （#12849），query-core 5.109.0 “No changes”，无运行时变化；8 项门禁均绿。
+  - 历史条目（2026-12-18 四笔 Renovate、Deploy SSH egress pin）→
+    `archives/2026-12-29-techContext-trim.md`；现行 SSH 规则见 `domains/release/practices.md` §11。
   - Playwright bumps need `pnpm exec playwright install chromium`; 1.66.1 bumps Chromium rev 1259→1260
     (reinstall needed), full e2e 224 passed.
 

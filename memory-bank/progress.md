@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.20 live 2026-12-28) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.21 live 2026-12-29) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -128,6 +128,28 @@
 - 0.80.16 / 0.80.17 切流原文 → `archives/2026-12-28-progress-trim-2.md`（真值见
   `domains/release/references.md` §Publish log）。
 
+## 生产切流 0.80.21-c01cff094114（2026-12-29 UTC）
+- **0.80.21-c01cff094114（当前线上版本）**：master `c01cff0` 合并阶段交付 PR #204，带入 #202
+  `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20 发布记录（`f907877`）；
+  版本 0.80.21；entry `/assets/index-ytIo-epy.js`、indexSha256
+  `f25e2751d811ff661db2253cc29e846a7de56dd48f9c624f7c74815603d84d30`、createdAt
+  2026-12-29T12:07:58.756Z；访问主机现存 **27** 个 release 目录；回滚目标 `0.80.20-a1aad4b3c524`
+  完好（staging `--keep 5` 保留最新五个）；annotated tag `v0.80.21`（tag object `17d3f68e`）→
+  `c01cff0`；master push CI `52513830060` SUCCESS（11:46:39Z→12:02:26Z，15m47s）；tag publish run
+  `52516759668` SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；GitHub Release `v0.80.21`
+  非草稿非预发布（2026-12-29T12:08:44Z）；生产验证全通过（`/` sha == indexSha256、entry 200
+  immutable、六个安全头、`sw.js`/manifest 200 no-cache、SPA 200、未知 asset 404、API 200、
+  HTTP→HTTPS 301）。
+- **#202 `vue-i18n` 11.7.2 判定（merge `db662d0`）**：上游三条行为变化均不触及本仓库 ——
+  v11.7.1 生产错误文案加文档链接（#3082，`error.code` 不变、无 `SyntaxError: <code>` 过滤规则）、
+  v11.7.2 `petite-vue-i18n` 类型收窄（#3087，本仓不用 petite、`i18n.global.locale.value` 合规）、
+  `pluralDefault` 小数计数返回整数索引（#3084，词目无小数复数调用）；8 项门禁全绿。
+- **#203 `@tanstack/vue-query` 5.109.0 判定（merge `c1396b4`，运行时依赖）**：仅 `isMutating`
+  两个类型重载重排（#12849，`exactOptionalPropertyTypes` 与 `isMutating` 在 `src/` 均 0 命中），
+  query-core 5.109.0 “No changes”，**无运行时变化**；8 项门禁全绿。
+- **文档**：`docs/release.md` §3.6/§4/§5 与记忆由本次 docs-memory lane 两笔独立提交补齐
+  （不属发布 lane）。
+
 ## 发布 tag/Release、release 分支策略与 Leaderboard 领域（2026-12-16/17）
 - tag/Release 规则（annotated tag 打在产出已部署产物的确切 master commit 上、不可变、不得指向仅 CI/文档的
   commit）与 release 分支策略 → `domains/release/practices.md` §9、`docs/release.md` §2 item 7 / §3.7；
@@ -153,41 +175,15 @@
   `domains/ai-workflow/practices.md` §PR hygiene, stages and release age 的规则块。
 
 ## 依赖批次 #191–#199 与 0.80.19 / 0.80.20 阶段交付（2026-12-28 UTC）
-- **九笔依赖升级全部合入 develop**（每笔先经独立评审 APPROVE 再合并）：#191 `vue-i18n` 11.6.0 +
-  `vue-router` 5.7.7（`10b854b`）；#192 `pnpm` 12.31.0（`f65f962`）；#193 `reka-ui` 2.13.0（`85fd018`）；
-  #194 `@tanstack/vue-query` 5.108.10（`7afbc22`）；#195 `vue-tsc` 3.4.5（`35b7225`）；#196 `reka-ui`
-  2.13.1（`fdb41ec`）；#198 `vue-i18n` 11.7.0（`bd9e245`）；**#199 `@tanstack/vue-query` 5.108.11
-  （`9887fb4`）**。TypeScript 保持精确 6.0.3（TS7 红线未解除，见 `techContext.md`）；同轮文档跟进
-  `5f0e789`（pnpm 版本引用同步 12.31.0，**历史发布记录里的旧版本号保留**）、记忆 `a86ac3e`。
-- **#199 `@tanstack/vue-query` 5.108.11 判定**：query-core 的三个 patch 修复经 `rg` 证明本仓库不可达
-  （本仓库无 `useQueries` / `setQueries` / `combine` 调用）；运行时依赖，随 0.80.20 上线。
-- **#198 `vue-i18n` 11.7.0 判定**：上游 CHANGELOG（tag `v11.7.0`，2026-12-27T04:41:06Z）= 1 feature +
-  12 bug fixes、**零 breaking**；唯一行为变化 `escapeParameter` 清洗器（上游 #3072）不适用 ——
-  `src/i18n/index.ts:45-62` 的 `createI18n` 未开启该选项（运行时探针 `composer.escapeParameter = false`）、
-  `escapeParameter` 在 `src/` 0 命中、`v-html` 0 命中、`legacy: false` 故 legacy 修复（#3041）不适用；
-  发布年龄 30.26h（> 24h `minimumReleaseAge` 门）。
-- **锁文件变短属正常**：`vue-router` 5.7.7 上游主动移除 8 个运行时依赖（mlly/scule/chokidar/local-pkg/
-  magic-string/unplugin-utils/ast-walker-scope/@vue-macros/common）⇒ #191 锁文件少 259 行（删 258/增 30）。
-- **0.80.19 / 0.80.20 阶段交付均已完成上线** — 见上节 `0.80.19-539da5728111 与
-  0.80.20-a1aad4b3c524`（PR #200 / CI `52286806546` / publish run `52288967572` / Release `v0.80.19`；
-  PR #201 / CI `52292753211` / publish run `52294941063` / Release `v0.80.20`）。
-- **0.80.18 阶段交付已完成上线** — 见上节 `0.80.18-d18f9809307b`（PR #197 / CI 52125499753 /
-  publish run 52127260119 / Release `v0.80.18`）。
+- 原文 → `archives/2026-12-29-progress-trim.md`（真值见 `activeContext.md` 的 #198/#199 判定、
+  `domains/release/references.md` §Publish log 与 `techContext.md` 的 Snapshot）。
 
 ## 工具链
 - 早期 `vp update -L` 三轮与 #101–#103 原文 → `archives/2026-12-27-progress-trim.md`。
 
 ## Sentry sourcemap 上传缺口与试用到期（2026-12-27T14:39Z）
-- **缺口**：`SENTRY_ORG`/`SENTRY_PROJECT` 从未设为 GitHub secrets，只有 `SENTRY_AUTH_TOKEN` 与变量
-  `VITE_SENTRY_DSN`；`vite.config.ts:43-51,274-283` 三者齐备才上传 sourcemap，故每次 master push
-  静默跳过（CI 打印 `[observability] Sentry source map upload is skipped (...)`），token
-  "Last access: never used"。错误上报正常，但堆栈是压缩后的、无源码行号（P7.6 可观测性缺口）。
-- **修复并已验证生效**：已补 `SENTRY_ORG=ahogek`、`SENTRY_PROJECT=javascript-vue`（Sentry 项目页核实）；
-  0.80.18 master push CI run `52125499753` 的 Build 打印 `SENTRY_UPLOAD_SOURCE_MAPS: true` 与
-  `[sentry-vite-plugin] Info: Successfully uploaded source maps to Sentry`（PR run 与非 Build 步骤仍 skip）。
-- **试用到期**：Sentry 显示 "Trial Ends in 1 Day"，商业版试用自动转免费 Developer Plan
-  （1 active user、事件保留 30 天），无绑卡、不扣费、超限只丢弃事件；不点升级按钮、不填付款信息。
-- 完整依据与行号 → `domains/release/references.md` §Error reporting (Sentry)。
+- 原文 → `archives/2026-12-29-progress-trim.md`；真值见 `domains/release/references.md`
+  §Error reporting (Sentry)（缺口、secrets 修复与 Developer Plan 试用到期结论）。
 
 ## Backlog
 - [ ] **统计页手机端（10-11 · v0.55.29 · 待评估）**：列表/过滤栏/时长✓；热力图 ⇒ 条带（锚今天/整年）；周时段/柱/时段 ⇒ 减负（条/线/2×2）；悬停片/点选 ⇒ 不出/可恢复；桌面零变化；验证 ✓。
