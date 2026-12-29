@@ -479,9 +479,9 @@ only the `/ctt-server/*` tunnel reaches the Caddy edge in front of it.
 
 ### 3.6 Publishes after the cutover
 
-Twenty-four releases followed the cutover: the first twelve were built from `origin/master` and
+Twenty-five releases followed the cutover: the first twelve were built from `origin/master` and
 transported with the manual clone-and-`tar` path (§3.3), and
-`0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12`/`0.80.13`/`0.80.14`/`0.80.15`/`0.80.16`/`0.80.17`/`0.80.18`/`0.80.19` used the tag-triggered
+`0.80.7`/`0.80.9`/`0.80.10`/`0.80.11`/`0.80.12`/`0.80.13`/`0.80.14`/`0.80.15`/`0.80.16`/`0.80.17`/`0.80.18`/`0.80.19`/`0.80.20` used the tag-triggered
 pipeline (§3.1):
 
 | Release                | `createdAt` (UTC)      | Carried                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -511,6 +511,7 @@ pipeline (§3.1):
 | `0.80.17-29344fbe1bf1` | `2026-12-25T05:09:35Z` | Stage-delivery PR #190 (`29344fb`) delivering #188 (`@lucide/vue` 1.95.0→1.96.0) and #189 (`vite-plus` 1.11.1→1.12.0, `vite-plus-core` 8.4.4001→8.4.5000, `oxfmt` 0.84.0 formatting), plus docs updates; version 0.80.17. Published by the automatic pipeline: master push CI run 51727797591 SUCCESS, tag-triggered publish run 51729404520 SUCCESS, GitHub Release `v0.80.17` published as Latest |
 | `0.80.18-d18f9809307b` | `2026-12-27T15:13:34Z` | Stage-delivery PR #197 (`d18f980`) delivering #191 (`vue-i18n` 11.6.0, `vue-router` 5.7.7), #192 (`pnpm` 12.31.0), #193 (`reka-ui` 2.13.0), #194 (`@tanstack/vue-query` 5.108.10), #195 (`vue-tsc` 3.4.5), #196 (`reka-ui` 2.13.1), plus docs updates; version 0.80.18. The #193 review condition (green master `ci.yml` with full e2e and Lighthouse before merging runtime dependency upgrades) was met by CI run 52123292111. Published by the automatic pipeline: annotated tag `v0.80.18` (tag object `d2eb8dc5`) → `d18f980`, master push CI run 52125499753 SUCCESS (first verified Sentry source map upload), tag-triggered publish run 52127260119 SUCCESS (Jenkins build #21), GitHub Release `v0.80.18` (not draft, not prerelease) published 2026-12-27T15:14:20Z |
 | `0.80.19-539da5728111` | `2026-12-28T11:53:02Z` | Stage-delivery PR #200 (`539da57`) delivering #198 (`vue-i18n` 11.7.0) plus the documentation follow-up in `README.md`, `docs/operations.md`, `docs/release.md` and `docs/security.md`; version 0.80.19. Published by the automatic pipeline: annotated tag `v0.80.19` (tag object `4e5677a7`) → `539da57`, master push CI run 52286806546 SUCCESS, tag-triggered publish run 52288967572 SUCCESS (Jenkins build #22), GitHub Release `v0.80.19` (not draft, not prerelease) published 2026-12-28T11:53:40Z |
+| `0.80.20-a1aad4b3c524` | `2026-12-28T12:31:45Z` | Stage-delivery PR #201 (`a1aad4b`) delivering #199 (`@tanstack/vue-query` 5.108.11) plus the 0.80.19 release record; version 0.80.20. Published by the automatic pipeline: annotated tag `v0.80.20` (tag object `934ea71c`) → `a1aad4b`, master push CI run 52292753211 SUCCESS (12m46s), tag-triggered publish run 52294941063 SUCCESS (12:28:02Z→12:32:19Z, Jenkins build #23), GitHub Release `v0.80.20` (not draft, not prerelease) published 2026-12-28T12:32:17Z |
 
 > **Historical naming note:** rows through `0.80.1-881ab6ce9afa` predate the stage-delivery PR
 > rule, so their "master sync" and "docs sync" entries record the names those PRs actually used at
@@ -543,8 +544,8 @@ predecessor of `0.80.11-8bc6da566c7b`; `0.80.11-8bc6da566c7b` is the rollback pr
 `0.80.15-daade341c471`; `0.80.15-daade341c471` is the rollback predecessor of
 `0.80.16-ad7bd801ec86`; `0.80.16-ad7bd801ec86` is the rollback predecessor of
 `0.80.17-29344fbe1bf1`, and `0.80.17-29344fbe1bf1` is the rollback predecessor of
-`0.80.18-d18f9809307b`, which is the rollback predecessor of `0.80.19-539da5728111`
-(`0.80.8` was never deployed). The seventh
+`0.80.18-d18f9809307b`, which is the rollback predecessor of `0.80.19-539da5728111`,
+which is the rollback predecessor of `0.80.20-a1aad4b3c524` (`0.80.8` was never deployed). The seventh
 release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `33af9562…bb96d`; the eighth serves entry `/assets/index-B0lu7E9I.js` with
 `indexSha256` `77c10ac1…1a7ba8`; the ninth serves entry `/assets/index-6lFLg-xR.js` with
@@ -564,8 +565,9 @@ release serves entry `/assets/index-BPBPxx6E.js` with
 `indexSha256` `f08fdc90…8d06297`; the twenty-third serves entry `/assets/index-DheaAUsn.js` with
 `indexSha256` `c84883e3…3a3e412`; the twenty-fourth serves entry `/assets/index-B6rQjm9D.js` with
 `indexSha256` `1f681b91…76cc7`; the twenty-fifth serves entry `/assets/index-DMbh7yGg.js` with
-`indexSha256` `79b99739…4cff`. All twenty-five releases remain on disk as rollback targets; the
-current rollback target for `0.80.19-539da5728111` is `0.80.18-d18f9809307b`.
+`indexSha256` `79b99739…4cff`; the twenty-sixth serves entry `/assets/index-CL1AzTo_.js` with
+`indexSha256` `b9cc0585…e58f9`. All twenty-six releases remain on disk as rollback targets; the
+current rollback target for `0.80.20-a1aad4b3c524` is `0.80.19-539da5728111`.
 
 ### 3.7 Tag, GitHub Release and immutability
 
@@ -846,13 +848,14 @@ tenth, `0.80.3-1bc191a2a982` the eleventh, `0.80.4-6c9f1ccab679` the twelfth,
 `0.80.11-8bc6da566c7b` the seventeenth, `0.80.12-9fff17017e7f` the eighteenth,
 `0.80.13-a83e863def9e` the nineteenth, `0.80.14-bbf14d403a7c` the twentieth,
 `0.80.15-daade341c471` the twenty-first, `0.80.16-ad7bd801ec86` the twenty-second, and
-`0.80.17-29344fbe1bf1` the twenty-third, `0.80.18-d18f9809307b` the twenty-fourth, and
-`0.80.19-539da5728111` the twenty-fifth — all twenty-five are on disk, so §4's rollback has
-twenty-four targets and `0.80.18-d18f9809307b` is the last known good predecessor of
-`0.80.19-539da5728111` (`0.80.6` and `0.80.8` were never deployed).
+`0.80.17-29344fbe1bf1` the twenty-third, `0.80.18-d18f9809307b` the twenty-fourth,
+`0.80.19-539da5728111` the twenty-fifth, and `0.80.20-a1aad4b3c524` the twenty-sixth — all
+twenty-six are on disk, so §4's rollback has twenty-five targets and `0.80.19-539da5728111` is
+the last known good predecessor of `0.80.20-a1aad4b3c524` (`0.80.6` and `0.80.8` were never
+deployed).
 The build-host staging root `/srv/ctt-web` retains the five newest
-(`0.80.19-539da5728111`, `0.80.18-d18f9809307b`, `0.80.17-29344fbe1bf1`, `0.80.16-ad7bd801ec86`,
-`0.80.15-daade341c471`) after `--keep 5`; the access host keeps every transported directory.
+(`0.80.20-a1aad4b3c524`, `0.80.19-539da5728111`, `0.80.18-d18f9809307b`, `0.80.17-29344fbe1bf1`,
+`0.80.16-ad7bd801ec86`) after `--keep 5`; the access host keeps every transported directory.
 The automated helper runs `release.sh --keep 5`, so the staging root retains five releases after
 each automated publish; the access host still keeps every transported directory. Never delete the
 release `readlink current` names or its last known good predecessor; disk is cheaper than an
