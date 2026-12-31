@@ -110,10 +110,12 @@ The live deployment is <https://ctt.ahogek.com>, served by nginx on the access h
 from the release root `/var/www/ctt.ahogek.com`:
 
 ```text
-/var/www/ctt.ahogek.com/current -> releases/0.80.18-d18f9809307b
+/var/www/ctt.ahogek.com/current -> releases/0.80.22-9ec52ce37e4e
 ```
 
-Twenty-four releases are on disk — `0.80.18-d18f9809307b` (served), `0.80.17-29344fbe1bf1`,
+The served entry is `/assets/index-DfpxYHHP.js` (`indexSha256` `3ba7175f…4275`). Twenty-eight releases
+are on disk — `0.80.22-9ec52ce37e4e` (served), `0.80.21-c01cff094114`,
+`0.80.20-a1aad4b3c524`, `0.80.19-539da5728111`, `0.80.18-d18f9809307b`, `0.80.17-29344fbe1bf1`,
 `0.80.16-ad7bd801ec86`, `0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`, `0.80.13-a83e863def9e`,
 `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`, `0.80.9-197cb0430310`,
 `0.80.7-1c20684eb8f5`, `0.80.5-1de137848f84`, `0.80.4-6c9f1ccab679`, `0.80.3-1bc191a2a982`,
