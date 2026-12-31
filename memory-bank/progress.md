@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.21 live 2026-12-29) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.22 live 2026-12-31) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -72,19 +72,8 @@
 
 - 0.80.14 切流原文 → `archives/2026-12-28-progress-trim-2.md`（真值见 `domains/release/references.md`）。
 
-## 生产切流 0.80.15-daade341c471（2026-12-22 UTC）
-- **0.80.15-daade341c471**：master `daade34` 合并阶段交付 PR #183（`release/stage-0815`），交付
-  #181 `lint-staged` 17.7.0→17.7.1（merge `869bbb5`）与 #182 `vue-tsc` 3.4.3→3.4.4（merge `f7bafc7`）
-  及文档更新；版本 0.80.15；entry `/assets/index-CInkCKlp.js`、indexSha256
-  `6f946d45…97d76d8b`、createdAt 2026-12-22T01:31:37.908Z；访问主机二十一版在盘、staging `--keep 5`；
-  回滚目标 `0.80.14-bbf14d403a7c`；annotated tag `v0.80.15` → `daade34`；GitHub Release `v0.80.15`
-  （01:32:06Z，非草稿/非预发布，Latest）；master push CI `50940409525` SUCCESS、tag publish run
-  `50944514594` SUCCESS。
-- **第二次出口 IP 事故与 CIDR 放宽（2026-12-22T01:27Z）**：build host SSH 出口 IP 由 `115.209.175.7`
-  变为 `183.152.139.229`，`from=` 仍钉单 IP ⇒ 0.80.15 首发 `Permission denied (publickey)`；把
-  `authorized_keys` `from=` 改为两个观测 `/16` 池 `183.152.0.0/16,115.209.0.0/16`（先备份、SSH 验证）
-  后重跑 publish 成功，Release 自动创建。已知脆弱点：若出口移到第三池仍会被拒。
-- **文档**：记录 live release `0.80.15-daade341c471`（README、operations、release、security）。
+- 0.80.15 切流与第二次出口 IP 事故原文 → `archives/2026-12-31-progress-trim.md`（真值见
+  `domains/release/references.md` §Publish log 与 §Links）。
 
 ## 生产切流 0.80.18-d18f9809307b（2026-12-27 UTC）
 - **0.80.18-d18f9809307b**：master `d18f980` 合并阶段交付 PR #197（`release/stage-delivery-0818`），
@@ -106,7 +95,7 @@
   （13m19s）；tag publish run `52288967572` SUCCESS（2m54s，Jenkins build #22）；GitHub Release
   `v0.80.19`（Latest，非草稿/非预发布，2026-12-28T11:53:40Z）。**#193 评审的绿跑前置条件由 CI
   `52286806546` 满足**（master 阶段交付 PR 在含 reka-ui 2.13.1 的树上跑绿全量 e2e + Lighthouse）。
-- **0.80.20-a1aad4b3c524（当前线上版本）**：master `a1aad4b` 合并阶段交付 PR #201
+- **0.80.20-a1aad4b3c524**：master `a1aad4b` 合并阶段交付 PR #201
   （`a1aad4b3c524a40e05b7f773fc2e85a992f27605`），带入 #199 `@tanstack/vue-query` 5.108.11 与 0.80.19 的
   发布记录（`4faecd2`）；版本 0.80.20；entry `/assets/index-CL1AzTo_.js`、indexSha256
   `b9cc0585…e58f9`、createdAt 2026-12-28T12:31:45.676Z；annotated tag `v0.80.20`（tag object
@@ -129,7 +118,7 @@
   `domains/release/references.md` §Publish log）。
 
 ## 生产切流 0.80.21-c01cff094114（2026-12-29 UTC）
-- **0.80.21-c01cff094114（当前线上版本）**：master `c01cff0` 合并阶段交付 PR #204，带入 #202
+- **0.80.21-c01cff094114（现为回滚目标）**：master `c01cff0` 合并阶段交付 PR #204，带入 #202
   `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20 发布记录（`f907877`）；
   版本 0.80.21；entry `/assets/index-ytIo-epy.js`、indexSha256
   `f25e2751d811ff661db2253cc29e846a7de56dd48f9c624f7c74815603d84d30`、createdAt
@@ -149,6 +138,24 @@
   query-core 5.109.0 “No changes”，**无运行时变化**；8 项门禁全绿。
 - **文档**：`docs/release.md` §3.6/§4/§5 与记忆由本次 docs-memory lane 两笔独立提交补齐
   （不属发布 lane）。
+
+## 生产切流 0.80.22-9ec52ce37e4e（2026-12-31 UTC）
+- **0.80.22-9ec52ce37e4e（当前线上版本）**：master `9ec52ce3` 合并阶段交付 PR #208（master 提交
+  `0fd7c41f`），带入 #205 `vue-i18n` 11.7.3、#207 `@lucide/vue` 1.97.0、#206 `@sentry/vue` 与
+  `@sentry/vite-plugin` 11.30.0 及 0.80.21 发布记录（`9d85ec61`）；版本 0.80.22；entry
+  `/assets/index-DfpxYHHP.js`、indexSha256
+  `3ba7175f6eca60ad6dfaea6bb64e452b1c04be30a08c3498007f694fa7524275`、createdAt
+  2026-12-31T14:18:59.793Z；访问主机现存 **28** 个 release 目录；回滚目标 `0.80.21-c01cff094114`
+  完好（staging `--keep 5` 保留最新五个）；annotated tag `v0.80.22`（tag object `e2877821`）→
+  `9ec52ce3`；PR #208 CI `52975309428` SUCCESS；master push CI `52978178200` SUCCESS
+  （14:03:44Z→14:16:11Z）；tag publish run `52980064159` SUCCESS（14:16:28Z→14:19:34Z）；
+  GitHub Release `v0.80.22` 非草稿非预发布（2026-12-31T14:19:32Z）；生产 `/` sha == indexSha256、
+  六个安全头齐全。
+- **文档**：`docs/release.md` §3.6/§4/§5、README.md、operations、security 与记忆由本轮
+  docs-memory lane 的两笔独立提交补齐（不属发布 lane）。
+- **#207 发布年龄取证教训**：npm catalog `.modified` 是整包最新修改时间，不是目标版本发布时间；
+  两条 lane 误把它当 1.97.0 发布时间导致错误 BLOCK。规则 →
+  `domains/ai-workflow/practices.md` §registry `.modified` 与 `time[<version>]` 的区分。
 
 ## 发布 tag/Release、release 分支策略与 Leaderboard 领域（2026-12-16/17）
 - tag/Release 规则（annotated tag 打在产出已部署产物的确切 master commit 上、不可变、不得指向仅 CI/文档的

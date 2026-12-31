@@ -32,14 +32,15 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2026-12-29T12:08Z** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.21-c01cff094114` (commit `c01cff09411490008aad33ff74eb077393185c32`, entry
-`/assets/index-ytIo-epy.js`, indexSha256
-`f25e2751d811ff661db2253cc29e846a7de56dd48f9c624f7c74815603d84d30`, createdAt
-2026-12-29T12:07:58.756Z; twenty-seven releases on disk, rollback predecessor
-`0.80.20-a1aad4b3c524` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
-Acceptance on 2026-12-29T12:08Z (as recorded in the GitHub Release `v0.80.21` notes): served `/` sha
-equals `indexSha256`, entry 200 immutable, six security headers present (§验收口径), `/sw.js` and
+Release identity re-read **2026-12-31T14:26Z** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.22-9ec52ce37e4e` (commit `9ec52ce37e4e5633d708cd8eeacc9e2a2786fe73`, entry
+`/assets/index-DfpxYHHP.js`, indexSha256
+`3ba7175f6eca60ad6dfaea6bb64e452b1c04be30a08c3498007f694fa7524275`, createdAt
+2026-12-31T14:18:59.793Z; twenty-eight releases on disk, rollback predecessor
+`0.80.21-c01cff094114` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
+Acceptance on 2026-12-31T14:26Z (as recorded in the GitHub Release `v0.80.22` notes): served `/` sha
+equals `indexSha256`, entry 200, six security headers present (§验收口径). The fuller
+2026-12-29T12:08Z acceptance (`v0.80.21` notes) also checked `/sw.js` and
 `/manifest.webmanifest` 200 no-cache, SPA 200, unknown asset 404, API 200, HTTP→HTTPS 301.
 The 2026-12-19 check below remains the last recorded observation: the six headers are
 live on `/`, both the header and meta `connect-src` carry the Sentry ingest origin, and `/sw.js` plus
@@ -64,19 +65,27 @@ run `52288967572` SUCCESS（2m54s，Jenkins build #22）。**#193 评审的绿�
 `52286806546` 满足** —— master 阶段交付 PR 在含 reka-ui 2.13.1 的树上跑绿了全量 e2e + Lighthouse，
 依赖才进 master。
 
-0.80.20 阶段交付 **已完成并上线（2026-12-28 · 当前回滚目标）**：master `a1aad4b` 合并 PR #201
+0.80.20 阶段交付 **已完成并上线（2026-12-28 · 历史发布）**：master `a1aad4b` 合并 PR #201
 （带入 #199 `@tanstack/vue-query` 5.108.11 与 0.80.19 的发布记录 `4faecd2`），annotated tag
 `v0.80.20`（tag object `934ea71c`）→ `a1aad4b`，GitHub Release `v0.80.20` 非草稿/非预发布
 （2026-12-28T12:32:17Z）；master push CI `52292753211` SUCCESS（12m46s），publish run `52294941063`
 SUCCESS（12:28:02Z→12:32:19Z，Jenkins build #23）；当时访问主机 **26** 个 release 目录，回滚目标
 `0.80.19-539da5728111` 完好。
 
-0.80.21 阶段交付 **已完成并上线（2026-12-29 · 当前线上版本）**：master `c01cff0` 合并 PR #204
+0.80.21 阶段交付 **已完成并上线（2026-12-29 · 现为回滚目标）**：master `c01cff0` 合并 PR #204
 （带入 #202 `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20 的发布记录 `f907877`），
 annotated tag `v0.80.21`（tag object `17d3f68e`）→ `c01cff0`，GitHub Release `v0.80.21` 非草稿/非预发布
 （2026-12-29T12:08:44Z）；master push CI `52513830060` SUCCESS（15m47s），publish run `52516759668`
 SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；访问主机现存 **27** 个 release 目录，回滚目标
 `0.80.20-a1aad4b3c524` 完好。
+
+0.80.22 阶段交付 **已完成并上线（2026-12-31 · 当前线上版本）**：master `9ec52ce3` 合并 PR #208
+（master 提交 `0fd7c41f`，带入 #205 `vue-i18n` 11.7.3、#207 `@lucide/vue` 1.97.0、#206
+`@sentry/vue`+`@sentry/vite-plugin` 11.30.0 与 0.80.21 的发布记录 `9d85ec61`），annotated tag
+`v0.80.22`（tag object `e2877821`）→ `9ec52ce3`，GitHub Release `v0.80.22` 非草稿/非预发布
+（2026-12-31T14:19:32Z）；PR #208 CI `52975309428` SUCCESS，master push CI `52978178200` SUCCESS
+（14:03:44Z→14:16:11Z），publish run `52980064159` SUCCESS（14:16:28Z→14:19:34Z）；访问主机现存
+**28** 个 release 目录，回滚目标 `0.80.21-c01cff094114` 完好。
 
 ## 验收口径
 
@@ -84,7 +93,7 @@ SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；访问主机现存 **27
   `Referrer-Policy` / `Strict-Transport-Security` / `Permissions-Policy`** —— 值与继承规则以
   `docs/security.md` §2–§3 为准。
 - **不含 `Cross-Origin-Opener-Policy`（COOP）**：COOP 不是本仓的门禁项。发布验收按上面这六头判，
-  不要按 COOP 判；GitHub Release `v0.80.21` notes 里的 “all six security headers” 指的就是这六项。
+  不要按 COOP 判；GitHub Release `v0.80.21`/`v0.80.22` notes 里的 “all six security headers” 指的就是这六项。
 
 ## Doc currency
 
@@ -135,7 +144,11 @@ Jenkins build #22; GitHub Release `v0.80.19` Latest), then `0.80.20-a1aad4b3c524
 CI 52292753211, publish run 52294941063 / Jenkins build #23; GitHub Release `v0.80.20`), then
 `0.80.21-c01cff094114` on 2026-12-29 (PR #204, delivering #202 `vue-i18n` 11.7.2 and #203
 `@tanstack/vue-query` 5.109.0 plus the 0.80.20 publish record `f907877`; CI 52513830060, publish
-run 52516759668 / Jenkins build #24; GitHub Release `v0.80.21`).
+run 52516759668 / Jenkins build #24; GitHub Release `v0.80.21`), then `0.80.22-9ec52ce37e4e` on
+2026-12-31 (PR #208, delivering #205 `vue-i18n` 11.7.3, #207 `@lucide/vue` 1.97.0 and #206
+`@sentry/*` 11.30.0 plus the 0.80.21 publish record `9d85ec61`; PR CI 52975309428, master CI
+52978178200, publish run 52980064159; GitHub Release `v0.80.22`; 0.80.22 release record and
+live-release docs synced onto develop by a separate docs-memory commit).
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

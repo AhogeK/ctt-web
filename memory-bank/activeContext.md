@@ -1,13 +1,12 @@
-- **生产 0.80.21-c01cff094114（2026-12-29T12:07:58.756Z 上线 · 当前线上版本）**：master `c01cff0`
-  合并阶段交付 PR #204，带入 #202 `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20
-  发布记录（`f907877`）；版本 0.80.21；entry `/assets/index-ytIo-epy.js`、indexSha256
-  `f25e2751…d84d30`；annotated tag `v0.80.21`（tag object `17d3f68e`）→ `c01cff0`；
-  master push CI `52513830060` SUCCESS（11:46:39Z→12:02:26Z，15m47s）；tag publish run
-  `52516759668` SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；GitHub Release `v0.80.21`
-  非草稿非预发布（2026-12-29T12:08:44Z）；访问主机现存 **27** 个 release 目录；
-  回滚目标 `0.80.20-a1aad4b3c524` 完好；生产验证全通过（`/` sha == indexSha256、entry 200
-  immutable、六个安全头、`sw.js`/manifest 200 no-cache、SPA 200、未知 asset 404、API 200、
-  HTTP→HTTPS 301）。
+- **生产 0.80.22-9ec52ce37e4e（2026-12-31T14:18:59.793Z 上线 · 当前线上版本）**：master `9ec52ce3`
+  合并阶段交付 PR #208（master 提交 `0fd7c41f`），带入 #205 `vue-i18n` 11.7.3、#207
+  `@lucide/vue` 1.97.0、#206 `@sentry/vue`+`@sentry/vite-plugin` 11.30.0 与 0.80.21 发布记录
+  （`9d85ec61`）；版本 0.80.22；entry `/assets/index-DfpxYHHP.js`、indexSha256
+  `3ba7175f…4275`；annotated tag `v0.80.22`（tag object `e2877821`）→ `9ec52ce3`；
+  PR #208 CI `52975309428` SUCCESS；master push CI `52978178200` SUCCESS
+  （14:03:44Z→14:16:11Z）；tag publish run `52980064159` SUCCESS（14:16:28Z→14:19:34Z）；
+  GitHub Release `v0.80.22` 非草稿非预发布（2026-12-31T14:19:32Z）；访问主机现存 **28**
+  个 release 目录；回滚目标 `0.80.21-c01cff094114` 完好；生产 `/` sha == indexSha256、entry 200。
 - **#202/#203 依赖核实（2026-12-28/29，随 0.80.21 上线）**：#202 `vue-i18n` 11.7.0→11.7.2
   （merge `db662d0`）上游三条行为变化均不触及本仓库 —— v11.7.1 生产错误文案带文档链接（#3082，
   `error.code` 不变、无 `SyntaxError: <code>` 过滤规则）、v11.7.2 `petite-vue-i18n` 类型收窄
@@ -26,7 +25,7 @@
   `legacy: false`（`src/i18n/index.ts:46`）故 legacy 组件修复（上游 #3041）不适用。
   发布年龄 30.26h（> 24h `minimumReleaseAge` 门）；独立评审 APPROVE 后合并。
 
-- **生产 0.80.20-a1aad4b3c524（2026-12-28T12:31:45.676Z 上线 · 当前回滚目标）**：master `a1aad4b`
+- **生产 0.80.20-a1aad4b3c524（2026-12-28T12:31:45.676Z 上线 · 历史发布）**：master `a1aad4b`
   合并阶段交付 PR #201（`a1aad4b3c524a40e05b7f773fc2e85a992f27605`），带入 #199 `@tanstack/vue-query`
   5.108.11 与 0.80.19 的发布记录（`4faecd2`）；版本 0.80.20；entry `/assets/index-CL1AzTo_.js`、
   indexSha256 `b9cc0585…e58f9`；annotated tag `v0.80.20`（tag object `934ea71c`）→ `a1aad4b`；
@@ -51,7 +50,7 @@
 - **发布记录表的补齐节奏（规则）**：`docs/release.md` §3.6 的发布表按惯例由**下一次阶段交付 PR** 补上一版
   的记录行（0.80.20 这次交付补的就是 0.80.19 那行），并同步 §4 回滚链与 §5「盘上 release 数」；
   **发布 lane 不得改这份文档** —— 规则全文 → `domains/release/practices.md` §发布记录表的补齐节奏。
-  0.80.21 那行与计数由本次 docs-memory lane 的两笔独立提交补齐（不属发布 lane）。
+  0.80.21 与 0.80.22 两行与计数由各自 docs-memory lane 的两笔独立提交补齐（不属发布 lane）。
 
 - **依赖批次 #191–#199 九笔全合 develop（2026-12-27/28 UTC）**：每笔都先经独立评审 APPROVE 再合并。
   #191 `vue-i18n` 11.5.3→11.6.0 与 `vue-router` 5.7.6→5.7.7（merge `10b854b`）；#192 `pnpm`
@@ -98,12 +97,12 @@
 - 0.80.13/0.80.12/0.80.9 发布轮次、0.80.6–0.80.8 MTU 事故、#146–#155 结果原文 →
   `archives/2026-12-27-activeContext-trim.md`（当前真值见 `domains/release/references.md`）。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2026-12-29T12:08Z 复核）**：生产 `0.80.21-c01cff094114`
-  （2026-12-29T12:07:58.756Z 发布，自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；
-  回滚目标 `0.80.20-a1aad4b3c524` 完好；访问主机 **27** 个 release 目录在盘（staging `--keep 5`）。
-  验收：线上 `release.json` = version 0.80.21 / commit `c01cff094114` / entry
-  `/assets/index-ytIo-epy.js` / indexSha256 `f25e2751…d84d30`；GitHub Release `v0.80.21` 的 notes 记
-  首页 sha256 = indexSha256、entry 200、六个安全头齐全。
+- **生产与发布现状（2026-12-31T14:26Z 复核）**：生产 `0.80.22-9ec52ce37e4e`
+  （2026-12-31T14:18:59.793Z 发布，自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；
+  回滚目标 `0.80.21-c01cff094114` 完好；访问主机 **28** 个 release 目录在盘（staging `--keep 5`）。
+  验收：线上 `release.json` = version 0.80.22 / commit `9ec52ce37e4e` / entry
+  `/assets/index-DfpxYHHP.js` / indexSha256 `3ba7175f…4275`（首页 sha 一致）；
+  GitHub Release `v0.80.22` 非草稿非预发布，notes 记首页 sha256 = indexSha256、entry 200、六个安全头齐全。
   验收按 `docs/security.md` 的六个安全头判（含 `Strict-Transport-Security`、不含
   `Cross-Origin-Opener-Policy`）—— 清单见 `domains/release/meta.md` §验收口径。
   Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动

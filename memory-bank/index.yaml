@@ -1,5 +1,5 @@
 version: 1
-generated: 2026-12-29
+generated: 2026-12-31
 purpose: >
   AI 面向索引。先读本文件判断「该读哪个文件」，再只读命中项 ——
   不要为了找答案而遍历目录树，也不要凭上下文记忆猜自己写过什么。
@@ -87,6 +87,9 @@ files:
   - memory-bank/archives/2026-12-28-release-practices-trim.md
   - memory-bank/archives/2026-12-29-progress-trim.md
   - memory-bank/archives/2026-12-29-techContext-trim.md
+  - memory-bank/archives/2026-12-31-progress-trim.md
+  - memory-bank/archives/2026-12-31-release-references-trim.md
+  - memory-bank/archives/2026-12-31-ai-workflow-practices-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -257,6 +260,7 @@ entries:
       - '动手前三问 / 收尾五问'
       - '合并前怎么核对清单未勾项（grep -c，正则必须允许行首空白）'
       - '依赖 PR 为什么要过 frozen install（minimumReleaseAge）'
+      - 'npm registry catalog .modified 与 time["<version>"] 的区别（#207 错误 BLOCK 教训）'
       - 'CI/PR/release 状态怎么陈述，合并后盯哪个 run'
       - '门禁清单说谎怎么发现（145 个格式命中 = 134 AI 目录 + 11 产品文件）'
       - 'Renovate PR 的 fixed roles 评论与 rebase 框陷阱'
@@ -347,7 +351,8 @@ entries:
       - '0.80.19 阶段交付的前置条件是什么（master PR 的 CI 必须绿）'
       - '0.80.19 / 0.80.20 是否已上线（PR #200 / #201、CI 52286806546 / 52292753211、tag object）'
       - '0.80.21 是否已上线（PR #204 / #202 / #203、CI 52513830060、publish 52516759668 / Jenkins #24、Release v0.80.21）'
-      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5；0.80.21 由 docs-memory lane 独立补）'
+      - '0.80.22 是否已上线（PR #208 / #205 / #207 / #206、CI 52978178200、publish 52980064159、Release v0.80.22）'
+      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5；0.80.21/0.80.22 由各自 docs-memory lane 独立补）'
       - '本仓「六个安全头」是哪六个（不含 Cross-Origin-Opener-Policy）'
       - '条款 1.1.0 已上线（后端 0014abe0、前端 #178/#179、issue #177 可关闭、watcher 发布顺序）'
       - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'
