@@ -33,7 +33,9 @@ describe('formatDate', () => {
 })
 
 describe('resolvePresetRange', () => {
-  const now = new Date(2026, 8, 15) // 2026-09-15
+  // Noon, not local midnight: the 90d window's 89*24h subtraction can cross a
+  // DST change and would otherwise land a day early in some timezones.
+  const now = new Date(2026, 8, 15, 12) // 2026-09-15
 
   it('month spans the first day of the month to today', () => {
     expect(resolvePresetRange('month', now)).toEqual({ start: '2026-09-01', end: '2026-09-15' })
@@ -49,7 +51,7 @@ describe('resolvePresetRange', () => {
 })
 
 describe('inferPreset', () => {
-  const now = new Date(2026, 8, 15)
+  const now = new Date(2026, 8, 15, 12)
 
   it('maps matching ranges back to their preset', () => {
     expect(inferPreset('2026-09-01', '2026-09-15', now)).toBe('month')
@@ -84,7 +86,9 @@ describe('inferPreset', () => {
     expect(inferPreset('2027-02-01', '2027-02-01', feb1)).toBe('month')
 
     // 90d and year coincide around Mar 31 (2027 is not a leap year): year wins.
-    const mar31 = new Date(2027, 2, 31)
+    // Noon, not local midnight, so the 90d window's 89*24h subtraction across a
+    // DST change lands on the same calendar day in every timezone.
+    const mar31 = new Date(2027, 2, 31, 12)
     expect(resolvePresetRange('90d', mar31)).toEqual({ start: '2027-01-01', end: '2027-03-31' })
     expect(inferPreset('2027-01-01', '2027-03-31', mar31)).toBe('year')
   })
