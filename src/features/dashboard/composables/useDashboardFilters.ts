@@ -50,19 +50,25 @@ export function resolvePresetRange(
  * Infer which preset the current start/end range matches, if any. A range
  * that equals a preset's resolution maps back to that preset; anything else
  * is a custom range.
+ *
+ * Presets can resolve to the same inclusive range — all of January has
+ * `month` and `year` equal (both start Jan 1 and end today), and around
+ * Mar 31/Apr 1 `90d` and `year` coincide. When more than one preset fits,
+ * the wider one wins (all > year > 90d > month), so the label stays stable
+ * across those days instead of flipping as the ranges diverge.
  */
 export function inferPreset(start?: string, end?: string, now = new Date()): DateRangePreset {
   // No URL params at all = All time (the dashboard's default view).
   if (!start && !end) return 'all'
   if (!start || !end) return 'custom'
-  const month = resolvePresetRange('month', now)
-  if (start === month.start && end === month.end) return 'month'
-  const days90 = resolvePresetRange('90d', now)
-  if (start === days90.start && end === days90.end) return '90d'
-  const year = resolvePresetRange('year', now)
-  if (start === year.start && end === year.end) return 'year'
   const all = resolvePresetRange('all', now)
   if (start === all.start && end === all.end) return 'all'
+  const year = resolvePresetRange('year', now)
+  if (start === year.start && end === year.end) return 'year'
+  const days90 = resolvePresetRange('90d', now)
+  if (start === days90.start && end === days90.end) return '90d'
+  const month = resolvePresetRange('month', now)
+  if (start === month.start && end === month.end) return 'month'
   return 'custom'
 }
 
