@@ -33,7 +33,9 @@ describe('formatDate', () => {
 })
 
 describe('resolvePresetRange', () => {
-  const now = new Date(2026, 8, 15) // 2026-09-15
+  // Noon, not local midnight: the 90d window's 89*24h subtraction can cross a
+  // DST change and would otherwise land a day early in some timezones.
+  const now = new Date(2026, 8, 15, 12) // 2026-09-15
 
   it('month spans the first day of the month to today', () => {
     expect(resolvePresetRange('month', now)).toEqual({ start: '2026-09-01', end: '2026-09-15' })
@@ -49,7 +51,7 @@ describe('resolvePresetRange', () => {
 })
 
 describe('inferPreset', () => {
-  const now = new Date(2026, 8, 15)
+  const now = new Date(2026, 8, 15, 12)
 
   it('maps matching ranges back to their preset', () => {
     expect(inferPreset('2026-09-01', '2026-09-15', now)).toBe('month')
@@ -62,6 +64,33 @@ describe('inferPreset', () => {
     expect(inferPreset('2026-09-10', '2026-09-15', now)).toBe('custom')
     expect(inferPreset(undefined, '2026-09-15', now)).toBe('custom')
     expect(inferPreset('2026-09-01', undefined, now)).toBe('custom')
+  })
+
+  it('prefers the wider preset when presets resolve to the same range', () => {
+    // All of January: month and year resolve to the same range (both start
+    // Jan 1 and end today), so the label must stay "year" all month instead
+    // of flipping when the ranges diverge on Feb 1.
+    const jan1 = new Date(2027, 0, 1)
+    expect(resolvePresetRange('month', jan1)).toEqual({ start: '2027-01-01', end: '2027-01-01' })
+    expect(resolvePresetRange('year', jan1)).toEqual({ start: '2027-01-01', end: '2027-01-01' })
+    expect(inferPreset('2027-01-01', '2027-01-01', jan1)).toBe('year')
+
+    const jan31 = new Date(2027, 0, 31)
+    expect(resolvePresetRange('month', jan31)).toEqual({ start: '2027-01-01', end: '2027-01-31' })
+    expect(resolvePresetRange('year', jan31)).toEqual({ start: '2027-01-01', end: '2027-01-31' })
+    expect(inferPreset('2027-01-01', '2027-01-31', jan31)).toBe('year')
+
+    // In February the ranges diverge and each preset maps back to itself.
+    const feb1 = new Date(2027, 1, 1)
+    expect(inferPreset('2027-01-01', '2027-02-01', feb1)).toBe('year')
+    expect(inferPreset('2027-02-01', '2027-02-01', feb1)).toBe('month')
+
+    // 90d and year coincide around Mar 31 (2027 is not a leap year): year wins.
+    // Noon, not local midnight, so the 90d window's 89*24h subtraction across a
+    // DST change lands on the same calendar day in every timezone.
+    const mar31 = new Date(2027, 2, 31, 12)
+    expect(resolvePresetRange('90d', mar31)).toEqual({ start: '2027-01-01', end: '2027-03-31' })
+    expect(inferPreset('2027-01-01', '2027-03-31', mar31)).toBe('year')
   })
 })
 
@@ -76,14 +105,17 @@ describe('useDashboardFilters', () => {
   })
 
   it('reads filters from URL query params', () => {
-    const range = resolvePresetRange('month')
+    // `all` is the one preset whose range never coincides with another, so its
+    // round-trip is immune to the run date (in January both month and year
+    // resolve to Jan 1 → today and the wider year wins).
+    const range = resolvePresetRange('all')
     Object.assign(routeQuery, { start: range.start, end: range.end, deviceId: '550e8400-e29b-41d4-a716-446655440000' })
     const { start, end, deviceId, preset } = useDashboardFilters()
 
     expect(start.value).toBe(range.start)
     expect(end.value).toBe(range.end)
     expect(deviceId.value).toBe('550e8400-e29b-41d4-a716-446655440000')
-    expect(preset.value).toBe('month')
+    expect(preset.value).toBe('all')
   })
 
   it('handles array query values by taking the first entry', () => {
