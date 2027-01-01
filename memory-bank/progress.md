@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.22 live 2026-12-31) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.23 live 2027-01-01) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -75,50 +75,14 @@
 - 0.80.15 切流与第二次出口 IP 事故原文 → `archives/2026-12-31-progress-trim.md`（真值见
   `domains/release/references.md` §Publish log 与 §Links）。
 
-## 生产切流 0.80.18-d18f9809307b（2026-12-27 UTC）
-- **0.80.18-d18f9809307b**：master `d18f980` 合并阶段交付 PR #197（`release/stage-delivery-0818`），
-  带入 #191 `vue-i18n` 11.6.0 + `vue-router` 5.7.7、#192 `pnpm` 12.31.0、#193 `reka-ui` 2.13.0、
-  #194 `@tanstack/vue-query` 5.108.10、#195 `vue-tsc` 3.4.5、#196 `reka-ui` 2.13.1 及文档；#193
-  评审条件由 CI `52123292111`（全量 e2e + Lighthouse 绿）满足。版本 0.80.18；entry
-  `/assets/index-B6rQjm9D.js`、indexSha256 `1f681b91…76cc7`、createdAt 2026-12-27T15:13:34.758Z；
-  访问主机二十四版在盘、staging `--keep 5`；回滚目标 `0.80.17-29344fbe1bf1`（访问主机与构建主机均完好）；
-  annotated tag `v0.80.18`（tag object `d2eb8dc5`）→ `d18f980`；GitHub Release `v0.80.18` 非草稿/非预发布
-  （publishedAt 2026-12-27T15:14:20Z）；master push CI `52125499753` SUCCESS（首次验证 Sentry sourcemap
-  上传成功）、publish run `52127260119` SUCCESS（Jenkins #21）；生产验证 PASS。
-- **文档**：记录 live release `0.80.18-d18f9809307b`（README、operations、release、security）。
-
-## 生产切流 0.80.19-539da5728111 与 0.80.20-a1aad4b3c524（2026-12-28 UTC）
-- **0.80.19-539da5728111**：master `539da57` 合并阶段交付 PR #200
-  （`539da572811136ade30a157bbb35fbfbc6d8ac86`），带入 #198 `vue-i18n` 11.7.0 与文档跟进；版本 0.80.19；
-  entry `/assets/index-DMbh7yGg.js`、indexSha256 `79b99739…4cff`、createdAt 2026-12-28T11:53:02Z；
-  annotated tag `v0.80.19`（tag object `4e5677a7`）→ `539da57`；master push CI `52286806546` SUCCESS
-  （13m19s）；tag publish run `52288967572` SUCCESS（2m54s，Jenkins build #22）；GitHub Release
-  `v0.80.19`（Latest，非草稿/非预发布，2026-12-28T11:53:40Z）。**#193 评审的绿跑前置条件由 CI
-  `52286806546` 满足**（master 阶段交付 PR 在含 reka-ui 2.13.1 的树上跑绿全量 e2e + Lighthouse）。
-- **0.80.20-a1aad4b3c524**：master `a1aad4b` 合并阶段交付 PR #201
-  （`a1aad4b3c524a40e05b7f773fc2e85a992f27605`），带入 #199 `@tanstack/vue-query` 5.108.11 与 0.80.19 的
-  发布记录（`4faecd2`）；版本 0.80.20；entry `/assets/index-CL1AzTo_.js`、indexSha256
-  `b9cc0585…e58f9`、createdAt 2026-12-28T12:31:45.676Z；annotated tag `v0.80.20`（tag object
-  `934ea71c`）→ `a1aad4b`；master push CI `52292753211` SUCCESS（12m46s）；tag publish run `52294941063`
-  SUCCESS（12:28:02Z→12:32:19Z，Jenkins build #23）；GitHub Release `v0.80.20`（非草稿/非预发布，
-  2026-12-28T12:32:17Z，notes 含 deployed commit / release id / indexSha256 / 六头结论）；访问主机现存
-  **26** 个 release 目录；回滚目标 `0.80.19-539da5728111` 完好；线上 `release.json` 复核 = version
-  0.80.20 / commit `a1aad4b3c524` / entry `/assets/index-CL1AzTo_.js`。
-- **阶段交付 PR #201 在 develop 侧的内容**：版本 bump `bb3f803`（仅 `package.json` 的 version 行）+
-  `4faecd2`（0.80.19 发布记录，仅 `docs/release.md`）+ `pnpm-lock.yaml`（vue-query 5.108.11）；评审
-  APPROVE（head `ec3d5a25`，638 文件与 develop 过滤后 blob 全等）。
-- **发布记录表由下一次阶段交付补**：0.80.20 这次交付补的是 0.80.19 那行 —— §3.6 发布表 + §4 回滚链 +
-  §5「盘上 release 数」（24→25）；**发布 lane 不得改 `docs/release.md`** —— 规则见
-  `domains/release/practices.md` §发布记录表的补齐节奏。
-- **流程复发史（发布 lane 的轮询交接）**：0.80.19 的发布 lane 在 master push CI 仍 `in_progress` 时起了
-  后台轮询就结束回合，没人继续推进 tag 与部署；由此定出规则 → `domains/ai-workflow/practices.md`
-  §CI 状态、合并后 watcher 与发布 lane 的轮询交接。
+- 0.80.18 / 0.80.19 / 0.80.20 切流与阶段交付原文 → `archives/2027-01-01-progress-trim.md`
+  （真值见 `domains/release/references.md` §Publish log 与 `activeContext.md`）。
 
 - 0.80.16 / 0.80.17 切流原文 → `archives/2026-12-28-progress-trim-2.md`（真值见
   `domains/release/references.md` §Publish log）。
 
 ## 生产切流 0.80.21-c01cff094114（2026-12-29 UTC）
-- **0.80.21-c01cff094114（现为回滚目标）**：master `c01cff0` 合并阶段交付 PR #204，带入 #202
+- **0.80.21-c01cff094114（历史发布）**：master `c01cff0` 合并阶段交付 PR #204，带入 #202
   `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20 发布记录（`f907877`）；
   版本 0.80.21；entry `/assets/index-ytIo-epy.js`、indexSha256
   `f25e2751d811ff661db2253cc29e846a7de56dd48f9c624f7c74815603d84d30`、createdAt
@@ -140,7 +104,7 @@
   （不属发布 lane）。
 
 ## 生产切流 0.80.22-9ec52ce37e4e（2026-12-31 UTC）
-- **0.80.22-9ec52ce37e4e（当前线上版本）**：master `9ec52ce3` 合并阶段交付 PR #208（master 提交
+- **0.80.22-9ec52ce37e4e（回滚目标）**：master `9ec52ce3` 合并阶段交付 PR #208（master 提交
   `0fd7c41f`），带入 #205 `vue-i18n` 11.7.3、#207 `@lucide/vue` 1.97.0、#206 `@sentry/vue` 与
   `@sentry/vite-plugin` 11.30.0 及 0.80.21 发布记录（`9d85ec61`）；版本 0.80.22；entry
   `/assets/index-DfpxYHHP.js`、indexSha256
@@ -156,6 +120,29 @@
 - **#207 发布年龄取证教训**：npm catalog `.modified` 是整包最新修改时间，不是目标版本发布时间；
   两条 lane 误把它当 1.97.0 发布时间导致错误 BLOCK。规则 →
   `domains/ai-workflow/practices.md` §registry `.modified` 与 `time[<version>]` 的区分。
+
+## 生产切流 0.80.23-af6ac3377aeb（2027-01-01 UTC）
+- **0.80.23-af6ac3377aeb（当前线上版本）**：master `af6ac337` 合并阶段交付 PR #213
+  （`release/stage-delivery-0823`），带入 #209 `reka-ui` 2.13.0→2.13.2、#210 `@lucide/vue`
+  1.97.0→1.98.0、#212 / issue #211 dashboard preset 推断修复与 0.80.22 发布记录；develop 版本提交
+  `387eaa3f`、docs(security) 表对齐 `6ffee564`。版本 0.80.23；entry `/assets/index-BfmYEMox.js`、
+  indexSha256 `817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`、createdAt
+  2027-01-01T14:10:18.367Z；访问主机现存 **29** 个 release 目录；回滚目标 `0.80.22-9ec52ce37e4e`
+  完好（staging `--keep 5` 保留最新五个）；annotated tag `v0.80.23`（tag object `673a2d0f`）→
+  `af6ac337`；PR #213 CI `53146064052` SUCCESS，PR hygiene `53146063940`/`53147789980` SUCCESS；
+  master push CI `53147967547` SUCCESS（13:54:17Z→14:06:01Z，11m44s）；tag publish run `53149328190`
+  SUCCESS（14:06:26Z→14:10:49Z，Jenkins build #26）；GitHub Release `v0.80.23` 非草稿非预发布
+  （2027-01-01T14:10:46Z）；生产 `/` sha == indexSha256、entry 200、六个安全头齐全。
+- **#212 / issue #211 preset 推断修复（merge `27957c1e`）**：`inferPreset` 窄优先会让 1 月全月
+  `month==year`、3 月底 `90d==year` 碰撞；改 widest-first（`all > year > 90d > month`，`b56ef8d1`）。
+- **测试夹具时区教训**：单元测试夹具时间用本地午夜在 DST 时区会漂移 → 用正午或固定 TZ；Mar 31 夹具
+  从午夜改正午（`72bfdbd6`）。
+- **Renovate 评审教训**：升级 PR 可能 force-push/重置 body，且可能带 rebase-check 未勾项 →
+  评审看最终 head，合并前当场重查未勾项。
+- **依赖更新**：`@lucide/vue` 1.98.0（#210，merge `f608ee68`）与 `reka-ui` 2.13.2（#209，merge
+  `a689f2e4`）已随 0.80.23 上线。
+- **文档**：README、docs/release.md §3.6/§4/§5、operations、security 与记忆由本轮 docs-memory lane
+  两笔独立提交补齐（不属发布 lane）。
 
 ## 发布 tag/Release、release 分支策略与 Leaderboard 领域（2026-12-16/17）
 - tag/Release 规则（annotated tag 打在产出已部署产物的确切 master commit 上、不可变、不得指向仅 CI/文档的

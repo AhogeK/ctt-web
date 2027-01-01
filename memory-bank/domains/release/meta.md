@@ -32,13 +32,13 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2026-12-31T14:26Z** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.22-9ec52ce37e4e` (commit `9ec52ce37e4e5633d708cd8eeacc9e2a2786fe73`, entry
-`/assets/index-DfpxYHHP.js`, indexSha256
-`3ba7175f6eca60ad6dfaea6bb64e452b1c04be30a08c3498007f694fa7524275`, createdAt
-2026-12-31T14:18:59.793Z; twenty-eight releases on disk, rollback predecessor
-`0.80.21-c01cff094114` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
-Acceptance on 2026-12-31T14:26Z (as recorded in the GitHub Release `v0.80.22` notes): served `/` sha
+Release identity re-read **2027-01-01T14:13Z** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.23-af6ac3377aeb` (commit `af6ac3377aeb11754ec51455b42addf65e547414`, entry
+`/assets/index-BfmYEMox.js`, indexSha256
+`817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`, createdAt
+2027-01-01T14:10:18.367Z; twenty-nine releases on disk, rollback predecessor
+`0.80.22-9ec52ce37e4e` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
+Acceptance on 2027-01-01T14:13Z (as recorded in the GitHub Release `v0.80.23` notes): served `/` sha
 equals `indexSha256`, entry 200, six security headers present (§验收口径). The fuller
 2026-12-29T12:08Z acceptance (`v0.80.21` notes) also checked `/sw.js` and
 `/manifest.webmanifest` 200 no-cache, SPA 200, unknown asset 404, API 200, HTTP→HTTPS 301.
@@ -72,20 +72,29 @@ run `52288967572` SUCCESS（2m54s，Jenkins build #22）。**#193 评审的绿�
 SUCCESS（12:28:02Z→12:32:19Z，Jenkins build #23）；当时访问主机 **26** 个 release 目录，回滚目标
 `0.80.19-539da5728111` 完好。
 
-0.80.21 阶段交付 **已完成并上线（2026-12-29 · 现为回滚目标）**：master `c01cff0` 合并 PR #204
+0.80.21 阶段交付 **已完成并上线（2026-12-29 · 历史发布）**：master `c01cff0` 合并 PR #204
 （带入 #202 `vue-i18n` 11.7.2、#203 `@tanstack/vue-query` 5.109.0 与 0.80.20 的发布记录 `f907877`），
 annotated tag `v0.80.21`（tag object `17d3f68e`）→ `c01cff0`，GitHub Release `v0.80.21` 非草稿/非预发布
 （2026-12-29T12:08:44Z）；master push CI `52513830060` SUCCESS（15m47s），publish run `52516759668`
 SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；访问主机现存 **27** 个 release 目录，回滚目标
 `0.80.20-a1aad4b3c524` 完好。
 
-0.80.22 阶段交付 **已完成并上线（2026-12-31 · 当前线上版本）**：master `9ec52ce3` 合并 PR #208
+0.80.22 阶段交付 **已完成并上线（2026-12-31 · 回滚目标）**：master `9ec52ce3` 合并 PR #208
 （master 提交 `0fd7c41f`，带入 #205 `vue-i18n` 11.7.3、#207 `@lucide/vue` 1.97.0、#206
 `@sentry/vue`+`@sentry/vite-plugin` 11.30.0 与 0.80.21 的发布记录 `9d85ec61`），annotated tag
 `v0.80.22`（tag object `e2877821`）→ `9ec52ce3`，GitHub Release `v0.80.22` 非草稿/非预发布
 （2026-12-31T14:19:32Z）；PR #208 CI `52975309428` SUCCESS，master push CI `52978178200` SUCCESS
 （14:03:44Z→14:16:11Z），publish run `52980064159` SUCCESS（14:16:28Z→14:19:34Z）；访问主机现存
 **28** 个 release 目录，回滚目标 `0.80.21-c01cff094114` 完好。
+
+0.80.23 阶段交付 **已完成并上线（2027-01-01 · 当前线上版本）**：master `af6ac337` 合并 PR #213
+（`release/stage-delivery-0823`，带入 #209 `reka-ui` 2.13.0→2.13.2、#210 `@lucide/vue` 1.97.0→1.98.0、
+#212 / issue #211 dashboard preset 推断修复与 0.80.22 发布记录；develop 版本提交 `387eaa3f`、
+docs(security) 表对齐 `6ffee564`），annotated tag `v0.80.23`（tag object `673a2d0f`）→ `af6ac337`，
+GitHub Release `v0.80.23` 非草稿/非预发布（2027-01-01T14:10:46Z）；PR #213 CI `53146064052` SUCCESS、
+PR hygiene `53146063940`/`53147789980` SUCCESS，master push CI `53147967547` SUCCESS
+（13:54:17Z→14:06:01Z，11m44s），publish run `53149328190` SUCCESS（14:06:26Z→14:10:49Z，Jenkins build
+#26）；访问主机现存 **29** 个 release 目录，回滚目标 `0.80.22-9ec52ce37e4e` 完好。
 
 ## 验收口径
 
@@ -148,7 +157,11 @@ run 52516759668 / Jenkins build #24; GitHub Release `v0.80.21`), then `0.80.22-9
 2026-12-31 (PR #208, delivering #205 `vue-i18n` 11.7.3, #207 `@lucide/vue` 1.97.0 and #206
 `@sentry/*` 11.30.0 plus the 0.80.21 publish record `9d85ec61`; PR CI 52975309428, master CI
 52978178200, publish run 52980064159; GitHub Release `v0.80.22`; 0.80.22 release record and
-live-release docs synced onto develop by a separate docs-memory commit).
+live-release docs synced onto develop by a separate docs-memory commit), then `0.80.23-af6ac3377aeb` on
+2027-01-01 (PR #213, delivering #209 `reka-ui` 2.13.2, #210 `@lucide/vue` 1.98.0 and #212 / issue #211
+preset fix plus the 0.80.22 publish record; PR CI 53146064052, master CI 53147967547, publish run
+53149328190 / Jenkins build #26; GitHub Release `v0.80.23`; its release record and live-release docs
+synced onto develop by a separate docs-memory commit).
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

@@ -1,5 +1,5 @@
 version: 1
-generated: 2026-12-31
+generated: 2027-01-01
 purpose: >
   AI 面向索引。先读本文件判断「该读哪个文件」，再只读命中项 ——
   不要为了找答案而遍历目录树，也不要凭上下文记忆猜自己写过什么。
@@ -90,6 +90,9 @@ files:
   - memory-bank/archives/2026-12-31-progress-trim.md
   - memory-bank/archives/2026-12-31-release-references-trim.md
   - memory-bank/archives/2026-12-31-ai-workflow-practices-trim.md
+  - memory-bank/archives/2027-01-01-activeContext-trim.md
+  - memory-bank/archives/2027-01-01-progress-trim.md
+  - memory-bank/archives/2027-01-01-release-references-trim.md
   - memory-bank/archives/2026-10-08-line-width-cleanup.md
   - memory-bank/archives/2026-10-27-landing-p2-trim.md
   - memory-bank/archives/2026-10-27-scroll-and-dashboard-trim.md
@@ -179,8 +182,10 @@ entries:
       - '本轮遗留了什么'
       - '2026-12-28 九笔依赖升级（#191–#199）合了哪些、0.80.19/0.80.20 是否已上线'
       - '0.80.21 是否已上线（PR #204 / #202 / #203、CI 52513830060、publish 52516759668）、当前线上版本是哪个'
+      - '0.80.23 是否已上线（PR #213 / #209 / #210 / #212、CI 53147967547、publish 53149328190）、当前线上版本与回滚目标'
+      - '0.80.23 批次教训：inferPreset 碰撞改 widest-first、夹具本地午夜在 DST 漂移、Renovate 评审看最终 head'
       - '发布 lane 的轮询交接规则（不得在后台轮询挂起时结束回合）'
-      - '发布记录表由下一次阶段交付补（发布 lane 不得改 docs/release.md；0.80.21 由 docs-memory lane 补）'
+      - '发布记录表由下一次阶段交付补（发布 lane 不得改 docs/release.md；0.80.21/0.80.22/0.80.23 由 docs-memory lane 补）'
     read_when: '会话开始 · 判断当前状态'
     source_of_truth: '本文件自身（时间线层，只记最近）'
 
@@ -189,7 +194,7 @@ entries:
     answers:
       - '哪些里程碑完成/未完成'
       - 'E2E 覆盖到哪了'
-      - '0.80.19 / 0.80.20 / 0.80.21 的阶段交付与上线记录（PR #200 / #201 / #204、CI、publish run、Release）'
+      - '0.80.19 / 0.80.20 / 0.80.21 / 0.80.22 / 0.80.23 的阶段交付与上线记录（PR #200 / #201 / #204 / #208 / #213、CI、publish run、Release）'
       - '发布 lane 的轮询交接复发史（2026-12-28）'
     read_when: '评估整体进度'
     source_of_truth: 'git log + 本文件'
@@ -352,7 +357,8 @@ entries:
       - '0.80.19 / 0.80.20 是否已上线（PR #200 / #201、CI 52286806546 / 52292753211、tag object）'
       - '0.80.21 是否已上线（PR #204 / #202 / #203、CI 52513830060、publish 52516759668 / Jenkins #24、Release v0.80.21）'
       - '0.80.22 是否已上线（PR #208 / #205 / #207 / #206、CI 52978178200、publish 52980064159、Release v0.80.22）'
-      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5；0.80.21/0.80.22 由各自 docs-memory lane 独立补）'
+      - '0.80.23 是否已上线（PR #213 / #209 / #210 / #212、CI 53147967547、publish 53149328190 / Jenkins #26、Release v0.80.23）'
+      - '发布记录表由下一次阶段交付 PR 补（发布 lane 不得改 docs/release.md §3.6/§4/§5；0.80.21/0.80.22/0.80.23 由各自 docs-memory lane 独立补）'
       - '本仓「六个安全头」是哪六个（不含 Cross-Origin-Opener-Policy）'
       - '条款 1.1.0 已上线（后端 0014abe0、前端 #178/#179、issue #177 可关闭、watcher 发布顺序）'
       - '0.80.11 发布事故（docker.sock 权限/MTU）怎么恢复、启动脚本加固内容'
