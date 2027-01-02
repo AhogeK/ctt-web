@@ -457,6 +457,11 @@ test('the long-term delta icon keeps its square box at phone widths', async ({ p
 })
 
 test('the long-term trend card picks its own year window', async ({ page }) => {
+  // The mock serves the 2026 calendar and the assertions below spell that year out, so freeze the
+  // browser clock inside it: from 2027 the wall clock makes 2026 a past year, and the pick then
+  // asks for its full Jan–Dec frame instead of clamping at today.
+  const fixedNow = new Date('2026-12-13T12:00:00')
+  await page.clock.setFixedTime(fixedNow)
   await page.setViewportSize({ width: 2100, height: 1080 })
   await mockAuthApis(page)
   const seen: string[] = []
@@ -496,8 +501,7 @@ test('the long-term trend card picks its own year window', async ({ page }) => {
 
   // The current year is clamped to today: future zero days would poison the
   // averages the card prints.
-  const now = new Date()
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const todayIso = `${fixedNow.getFullYear()}-${String(fixedNow.getMonth() + 1).padStart(2, '0')}-${String(fixedNow.getDate()).padStart(2, '0')}`
   await card.getByTestId('long-term-year-select').click()
   await page.getByRole('option', { name: '2026', exact: true }).click()
   await expect.poll(() => seen.some((s) => s.includes('start=2026-01-01') && s.includes(`end=${todayIso}`))).toBe(true)
