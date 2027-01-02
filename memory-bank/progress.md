@@ -24,7 +24,7 @@
 | Settings                          | ✅ Complete (profile/security/devices/preferences/api-keys) | 1.0.0 |
 | Interface Language (zh/en)        | ✅ Complete (2026-10-27 · v0.67.1) | 1.0.0 |
 | E2E Test Coverage                 | 🚧 Partial  | 1.0.0          |
-| Production Deploy                 | 🚧 Partial (0.80.23 live 2027-01-01) | 1.0.0          |
+| Production Deploy                 | 🚧 Partial (0.80.24 live 2027-01-02) | 1.0.0          |
 
 ## E2E Coverage
 
@@ -121,26 +121,27 @@
   两条 lane 误把它当 1.97.0 发布时间导致错误 BLOCK。规则 →
   `domains/ai-workflow/practices.md` §registry `.modified` 与 `time[<version>]` 的区分。
 
-## 生产切流 0.80.23-af6ac3377aeb（2027-01-01 UTC）
-- **0.80.23-af6ac3377aeb（当前线上版本）**：master `af6ac337` 合并阶段交付 PR #213
-  （`release/stage-delivery-0823`），带入 #209 `reka-ui` 2.13.0→2.13.2、#210 `@lucide/vue`
-  1.97.0→1.98.0、#212 / issue #211 dashboard preset 推断修复与 0.80.22 发布记录；develop 版本提交
-  `387eaa3f`、docs(security) 表对齐 `6ffee564`。版本 0.80.23；entry `/assets/index-BfmYEMox.js`、
-  indexSha256 `817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`、createdAt
-  2027-01-01T14:10:18.367Z；访问主机现存 **29** 个 release 目录；回滚目标 `0.80.22-9ec52ce37e4e`
-  完好（staging `--keep 5` 保留最新五个）；annotated tag `v0.80.23`（tag object `673a2d0f`）→
-  `af6ac337`；PR #213 CI `53146064052` SUCCESS，PR hygiene `53146063940`/`53147789980` SUCCESS；
-  master push CI `53147967547` SUCCESS（13:54:17Z→14:06:01Z，11m44s）；tag publish run `53149328190`
-  SUCCESS（14:06:26Z→14:10:49Z，Jenkins build #26）；GitHub Release `v0.80.23` 非草稿非预发布
-  （2027-01-01T14:10:46Z）；生产 `/` sha == indexSha256、entry 200、六个安全头齐全。
-- **#212 / issue #211 preset 推断修复（merge `27957c1e`）**：`inferPreset` 窄优先会让 1 月全月
-  `month==year`、3 月底 `90d==year` 碰撞；改 widest-first（`all > year > 90d > month`，`b56ef8d1`）。
-- **测试夹具时区教训**：单元测试夹具时间用本地午夜在 DST 时区会漂移 → 用正午或固定 TZ；Mar 31 夹具
-  从午夜改正午（`72bfdbd6`）。
-- **Renovate 评审教训**：升级 PR 可能 force-push/重置 body，且可能带 rebase-check 未勾项 →
-  评审看最终 head，合并前当场重查未勾项。
-- **依赖更新**：`@lucide/vue` 1.98.0（#210，merge `f608ee68`）与 `reka-ui` 2.13.2（#209，merge
-  `a689f2e4`）已随 0.80.23 上线。
+## 生产切流 0.80.23 / 0.80.24（2027-01-01/02 UTC）
+- 0.80.23 切流原文（PR #213、#209/#210/#212、CI、publish、Jenkins #26、教训原文）→
+  `archives/2027-01-02-progress-trim.md`（真值见 `domains/release/references.md`）。
+- **0.80.24-0065e71dacc1（当前线上版本）**：master `0065e71d` 合并阶段交付 PR #215
+  （`release/stage-delivery-0824`），带入 #214 vue 3.5.48→3.5.49（`724e5a00` bump、`87371c98`
+  把传递 `@vue/*` 重指 3.5.49）、`heatmap-layout.spec.ts` 冻结时钟 `3a5a48d0` 与 0.80.23 发布记录；
+  版本 0.80.24（`0d878ad9`）；entry `/assets/index-Co9Qhg_h.js`、indexSha256
+  `8da969d918207caebc52528c31c49e932b2a2c6227e39f9350d22045001fde9b`、createdAt
+  2027-01-02T08:37:21.802Z；访问主机现存 **30** 个 release 目录；回滚目标 `0.80.23-af6ac3377aeb`
+  完好；annotated tag `v0.80.24`（tag object `53257fcf`）→ `0065e71d`；PR #215 CI
+  `53269140123` SUCCESS（17m56s），PR hygiene `53269140104`/`53271052924` SUCCESS；master push CI
+  `53271306738` SUCCESS；tag publish run `53272972458` SUCCESS；GitHub Release `v0.80.24` 非草稿
+  非预发布（2027-01-02T08:37:51Z）；生产 `/` sha == indexSha256、entry 200、六个安全头齐全。
+- **跨年 e2e 教训**：`heatmap-layout.spec.ts` 模拟 2026 日历却用 `new Date()` 断言 today，跨年后
+  2026 变过去年、年份选择要整年 Jan–Dec 帧而三次重试失败 → 用
+  `page.clock.setFixedTime(new Date('2026-12-13T12:00:00'))` 冻结时钟并从冻结时间推导 `todayIso`
+  （`3a5a48d0`）。
+- **线性历史教训**：已推送 develop 的 bump 提交（`b8c215ba`）不得 force-push 重写 → revert bump
+  （`e848e9b1`）→ 修代码（`3a5a48d0`）→ 重新 bump（`0d878ad9`），bump 仍是最后提交。
+- **vue 3.5.49 传递重指**：`@vue/language-core` 的 `^3.5.0` 范围仍解析到 3.5.48 的
+  `@vue/compiler-dom`/`@vue/shared` → 重指快照并删无引用解析，lockfile 无 3.5.48（`87371c98`）。
 - **文档**：README、docs/release.md §3.6/§4/§5、operations、security 与记忆由本轮 docs-memory lane
   两笔独立提交补齐（不属发布 lane）。
 

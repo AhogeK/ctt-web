@@ -1,4 +1,21 @@
-- **生产 0.80.23-af6ac3377aeb（2027-01-01T14:10:18.367Z 上线 · 当前线上版本）**：master `af6ac337`
+- **生产 0.80.24-0065e71dacc1（2027-01-02T08:37:21.802Z 上线 · 当前线上版本）**：master `0065e71d`
+  合并阶段交付 PR #215（`release/stage-delivery-0824`），带入 #214 vue 3.5.48→3.5.49（`724e5a00`
+  bump、`87371c98` 把传递 `@vue/*` 重指 3.5.49）、`heatmap-layout.spec.ts` 冻结时钟 `3a5a48d0` 与
+  0.80.23 发布记录；版本 0.80.24（`0d878ad9`）；entry `/assets/index-Co9Qhg_h.js`、indexSha256
+  `8da969d9…de9b`；annotated tag `v0.80.24`（tag object `53257fcf`）→ `0065e71d`；PR #215 CI
+  `53269140123` SUCCESS（17m56s），PR hygiene `53269140104`/`53271052924` SUCCESS；master push CI
+  `53271306738` SUCCESS；tag publish run `53272972458` SUCCESS；GitHub Release `v0.80.24` 非草稿非预发布
+  （2027-01-02T08:37:51Z）；访问主机现存 **30** 个 release 目录；回滚目标 `0.80.23-af6ac3377aeb`
+  完好；生产 `/` sha == indexSha256、entry 200、六个安全头齐全。
+- **0.80.24 批次教训（2027-01-02）**：a) e2e 把「今年」/当前年写死会在跨年后必挂 ——
+  `heatmap-layout.spec.ts` 模拟 2026 日历却用 `new Date()` 取 today，2027 起 2026 成过去年、年份
+  选择改为要整年 Jan–Dec 帧而三次重试都失败；改用 `page.clock.setFixedTime(new Date('2026-12-13T12:00:00'))`
+  冻结浏览器时钟并从冻结时间推导 `todayIso`（`3a5a48d0`）。b) 已推送 develop 的 bump 提交不得用
+  force-push 重写历史 —— 改走线性：revert bump（`e848e9b1`）→ 修代码（`3a5a48d0`）→ 重新 bump
+  （`0d878ad9`），bump 仍是最后提交。c) vue 3.5.49（`724e5a00`）后 pnpm 仍把 `@vue/language-core`
+  的 `^3.5.0` 解析到 3.5.48 的 `@vue/compiler-dom`/`@vue/shared` —— 两者都接受 3.5.49，重指快照并
+  删无引用解析，lockfile 不再含 3.5.48（`87371c98`）。
+- **生产 0.80.23-af6ac3377aeb（2027-01-01T14:10:18.367Z 上线 · 回滚目标）**：master `af6ac337`
   合并阶段交付 PR #213（`release/stage-delivery-0823`），带入 #209 `reka-ui` 2.13.0→2.13.2、
   #210 `@lucide/vue` 1.97.0→1.98.0、#212 / issue #211 dashboard preset 推断修复与 0.80.22 发布记录；
   版本 0.80.23（`387eaa3f`）、docs(security) 表对齐 `6ffee564`；entry `/assets/index-BfmYEMox.js`、
@@ -50,7 +67,7 @@
 - **发布记录表的补齐节奏（规则）**：`docs/release.md` §3.6 的发布表按惯例由**下一次阶段交付 PR** 补上一版
   的记录行（0.80.20 这次交付补的就是 0.80.19 那行），并同步 §4 回滚链与 §5「盘上 release 数」；
   **发布 lane 不得改这份文档** —— 规则全文 → `domains/release/practices.md` §发布记录表的补齐节奏。
-  0.80.21 / 0.80.22 / 0.80.23 行与计数由各自 docs-memory lane 的两笔独立提交补齐（不属发布 lane）。
+  0.80.21 / 0.80.22 / 0.80.23 / 0.80.24 行与计数由各自 docs-memory lane 的两笔独立提交补齐（不属发布 lane）。
 
 - **依赖批次 #191–#199 九笔全合 develop（2026-12-27/28 UTC）**：每笔都先经独立评审 APPROVE 再合并。
   #191 `vue-i18n` 11.5.3→11.6.0 与 `vue-router` 5.7.6→5.7.7（merge `10b854b`）；#192 `pnpm`
@@ -97,12 +114,12 @@
 - 0.80.13/0.80.12/0.80.9 发布轮次、0.80.6–0.80.8 MTU 事故、#146–#155 结果原文 →
   `archives/2026-12-27-activeContext-trim.md`（当前真值见 `domains/release/references.md`）。
 - 0.80.11/0.80.10/早期依赖与门禁加固原文 → `archives/2026-12-20-activeContext-trim-2.md`。
-- **生产与发布现状（2027-01-01T14:13Z 复核）**：生产 `0.80.23-af6ac3377aeb`
-  （2027-01-01T14:10:18.367Z 发布，自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；
-  回滚目标 `0.80.22-9ec52ce37e4e` 完好；访问主机 **29** 个 release 目录在盘（staging `--keep 5`）。
-  验收：线上 `release.json` = version 0.80.23 / commit `af6ac3377aeb` / entry
-  `/assets/index-BfmYEMox.js` / indexSha256 `817dcc59…8957`（首页 sha 一致）；
-  GitHub Release `v0.80.23` 非草稿非预发布，notes 记首页 sha256 = indexSha256、entry 200、六个安全头齐全。
+- **生产与发布现状（2027-01-02T08:39Z 复核）**：生产 `0.80.24-0065e71dacc1`
+  （2027-01-02T08:37:21.802Z 发布，自动流水线 tag → Jenkins → 部署 → 验证 → GitHub Release 全程成功）；
+  回滚目标 `0.80.23-af6ac3377aeb` 完好；访问主机 **30** 个 release 目录在盘（staging `--keep 5`）。
+  验收：线上 `release.json` = version 0.80.24 / commit `0065e71dacc1` / entry
+  `/assets/index-Co9Qhg_h.js` / indexSha256 `8da969d9…de9b`（首页 sha 一致）；
+  GitHub Release `v0.80.24` 非草稿非预发布（publishedAt 2027-01-02T08:37:51Z）。
   验收按 `docs/security.md` 的六个安全头判（含 `Strict-Transport-Security`、不含
   `Cross-Origin-Opener-Policy`）—— 清单见 `domains/release/meta.md` §验收口径。
   Jenkins 启动脚本已固化 docker.sock 组权限与 eth0 MTU 1400（下次重建生效；当前运行容器仍需手动

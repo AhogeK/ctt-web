@@ -32,14 +32,15 @@ Not this domain: the backend API (`backend-contract`), the build and bundle budg
 
 ## Verification baseline
 
-Release identity re-read **2027-01-01T14:13Z** from `https://ctt.ahogek.com/release.json`: it reads
-`0.80.23-af6ac3377aeb` (commit `af6ac3377aeb11754ec51455b42addf65e547414`, entry
-`/assets/index-BfmYEMox.js`, indexSha256
-`817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`, createdAt
-2027-01-01T14:10:18.367Z; twenty-nine releases on disk, rollback predecessor
-`0.80.22-9ec52ce37e4e` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
-Acceptance on 2027-01-01T14:13Z (as recorded in the GitHub Release `v0.80.23` notes): served `/` sha
-equals `indexSha256`, entry 200, six security headers present (§验收口径). The fuller
+Release identity re-read **2027-01-02T08:39Z** from `https://ctt.ahogek.com/release.json`: it reads
+`0.80.24-0065e71dacc1` (commit `0065e71dacc1e93133fe19e59864a7d0da7181ca`, entry
+`/assets/index-Co9Qhg_h.js`, indexSha256
+`8da969d918207caebc52528c31c49e932b2a2c6227e39f9350d22045001fde9b`, createdAt
+2027-01-02T08:37:21.802Z; thirty releases on disk, rollback predecessor
+`0.80.23-af6ac3377aeb` intact on access and build hosts; staging `/srv/ctt-web` retains five newest).
+Acceptance on 2027-01-02T08:39Z: served `/` sha equals `indexSha256`, entry 200, six security
+headers present (§验收口径); GitHub Release `v0.80.24` is not draft and not prerelease. The previous
+2027-01-01T14:13Z acceptance (GitHub Release `v0.80.23` notes) checked the same three facts. The fuller
 2026-12-29T12:08Z acceptance (`v0.80.21` notes) also checked `/sw.js` and
 `/manifest.webmanifest` 200 no-cache, SPA 200, unknown asset 404, API 200, HTTP→HTTPS 301.
 The 2026-12-19 check below remains the last recorded observation: the six headers are
@@ -87,7 +88,7 @@ SUCCESS（12:05:17Z→12:08:46Z，Jenkins build #24）；访问主机现存 **27
 （14:03:44Z→14:16:11Z），publish run `52980064159` SUCCESS（14:16:28Z→14:19:34Z）；访问主机现存
 **28** 个 release 目录，回滚目标 `0.80.21-c01cff094114` 完好。
 
-0.80.23 阶段交付 **已完成并上线（2027-01-01 · 当前线上版本）**：master `af6ac337` 合并 PR #213
+0.80.23 阶段交付 **已完成并上线（2027-01-01 · 回滚目标）**：master `af6ac337` 合并 PR #213
 （`release/stage-delivery-0823`，带入 #209 `reka-ui` 2.13.0→2.13.2、#210 `@lucide/vue` 1.97.0→1.98.0、
 #212 / issue #211 dashboard preset 推断修复与 0.80.22 发布记录；develop 版本提交 `387eaa3f`、
 docs(security) 表对齐 `6ffee564`），annotated tag `v0.80.23`（tag object `673a2d0f`）→ `af6ac337`，
@@ -95,6 +96,15 @@ GitHub Release `v0.80.23` 非草稿/非预发布（2027-01-01T14:10:46Z）；PR 
 PR hygiene `53146063940`/`53147789980` SUCCESS，master push CI `53147967547` SUCCESS
 （13:54:17Z→14:06:01Z，11m44s），publish run `53149328190` SUCCESS（14:06:26Z→14:10:49Z，Jenkins build
 #26）；访问主机现存 **29** 个 release 目录，回滚目标 `0.80.22-9ec52ce37e4e` 完好。
+
+0.80.24 阶段交付 **已完成并上线（2027-01-02 · 当前线上版本）**：master `0065e71d` 合并 PR #215
+（`release/stage-delivery-0824`，带入 #214 vue 3.5.48→3.5.49（`724e5a00` bump、`87371c98` 把传递
+`@vue/*` 重指 3.5.49）、`heatmap-layout.spec.ts` 冻结时钟 `3a5a48d0` 与 0.80.23 发布记录；develop
+线性链 `b8c215ba` bump → `e848e9b1` revert → `3a5a48d0` fix → `0d878ad9` 重新 bump），annotated tag
+`v0.80.24`（tag object `53257fcf`）→ `0065e71d`，GitHub Release `v0.80.24` 非草稿/非预发布
+（2027-01-02T08:37:51Z）；PR #215 CI `53269140123` SUCCESS（17m56s）、PR hygiene
+`53269140104`/`53271052924` SUCCESS，master push CI `53271306738` SUCCESS，publish run `53272972458`
+SUCCESS；访问主机现存 **30** 个 release 目录，回滚目标 `0.80.23-af6ac3377aeb` 完好。
 
 ## 验收口径
 
@@ -161,7 +171,10 @@ live-release docs synced onto develop by a separate docs-memory commit), then `0
 2027-01-01 (PR #213, delivering #209 `reka-ui` 2.13.2, #210 `@lucide/vue` 1.98.0 and #212 / issue #211
 preset fix plus the 0.80.22 publish record; PR CI 53146064052, master CI 53147967547, publish run
 53149328190 / Jenkins build #26; GitHub Release `v0.80.23`; its release record and live-release docs
-synced onto develop by a separate docs-memory commit).
+synced onto develop by a separate docs-memory commit), then `0.80.24-0065e71dacc1` on 2027-01-02
+(PR #215, delivering #214 vue 3.5.49, the clock-freeze e2e fix `3a5a48d0` and the 0.80.23 publish
+record; PR CI 53269140123, master CI 53271306738, publish run 53272972458; GitHub Release `v0.80.24`;
+its release record synced onto develop by a separate docs-memory commit).
 `docs/operations.md`
 §2.4 owns the service-worker procedure (install, rollback caveat, kill switch, the two new locations);
 this domain points at it and records why. Re-read the doc on the host question (R24) before trusting

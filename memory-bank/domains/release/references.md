@@ -28,47 +28,31 @@
 
 ## What production serves now
 
-- `GET https://ctt.ahogek.com/release.json` — `0.80.23-af6ac3377aeb` (master `af6ac337`,
-  stage-delivery PR #213 `release/stage-delivery-0823` delivering #209 `reka-ui` 2.13.0→2.13.2, #210
-  `@lucide/vue` 1.97.0→1.98.0, #212 / issue #211 dashboard preset inference fix and the 0.80.22
-  publish record; plus develop version bump `387eaa3f` and docs(security) `6ffee564`), commit
+- `GET https://ctt.ahogek.com/release.json` — `0.80.24-0065e71dacc1` (master `0065e71d`,
+  stage-delivery PR #215 `release/stage-delivery-0824` delivering #214 vue 3.5.48→3.5.49
+  (`724e5a00` bump + `87371c98` dedupe of transitive `@vue/*` onto 3.5.49), the
+  `heatmap-layout.spec.ts` clock freeze `3a5a48d0` and the 0.80.23 publish record; develop
+  keep-bump-last chain `b8c215ba` bump → `e848e9b1` revert → `3a5a48d0` fix → `0d878ad9` re-bump),
+  commit `0065e71dacc1e93133fe19e59864a7d0da7181ca`, entry `/assets/index-Co9Qhg_h.js`,
+  `indexSha256 8da969d918207caebc52528c31c49e932b2a2c6227e39f9350d22045001fde9b`; createdAt
+  2027-01-02T08:37:21.802Z; re-read 2027-01-02T08:39Z. Annotated tag `v0.80.24` (tag object
+  `53257fcf`) → `0065e71d`; GitHub Release `v0.80.24` (not draft, not prerelease, published
+  2027-01-02T08:37:51Z); PR #215 CI 53269140123 SUCCESS (17m56s), PR hygiene
+  53269140104/53271052924 SUCCESS, master push CI 53271306738 SUCCESS, tag publish run 53272972458
+  SUCCESS; production `/` sha equals `indexSha256`, entry 200, six security headers present
+  (§Publish log).
+- **Prior 0.80.23 (rollback target)** — `0.80.23-af6ac3377aeb` (master `af6ac337`, PR #213
+  delivering #209 `reka-ui` 2.13.0→2.13.2, #210 `@lucide/vue` 1.97.0→1.98.0, #212 / issue #211
+  preset fix and the 0.80.22 publish record), commit
   `af6ac3377aeb11754ec51455b42addf65e547414`, entry `/assets/index-BfmYEMox.js`, `indexSha256
   817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`; createdAt
-  2027-01-01T14:10:18.367Z; re-read 2027-01-01T14:13Z. Annotated tag `v0.80.23` (tag object
-  `673a2d0f`) → `af6ac337`; GitHub Release `v0.80.23` (not draft, not prerelease, published
-  2027-01-01T14:10:46Z); PR #213 CI 53146064052 SUCCESS, PR hygiene 53146063940/53147789980 SUCCESS,
-  master push CI 53147967547 SUCCESS (11m44s), tag publish run 53149328190 SUCCESS (Jenkins build #26);
-  production `/` sha equals `indexSha256`, entry 200, six security headers present (§Publish log).
-- **Prior 0.80.22 (current rollback target)** — `0.80.22-9ec52ce37e4e` (master `9ec52ce3`, PR #208
-  delivering #205 `vue-i18n` 11.7.3, #207 `@lucide/vue` 1.97.0, #206 `@sentry/vue`+`@sentry/vite-plugin`
-  11.30.0 and the 0.80.21 publish record `9d85ec61`), commit
-  `9ec52ce37e4e5633d708cd8eeacc9e2a2786fe73`, entry `/assets/index-DfpxYHHP.js`, `indexSha256
-  3ba7175f6eca60ad6dfaea6bb64e452b1c04be30a08c3498007f694fa7524275`; createdAt
-  2026-12-31T14:18:59.793Z; annotated tag `v0.80.22` (`e2877821`); GitHub Release `v0.80.22`
-  (2026-12-31T14:19:32Z); CI 52975309428, master CI 52978178200, publish run 52980064159; intact on
-  both hosts.
-- **Prior 0.80.21** — `0.80.21-c01cff094114` (master `c01cff0`, PR #204
-  delivering #202 `vue-i18n` 11.7.2 and #203 `@tanstack/vue-query` 5.109.0), commit
-  `c01cff09411490008aad33ff74eb077393185c32`, entry `/assets/index-ytIo-epy.js`, `indexSha256
-  f25e2751d811ff661db2253cc29e846a7de56dd48f9c624f7c74815603d84d30`; createdAt
-  2026-12-29T12:07:58.756Z; annotated tag `v0.80.21` (`17d3f68e`); GitHub Release `v0.80.21`
-  (2026-12-29T12:08:44Z); CI 52513830060, publish run 52516759668 (Jenkins build #24);
-  intact on both hosts.
-- **Prior 0.80.20** — `0.80.20-a1aad4b3c524` (master `a1aad4b`, PR #201 delivering #199
-  `@tanstack/vue-query` 5.108.11 plus the 0.80.19 publish record `4faecd2`), commit
-  `a1aad4b3c524a40e05b7f773fc2e85a992f27605`, entry `/assets/index-CL1AzTo_.js`, `indexSha256
-  b9cc0585cde59ea3cf625f1448853f8a072e71a89743689208d642dba27e58f9`; createdAt
-  2026-12-28T12:31:45.676Z; annotated tag `v0.80.20` (tag object `934ea71c`) → `a1aad4b`;
-  GitHub Release `v0.80.20` (2026-12-28T12:32:17Z); CI 52292753211, publish run 52294941063
-  (Jenkins build #23); intact rollback predecessor on both hosts.
-- **Prior 0.80.19** — `0.80.19-539da5728111` (master `539da57`, PR #200 delivering #198 `vue-i18n`
-  11.7.0), commit `539da572811136ade30a157bbb35fbfbc6d8ac86`, entry `/assets/index-DMbh7yGg.js`,
-  `indexSha256 79b99739…4cff`; 2026-12-28T11:53:02Z; annotated tag `v0.80.19` (tag object `4e5677a7`)
-  → `539da57`; GitHub Release `v0.80.19` (Latest, 11:53:40Z); master push CI run 52286806546
-  SUCCESS, tag publish run 52288967572 SUCCESS (Jenkins build #22); intact rollback predecessor on
-  both hosts.
-- **Prior 0.80.13–0.80.18** — each release's master commit, entry, `indexSha256`, createdAt, CI run,
-  publish run and GitHub Release are recorded in §Publish log below (and in `archives/`).
+  2027-01-01T14:10:18.367Z; annotated tag `v0.80.23` (tag object `673a2d0f`) → `af6ac337`; GitHub
+  Release `v0.80.23` (not draft, not prerelease, published 2027-01-01T14:10:46Z); PR #213 CI
+  53146064052 SUCCESS, master push CI 53147967547 SUCCESS, tag publish run 53149328190 SUCCESS
+  (Jenkins build #26); intact on both hosts.
+- **Prior 0.80.13–0.80.22** — each release's master commit, entry, `indexSha256`, createdAt, CI run,
+  publish run and GitHub Release are recorded in §Publish log below; 0.80.19–0.80.22 prior entries
+  → `archives/2027-01-02-release-references-trim.md`.
 - **#162 merged** 2026-12-19T22:04:47Z (`e322c60`): gate runs lighthouse 13.9.0 (CI LHR: TBT max
   79ms, LCP 1.48s, CLS 0.006, a11y 92). **#166/#167 merged** 22:25Z: Playwright 1.66.1 (Chromium rev
   1259→1260, full e2e 224 passed), vue 3.5.48/vue-router 5.7.6 (landing e2e 40 passed). **#169/#170**
@@ -76,9 +60,9 @@
   reached master via PR #172 (`9fff170`) and shipped in `0.80.12-9fff17017e7f`.
 - **pnpm pending-approval prompt:** vue-router 5.7.6 ships `skills/`, so pnpm 12.11+ lists it with
   `qrcode.vue`; harmless (exit 0, lockfile unchanged) — keep, do not `pnpm approve` (edits tracked file + symlinks).
-- Twenty-nine directories are real: `releases/0.80.23-af6ac3377aeb` (served),
-  `0.80.22-9ec52ce37e4e` (rollback predecessor), `0.80.21-c01cff094114`, `0.80.20-a1aad4b3c524`,
-  `0.80.19-539da5728111`,
+- Thirty directories are real: `releases/0.80.24-0065e71dacc1` (served),
+  `0.80.23-af6ac3377aeb` (rollback predecessor), `0.80.22-9ec52ce37e4e`, `0.80.21-c01cff094114`,
+  `0.80.20-a1aad4b3c524`, `0.80.19-539da5728111`,
   `0.80.18-d18f9809307b`, `0.80.17-29344fbe1bf1`,
   `0.80.16-ad7bd801ec86`, `0.80.15-daade341c471`, `0.80.14-bbf14d403a7c`,
   `0.80.13-a83e863def9e`, `0.80.12-9fff17017e7f`, `0.80.11-8bc6da566c7b`, `0.80.10-c433f0b9d4a1`,
@@ -107,26 +91,18 @@
   original entries → `archives/2026-12-28-release-references-trim.md`.
 - **`0.80.18`–`0.80.19` publishes** — original entries → `archives/2026-12-31-release-references-trim.md`.
 - **`0.80.20`–`0.80.21` publishes** — original entries → `archives/2027-01-01-release-references-trim.md`.
-- **`0.80.22-9ec52ce37e4e`** (2026-12-31T14:18:59.793Z) — stage-delivery PR #208 (`9ec52ce3`,
-  master commit `0fd7c41f`) delivering #205 `vue-i18n` 11.7.3, #207 `@lucide/vue` 1.97.0, #206
-  `@sentry/vue`+`@sentry/vite-plugin` 11.30.0 and the 0.80.21 publish record (`9d85ec61`);
-  version 0.80.22; entry `/assets/index-DfpxYHHP.js`, `indexSha256
-  3ba7175f6eca60ad6dfaea6bb64e452b1c04be30a08c3498007f694fa7524275`. Twenty-eight releases on
-  disk; rollback predecessor `0.80.21-c01cff094114` (intact on both hosts); production `/` sha
-  equals `indexSha256`, entry 200, six security headers present; automatic pipeline: annotated tag
-  `v0.80.22` (tag object `e2877821`) → `9ec52ce3`, PR #208 CI 52975309428 SUCCESS, master push CI
-  52978178200 SUCCESS (14:03:44Z→14:16:11Z), tag publish run 52980064159 SUCCESS
-  (14:16:28Z→14:19:34Z), Release `v0.80.22` (not draft/prerelease, 2026-12-31T14:19:32Z).
-- **`0.80.23-af6ac3377aeb`** (2027-01-01T14:10:18.367Z) — stage-delivery PR #213 (`af6ac337`)
-  delivering #209 `reka-ui` 2.13.0→2.13.2, #210 `@lucide/vue` 1.97.0→1.98.0, #212 / issue #211
-  dashboard preset inference fix (widest-first `all > year > 90d > month`) and the 0.80.22 publish
-  record; version 0.80.23 (`387eaa3f`), docs(security) `6ffee564`; entry `/assets/index-BfmYEMox.js`,
-  `indexSha256 817dcc59a2d5f8bce515602b9dc7745a8ca5d45581ae4319692e5dc5b03b8957`. Twenty-nine releases
-  on disk; rollback predecessor `0.80.22-9ec52ce37e4e` (intact on both hosts); production `/` sha
-  equals `indexSha256`, entry 200, six security headers present; annotated tag `v0.80.23` (tag object
-  `673a2d0f`) → `af6ac337`, PR #213 CI 53146064052 SUCCESS, PR hygiene 53146063940/53147789980
-  SUCCESS, master push CI 53147967547 SUCCESS (11m44s), tag publish run 53149328190 SUCCESS
-  (Jenkins build #26), Release `v0.80.23` (not draft/prerelease, 2027-01-01T14:10:46Z).
+- **`0.80.22`–`0.80.23` publishes** — original entries →
+  `archives/2027-01-02-release-references-trim.md`.
+- **`0.80.24-0065e71dacc1`** (2027-01-02T08:37:21.802Z) — stage-delivery PR #215 (`0065e71d`,
+  `release/stage-delivery-0824`) delivering #214 (vue 3.5.48→3.5.49; `724e5a00` bump + `87371c98`
+  dedupe of transitive `@vue/*` onto 3.5.49), the `heatmap-layout.spec.ts` clock freeze `3a5a48d0`
+  and the 0.80.23 publish record; version 0.80.24; entry `/assets/index-Co9Qhg_h.js`, `indexSha256
+  8da969d918207caebc52528c31c49e932b2a2c6227e39f9350d22045001fde9b`. Thirty releases on disk;
+  rollback predecessor `0.80.23-af6ac3377aeb` (intact on both hosts); production `/` sha equals
+  `indexSha256`, entry 200, six security headers present; automatic pipeline: annotated tag
+  `v0.80.24` (tag object `53257fcf`) → `0065e71d`, PR #215 CI 53269140123 SUCCESS (17m56s), PR
+  hygiene 53269140104/53271052924 SUCCESS, master push CI 53271306738 SUCCESS, tag publish run
+  53272972458 SUCCESS, Release `v0.80.24` (not draft/prerelease, 2027-01-02T08:37:51Z).
 
 - **Tagged but never deployed** — `v0.80.6` (`3efa456`) and `v0.80.8` (`c21e78b`) remain
   immutable tags with no release directory or GitHub Release.
@@ -164,12 +140,12 @@
   `0.80.14-bbf14d403a7c`, then `0.80.15-daade341c471`, then `0.80.16-ad7bd801ec86`, then
   `0.80.17-29344fbe1bf1`, then `0.80.18-d18f9809307b`, then `0.80.19-539da5728111`, then
   `0.80.20-a1aad4b3c524`, then `0.80.21-c01cff094114`, then `0.80.22-9ec52ce37e4e`, then
-  `0.80.23-af6ac3377aeb`
+  `0.80.23-af6ac3377aeb`, then `0.80.24-0065e71dacc1`
   (docs `99ac462` records 0.80.5; `0fd29a2` records 0.80.4; `5dd8956` records 0.80.3;
   `bb77de6` records 0.80.1; `b8a26fe` aligns process docs with stage-delivery PRs;
   `4faecd2` added 0.80.19 via PR #201; `f907877` added 0.80.20 via PR #204;
   `9d85ec61` added 0.80.21 via PR #208; `08062b4` added the egress-IP recovery runbook §3.8;
-  current docs record 0.80.22 and 0.80.23 via separate develop commits)
+  0.80.23 and 0.80.24 via separate develop docs-memory commits)
 
 ## Error reporting (Sentry)
 
