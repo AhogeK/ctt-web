@@ -1,6 +1,6 @@
 {
   "name": "ctt-web",
-  "version": "0.80.23",
+  "version": "0.80.24",
   "private": true,
   "type": "module",
   "scripts": {
@@ -37,7 +37,7 @@
     "reka-ui": "^2.12.0",
     "tailwind-merge": "^3.7.0",
     "vee-validate": "^4.15.1",
-    "vue": "3.5.48",
+    "vue": "3.5.49",
     "vue-echarts": "^8.4.0",
     "vue-i18n": "^11.5.0",
     "vue-router": "5.7.7",
